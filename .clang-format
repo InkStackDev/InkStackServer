@@ -42,8 +42,6 @@ PenaltyReturnTypeOnItsOwnLine: 1000000
 
 ContinuationIndentWidth: 4
 
-PenaltyBreakBeforeFirstCallParameter: 1
-
 # 赋值操作符前插入空格
 SpaceBeforeAssignmentOperators: true
 

@@ -77,6 +77,31 @@ public:
         int32_t is_reported,
         chen::IDB::ptr conn);
 
+    /**
+     * @brief 按创建时间倒序取某状态的最近评论
+     * @return 该状态总数；查询失败返回 0
+     */
+    static int64_t ListRecentByStatus(std::vector<DB::CommentInfo::ptr>& results,
+        int32_t status,
+        int32_t limit,
+        chen::IDB::ptr conn);
+
+    struct ActivityStats {
+        int64_t this_week = 0;
+        int64_t last_week = 0;
+        int64_t today = 0;
+        int64_t yesterday = 0;
+    };
+
+    /**
+     * @brief 一次聚合查询统计创建量（按创建时间窗口）
+     */
+    static ActivityStats GetActivityStats(int64_t week_ago_start,
+        int64_t two_weeks_ago_start,
+        int64_t today_start,
+        int64_t yesterday_start,
+        chen::IDB::ptr conn);
+
     static Stats GetStats(chen::IDB::ptr conn);
 
     /**

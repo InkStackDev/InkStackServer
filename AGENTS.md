@@ -182,7 +182,7 @@ CreateModule(dlopen)
   → onServerReady      // 注册路由、RPC、EventBus，初始化 Manager
   → server->start()
   → onServerUp         // 启动后台任务
-  → [onTick ...]
+  → [onTick / JobRunner ...]
 ```
 
 **热重载（SIGHUP）：**
@@ -204,7 +204,7 @@ master fork 新 worker
 - EventBus 是 **进程内单例**：新旧 worker 各有一份，旧 worker 的 listener 不会影响新 worker。
 - 模块内的 Manager 单例、LRU、计数器、WebSocket 连接都是 worker 私有的；热重载后全部归零。跨重载状态放 Redis/MySQL，或在
   `onDeactivate` flush。
-- drain 窗口内新旧 worker 会同时运行，旧 worker 的 tick 定时器在 drain 超时后才取消，`onTick` 必须幂等；定时发布、清理、广播等操作建议加
+- drain 窗口内新旧 worker 会同时运行，旧 worker 的 tick / JobRunner 定时器在 drain 超时后才取消，定时任务必须幂等；定时发布、清理、广播等操作建议加
   Redis 锁或做幂等。
 - master 不加载业务模块，也不应访问模块单例（如 `ArticleRepository`、`WSRegistry`）。
 

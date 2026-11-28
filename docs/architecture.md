@@ -133,7 +133,7 @@ include Repository；`Cache` / `I18n` / `Message` / `Auth` 中的进程内组件
     - 写操作后 `INCR` 版本号，key 自动切换到新版本
 - 跨 worker 一致性：
     - 不要依赖进程内单例保存可变业务状态；需要共享的放 Redis/MySQL。
-    - 系统设置通过 `settings:version` 做秒级校验，`SystemSettingsService` 在 `onTick` 中按 1s 限流刷新快照。
+    - 系统设置通过 `settings:version` 做秒级校验，`SystemSettingsService` 由 `settings:refresh` 任务每 1s 触发刷新快照。
     - 后台任务用 `JobRunner` + `RedisLease`，保证多 worker 只跑一份。
 - 长连接只留在接入 worker，跨 worker 投递走 `MessageRouter`，不要把 WS 连接代理成 RPC。
 

@@ -1,6 +1,7 @@
 #include "UserRepository.hpp"
 
 #include <memory>
+#include <string>
 
 #include <Chen/Log/Log.hpp>
 #include <Chen/Util/TimeUtil.hpp>
@@ -109,6 +110,44 @@ bool UserRepository::InsertOrUpdate(DB::UserInfo::ptr info, chen::IDB::ptr conn)
         return false;
     }
     return DB::UserInfoDao::InsertOrUpdate(info, conn) == 0;
+}
+
+UserRepository::SignupStats UserRepository::GetSignupStats(int64_t week_ago_start,
+    int64_t two_weeks_ago_start,
+    int64_t today_start,
+    int64_t yesterday_start,
+    chen::IDB::ptr conn)
+{
+    SignupStats stats;
+    if (!conn || week_ago_start <= 0 || two_weeks_ago_start <= 0 || today_start <= 0 || yesterday_start <= 0) {
+        return stats;
+    }
+    auto qb = DB::UserInfoDao::newQuery();
+    if (!qb) {
+        return stats;
+    }
+    std::string select = "COUNT(*) AS total";
+    select += ", COALESCE(SUM(CASE WHEN create_time >= FROM_UNIXTIME(" + std::to_string(week_ago_start)
+        + ") THEN 1 ELSE 0 END), 0) AS this_week";
+    select += ", COALESCE(SUM(CASE WHEN create_time >= FROM_UNIXTIME(" + std::to_string(two_weeks_ago_start)
+        + ") AND create_time < FROM_UNIXTIME(" + std::to_string(week_ago_start)
+        + ") THEN 1 ELSE 0 END), 0) AS last_week";
+    select += ", COALESCE(SUM(CASE WHEN create_time >= FROM_UNIXTIME(" + std::to_string(today_start)
+        + ") THEN 1 ELSE 0 END), 0) AS today";
+    select += ", COALESCE(SUM(CASE WHEN create_time >= FROM_UNIXTIME(" + std::to_string(yesterday_start)
+        + ") AND create_time < FROM_UNIXTIME(" + std::to_string(today_start) + ") THEN 1 ELSE 0 END), 0) AS yesterday";
+    qb->select(select);
+    qb->where("is_deleted", "=", (int64_t)0);
+    auto data = qb->executeQuery(conn);
+    if (!data || !data->next()) {
+        return stats;
+    }
+    stats.total = data->getInt64(0);
+    stats.this_week = data->getInt64(1);
+    stats.last_week = data->getInt64(2);
+    stats.today = data->getInt64(3);
+    stats.yesterday = data->getInt64(4);
+    return stats;
 }
 
 void UserRepository::GetAllIds(std::vector<int64_t>& ids, bool is_valid, chen::IDB::ptr conn)

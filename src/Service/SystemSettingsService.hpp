@@ -36,7 +36,7 @@ public:
     bool update(DB::SystemSettingsInfo::ptr info);
 
     /**
-     * @brief 按 1s 间隔刷新快照（供 onTick 调用）
+     * @brief 按 1s 间隔刷新快照（供 settings:refresh 任务调用）
      */
     void refreshIfStale();
 

@@ -1,5 +1,7 @@
 #include "CommentQueryRepository.hpp"
 
+#include <string>
+
 #include <sstream>
 #include <utility>
 
@@ -177,6 +179,66 @@ int64_t CommentQueryRepository::ListByAdmin(std::vector<DB::CommentInfo::ptr>& r
         return 0;
     }
     return total;
+}
+
+int64_t CommentQueryRepository::ListRecentByStatus(std::vector<DB::CommentInfo::ptr>& results,
+    int32_t status,
+    int32_t limit,
+    chen::IDB::ptr conn)
+{
+    if (!conn || status <= 0 || limit <= 0) {
+        return 0;
+    }
+    auto qb = DB::CommentInfoDao::newQuery();
+    if (!qb) {
+        return 0;
+    }
+    qb->where("is_deleted", "=", (int64_t)0);
+    qb->where("status", "=", (int64_t)status);
+    qb->orderBy("create_time", "DESC");
+    int64_t total = 0;
+    if (DB::CommentInfoDao::QueryByBuilderPages(results, total, qb, 0, limit, conn)) {
+        return 0;
+    }
+    return total;
+}
+
+CommentQueryRepository::ActivityStats CommentQueryRepository::GetActivityStats(int64_t week_ago_start,
+    int64_t two_weeks_ago_start,
+    int64_t today_start,
+    int64_t yesterday_start,
+    chen::IDB::ptr conn)
+{
+    ActivityStats stats;
+    if (!conn || week_ago_start <= 0 || two_weeks_ago_start <= 0 || today_start <= 0 || yesterday_start <= 0) {
+        return stats;
+    }
+    auto qb = DB::CommentInfoDao::newQuery();
+    if (!qb) {
+        return stats;
+    }
+    // 这里拼接的是服务端计算出的 int64 Unix 秒，不含任何请求字符串；
+    // 负值/零值已在上方拒绝，因此不会形成注入面。
+    std::string select = "COALESCE(SUM(CASE WHEN create_time >= FROM_UNIXTIME(" + std::to_string(week_ago_start)
+        + ") THEN 1 ELSE 0 END), 0) AS this_week";
+    select += ", COALESCE(SUM(CASE WHEN create_time >= FROM_UNIXTIME(" + std::to_string(two_weeks_ago_start)
+        + ") AND create_time < FROM_UNIXTIME(" + std::to_string(week_ago_start)
+        + ") THEN 1 ELSE 0 END), 0) AS last_week";
+    select += ", COALESCE(SUM(CASE WHEN create_time >= FROM_UNIXTIME(" + std::to_string(today_start)
+        + ") THEN 1 ELSE 0 END), 0) AS today";
+    select += ", COALESCE(SUM(CASE WHEN create_time >= FROM_UNIXTIME(" + std::to_string(yesterday_start)
+        + ") AND create_time < FROM_UNIXTIME(" + std::to_string(today_start) + ") THEN 1 ELSE 0 END), 0) AS yesterday";
+    qb->select(select);
+    qb->where("is_deleted", "=", (int64_t)0);
+    auto data = qb->executeQuery(conn);
+    if (!data || !data->next()) {
+        return stats;
+    }
+    stats.this_week = data->getInt64(0);
+    stats.last_week = data->getInt64(1);
+    stats.today = data->getInt64(2);
+    stats.yesterday = data->getInt64(3);
+    return stats;
 }
 
 CommentQueryRepository::Stats CommentQueryRepository::GetStats(chen::IDB::ptr conn)

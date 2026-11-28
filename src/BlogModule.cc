@@ -131,34 +131,6 @@ bool BlogModule::onDeactivate()
     return true;
 }
 
-void BlogModule::onTick()
-{
-    static uint32_t tick = 0;
-    ++tick;
-
-    // 1s 校验一次系统设置版本（内部按 1s 限流）
-    if (tick % 10 == 0) {
-        SystemSettingsServiceRegistry::GetInstance()->refreshIfStale();
-    }
-
-    // 5s 发布一次本进程指标快照（供集群聚合读取）
-    if (tick % 50 == 0) {
-        PublishSnapshot();
-    }
-
-    // 60s 清理一次进程内会话缓存，避免长跑内存只增不减
-    if (tick % 600 == 0) {
-        chen::http::SessionDataMgr::GetInstance()->check(3600);
-    }
-
-    HubClient::Tick();
-}
-
-uint64_t BlogModule::getTickIntervalMs()
-{
-    return 100;
-}
-
 bool BlogModule::onServerReady()
 {
     std::vector<chen::TcpServer::ptr> all_servers;
@@ -224,15 +196,51 @@ bool BlogModule::onServerUp()
         WARN(LOG_ROOT()) << "SearchSync init failed, search sync disabled";
     }
 
+    // 进程内维护任务：每个 worker 各跑一份，不能加租约
+    JobRunner::Register(JobRunner::Job{
+        .name = "settings:refresh",
+        .interval_ms = 1000,
+        .use_lease = false,
+        .run = []() -> void {
+            SystemSettingsServiceRegistry::GetInstance()->refreshIfStale();
+        },
+    });
+
+    JobRunner::Register(JobRunner::Job{
+        .name = "metrics:snapshot",
+        .interval_ms = 5 * 1000,
+        .use_lease = false,
+        .run = []() -> void {
+            PublishSnapshot();
+        },
+    });
+
+    JobRunner::Register(JobRunner::Job{
+        .name = "session:cleanup",
+        .interval_ms = 60 * 1000,
+        .use_lease = false,
+        .run = []() -> void {
+            chen::http::SessionDataMgr::GetInstance()->check(3600);
+        },
+    });
+
+    JobRunner::Register(JobRunner::Job{
+        .name = "hub:tick",
+        .interval_ms = 1000,
+        .use_lease = false,
+        .run = []() -> void {
+            HubClient::Tick();
+        },
+    });
+
     // 文章定时发布：多实例只需要一个执行者，保留租约
     JobRunner::Register(JobRunner::Job{
         .name = "article:publish",
         .interval_ms = 5000,
         .lease_ttl_sec = 30,
         .run_immediately = true,
-        .run =
-            []() {
-                ArticleScheduleService::PublishDue();
+        .run = []() -> void {
+            ArticleScheduleService::PublishDue();
             },
     });
 
@@ -242,9 +250,8 @@ bool BlogModule::onServerUp()
         .interval_ms = 5000,
         .run_immediately = true,
         .use_lease = false,
-        .run =
-            []() {
-                ArticleCounterService::FlushDirty();
+        .run = []() -> void {
+            ArticleCounterService::FlushDirty();
             },
     });
 
@@ -255,9 +262,8 @@ bool BlogModule::onServerUp()
         .lease_ttl_sec = 20 * 60,
         .run_immediately = true,
         .dedup_interval_ms = 12 * 60 * 60 * 1000,
-        .run =
-            []() {
-                OrganizationRepoService::SyncAll();
+        .run = []() -> void {
+            OrganizationRepoService::SyncAll();
             },
     });
 
@@ -269,9 +275,8 @@ bool BlogModule::onServerUp()
         .lease_ttl_sec = 10 * 60,
         .run_immediately = true,
         .dedup_interval_ms = 90 * 60 * 1000,
-        .run =
-            []() {
-                OrganizationRepoPrService::SyncAll();
+        .run = []() -> void {
+            OrganizationRepoPrService::SyncAll();
             },
     });
 
@@ -283,9 +288,8 @@ bool BlogModule::onServerUp()
         .lease_ttl_sec = 10 * 60,
         .run_immediately = true,
         .dedup_interval_ms = 3 * 60 * 60 * 1000,
-        .run =
-            []() {
-                DailyRecommendService::EnsureSnapshot(DailyRecommendService::Today());
+        .run = []() -> void {
+            DailyRecommendService::EnsureSnapshot(DailyRecommendService::Today());
             },
     });
 
@@ -295,9 +299,8 @@ bool BlogModule::onServerUp()
         .interval_ms = 5 * 60 * 1000,
         .lease_ttl_sec = 4 * 60,
         .run_immediately = false,
-        .run =
-            []() {
-                NotificationService::CleanupExpiredBroadcasts();
+        .run = []() -> void {
+            NotificationService::CleanupExpiredBroadcasts();
             },
     });
 

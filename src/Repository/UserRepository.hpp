@@ -36,6 +36,23 @@ public:
 
     static bool InsertOrUpdate(DB::UserInfo::ptr info, chen::IDB::ptr conn);
 
+    struct SignupStats {
+        int64_t total = 0;
+        int64_t this_week = 0;
+        int64_t last_week = 0;
+        int64_t today = 0;
+        int64_t yesterday = 0;
+    };
+
+    /**
+     * @brief 一次聚合查询统计注册量（按创建时间窗口）
+     */
+    static SignupStats GetSignupStats(int64_t week_ago_start,
+        int64_t two_weeks_ago_start,
+        int64_t today_start,
+        int64_t yesterday_start,
+        chen::IDB::ptr conn);
+
     static void GetAllIds(std::vector<int64_t>& ids, bool is_valid, chen::IDB::ptr conn);
 
     static uint64_t ListByPages(std::vector<DB::UserInfo::ptr>& infos,

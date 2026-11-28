@@ -28,7 +28,7 @@ public:
     /// 首次连接（onServerReady）
     static void Init();
 
-    /// 周期重连 / 补注册（onTick）
+    /// 周期重连 / 补注册（JobRunner）
     static void Tick();
 
     /// 关闭连接（onUnload）

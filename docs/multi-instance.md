@@ -152,9 +152,13 @@ CI（GitHub Actions）：
 
 `use_lease = false` 的任务每个 worker 都会执行，用来处理**进程内状态**：
 
-| 任务            | 说明                                    |
-|-----------------|-----------------------------------------|
-| `article:flush` | 把本进程累计的浏览/点赞/收藏增量刷到 DB |
+| 任务               | 说明                                         |
+|--------------------|----------------------------------------------|
+| `article:flush`    | 把本进程累计的浏览/点赞/收藏增量刷到 DB      |
+| `settings:refresh` | 按 `settings:version` 刷新本 worker 设置快照 |
+| `metrics:snapshot` | 发布本进程指标快照到 Redis                   |
+| `session:cleanup`  | 清理本进程过期会话缓存                       |
+| `hub:tick`         | 本进程 RPC Hub 重连/注册重试                 |
 
 计数刷盘用的是增量 SQL：
 

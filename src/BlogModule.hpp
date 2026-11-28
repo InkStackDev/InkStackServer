@@ -31,17 +31,6 @@ public:
     bool onUnload() override;
 
     /**
-     * @brief 定时器回调
-     */
-    void onTick() override;
-
-    /**
-     * @brief 设置定时器间隔
-     * @return uint64_t
-     */
-    uint64_t getTickIntervalMs() override;
-
-    /**
      * @brief 服务器就绪
      * @return bool
      */

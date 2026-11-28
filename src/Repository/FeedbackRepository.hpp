@@ -26,6 +26,14 @@ public:
         int64_t& total,
         chen::IDB::ptr conn);
 
+    /**
+     * @brief 按创建时间倒序取最近反馈
+     */
+    static bool ListRecent(int32_t limit,
+        std::vector<DB::UserFeedbackInfo::ptr>& infos,
+        int64_t& total,
+        chen::IDB::ptr conn);
+
     static bool Insert(DB::UserFeedbackInfo::ptr info, chen::IDB::ptr conn);
 
     static bool Update(DB::UserFeedbackInfo::ptr info, chen::IDB::ptr conn);

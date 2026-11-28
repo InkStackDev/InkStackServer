@@ -94,6 +94,7 @@
 #include "Dashboard/DashboardRecentUsersServlet.hpp"
 #include "Dashboard/DashboardStatsServlet.hpp"
 #include "Dashboard/DashboardTrendServlet.hpp"
+#include "Dashboard/DashboardWorkbenchServlet.hpp"
 
 // 数据备份部分
 #include "Database/BackupCreateServlet.hpp"

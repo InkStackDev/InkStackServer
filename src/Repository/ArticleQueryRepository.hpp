@@ -70,6 +70,22 @@ public:
 
     static std::pair<DB::ArticleInfo::ptr, DB::ArticleInfo::ptr> Nearby(int64_t id, chen::IDB::ptr conn);
 
+    struct ActivityStats {
+        int64_t this_week = 0;
+        int64_t last_week = 0;
+        int64_t today = 0;
+        int64_t yesterday = 0;
+    };
+
+    /**
+     * @brief 一次聚合查询统计创建量（按创建时间窗口）
+     */
+    static ActivityStats GetActivityStats(int64_t week_ago_start,
+        int64_t two_weeks_ago_start,
+        int64_t today_start,
+        int64_t yesterday_start,
+        chen::IDB::ptr conn);
+
     static Stats GetStats(int32_t category,
         int32_t role,
         int32_t days,
@@ -87,6 +103,26 @@ public:
      * @brief 已发布且未删除文章的浏览总数
      */
     static int64_t SumPublishedViews(chen::IDB::ptr conn);
+
+    /**
+     * @brief 按 Asia/Shanghai 自然日统计窗口内已发布文章数
+     * @param start_ts 窗口起始 Unix 秒（含）
+     * @param end_ts 窗口结束 Unix 秒（不含）
+     * @param rows 输出 (Shanghai 日序号, 数量)，按日升序
+     * @param conn DB 连接
+     */
+    static bool CountPublishedByDay(int64_t start_ts,
+        int64_t end_ts,
+        std::vector<std::pair<int64_t, int64_t>>& rows,
+        chen::IDB::ptr conn);
+
+    /**
+     * @brief 最近发布的文章（按 publish_time 倒序）
+     */
+    static bool ListLatestPublished(int32_t limit,
+        int64_t before_ts,
+        std::vector<DB::ArticleInfo::ptr>& infos,
+        chen::IDB::ptr conn);
 
     /**
      * @brief 某用户在某时间段内已发布文章的日期（不重复）

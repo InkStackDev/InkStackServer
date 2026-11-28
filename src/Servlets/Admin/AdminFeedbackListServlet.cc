@@ -59,8 +59,6 @@ int32_t AdminFeedbackListServlet::handle(
         result->set("list", list);
         result->setErrno(SUCCESS);
     } while (0);
-
-    DEBUG(logger) << "AdminFeedbackListServlet handle result: " << result->toJsonString();
     response->setBody(result->toJsonString());
     return 0;
 }

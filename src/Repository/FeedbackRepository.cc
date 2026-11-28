@@ -40,6 +40,23 @@ bool FeedbackRepository::ListByPages(std::vector<DB::UserFeedbackInfo::ptr>& inf
     return DB::UserFeedbackInfoDao::QueryByBuilderPages(infos, total, qb, offset, page_size, conn) == 0;
 }
 
+bool FeedbackRepository::ListRecent(int32_t limit,
+    std::vector<DB::UserFeedbackInfo::ptr>& infos,
+    int64_t& total,
+    chen::IDB::ptr conn)
+{
+    if (!conn || limit <= 0) {
+        return false;
+    }
+    auto qb = DB::UserFeedbackInfoDao::newQuery();
+    if (!qb) {
+        return false;
+    }
+    qb->where("is_deleted", "=", (int64_t)0);
+    qb->orderBy("create_time", "DESC");
+    return DB::UserFeedbackInfoDao::QueryByBuilderPages(infos, total, qb, 0, limit, conn) == 0;
+}
+
 bool FeedbackRepository::Insert(DB::UserFeedbackInfo::ptr info, chen::IDB::ptr conn)
 {
     if (!info || !conn) {

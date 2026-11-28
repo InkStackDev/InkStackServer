@@ -1,5 +1,7 @@
 #include "ArticleQueryRepository.hpp"
 
+#include <string>
+
 #include <sstream>
 
 #include <Chen/Util/TimeUtil.hpp>
@@ -268,6 +270,44 @@ std::pair<DB::ArticleInfo::ptr, DB::ArticleInfo::ptr> ArticleQueryRepository::Ne
     return std::pair(prev, next);
 }
 
+ArticleQueryRepository::ActivityStats ArticleQueryRepository::GetActivityStats(int64_t week_ago_start,
+    int64_t two_weeks_ago_start,
+    int64_t today_start,
+    int64_t yesterday_start,
+    chen::IDB::ptr conn)
+{
+    ActivityStats stats;
+    if (!conn || week_ago_start <= 0 || two_weeks_ago_start <= 0 || today_start <= 0 || yesterday_start <= 0) {
+        return stats;
+    }
+    auto qb = DB::ArticleInfoDao::newQuery();
+    if (!qb) {
+        return stats;
+    }
+    // 这里拼接的是服务端计算出的 int64 Unix 秒，不含任何请求字符串；
+    // 负值/零值已在上方拒绝，因此不会形成注入面。
+    std::string select = "COALESCE(SUM(CASE WHEN create_time >= FROM_UNIXTIME(" + std::to_string(week_ago_start)
+        + ") THEN 1 ELSE 0 END), 0) AS this_week";
+    select += ", COALESCE(SUM(CASE WHEN create_time >= FROM_UNIXTIME(" + std::to_string(two_weeks_ago_start)
+        + ") AND create_time < FROM_UNIXTIME(" + std::to_string(week_ago_start)
+        + ") THEN 1 ELSE 0 END), 0) AS last_week";
+    select += ", COALESCE(SUM(CASE WHEN create_time >= FROM_UNIXTIME(" + std::to_string(today_start)
+        + ") THEN 1 ELSE 0 END), 0) AS today";
+    select += ", COALESCE(SUM(CASE WHEN create_time >= FROM_UNIXTIME(" + std::to_string(yesterday_start)
+        + ") AND create_time < FROM_UNIXTIME(" + std::to_string(today_start) + ") THEN 1 ELSE 0 END), 0) AS yesterday";
+    qb->select(select);
+    qb->where("is_deleted", "=", (int64_t)0);
+    auto data = qb->executeQuery(conn);
+    if (!data || !data->next()) {
+        return stats;
+    }
+    stats.this_week = data->getInt64(0);
+    stats.last_week = data->getInt64(1);
+    stats.today = data->getInt64(2);
+    stats.yesterday = data->getInt64(3);
+    return stats;
+}
+
 ArticleQueryRepository::Stats ArticleQueryRepository::GetStats(int32_t category,
     int32_t role,
     int32_t days,
@@ -378,6 +418,53 @@ int64_t ArticleQueryRepository::SumPublishedViews(chen::IDB::ptr conn)
     int64_t total = 0;
     qb->queryScalarInt64(total, conn);
     return total;
+}
+
+bool ArticleQueryRepository::CountPublishedByDay(int64_t start_ts,
+    int64_t end_ts,
+    std::vector<std::pair<int64_t, int64_t>>& rows,
+    chen::IDB::ptr conn)
+{
+    rows.clear();
+    if (!conn || start_ts <= 0 || end_ts <= start_ts) {
+        return false;
+    }
+    auto qb = DB::ArticleInfoDao::newQuery();
+    if (!qb) {
+        return false;
+    }
+    // UNIX_TIMESTAMP() 与 publish_time 使用同一个会话时区，先把绝对时间换算成
+    // Asia/Shanghai（UTC+8）的日序号，避免依赖数据库会话或进程本地时区。
+    qb->select("CAST(FLOOR((UNIX_TIMESTAMP(publish_time) + 28800) / 86400) AS SIGNED) AS day_index, "
+               "COUNT(*) AS cnt");
+    qb->where("state", "=", (int64_t)kStatePublished);
+    qb->where("is_deleted", "=", (int64_t)0);
+    qb->whereSQL("publish_time >= FROM_UNIXTIME(?)", start_ts);
+    qb->whereSQL("publish_time < FROM_UNIXTIME(?)", end_ts);
+    qb->groupBy("day_index");
+    qb->orderBy("day_index", "ASC");
+    return qb->queryPairs<int64_t, int64_t>(rows, conn) == 0;
+}
+
+bool ArticleQueryRepository::ListLatestPublished(int32_t limit,
+    int64_t before_ts,
+    std::vector<DB::ArticleInfo::ptr>& infos,
+    chen::IDB::ptr conn)
+{
+    if (!conn || limit <= 0 || before_ts <= 0) {
+        return false;
+    }
+    auto qb = DB::ArticleInfoDao::newQuery();
+    if (!qb) {
+        return false;
+    }
+    qb->where("state", "=", (int64_t)kStatePublished);
+    qb->where("is_deleted", "=", (int64_t)0);
+    qb->whereSQL("publish_time > FROM_UNIXTIME(?)", (int64_t)0);
+    qb->whereSQL("publish_time <= FROM_UNIXTIME(?)", before_ts);
+    qb->orderBy("publish_time", "DESC");
+    qb->limit(limit);
+    return DB::ArticleInfoDao::QueryByBuilder(infos, qb, conn) == 0;
 }
 
 void ArticleQueryRepository::ListPublishedDays(int64_t user_id,
