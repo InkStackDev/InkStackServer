@@ -78,7 +78,8 @@ cp bin/conf/prod.env.example bin/conf/prod.env
 ./switch-env.sh prod
 ```
 
-- 模板文件：`bin/conf/system.yml.tpl`、`bin/conf/TechHaven.yml.tpl`
+- 模板文件：`bin/conf/system.yml.tpl`（servers/workers/fiber）、`bin/conf/log.yml.tpl`（日志）、`bin/conf/db.yml.tpl`
+  （MySQL/Redis）、`bin/conf/TechHaven.yml.tpl`（业务配置）
 - 环境变量：`bin/conf/dev.env`、`bin/conf/prod.env`（生产密钥不入库）
 - 脚本会根据仓库根目录自动推导 `work_path`，无需按机器修改绝对路径
 
@@ -161,7 +162,8 @@ CI 生产配置由 **GitHub Secrets/Variables** 注入（见 workflow 的 `Prepa
 **Secrets**：`SSH_HOST`、`SSH_USER`、`SSH_PORT`、`SSH_PRIVATE_KEY`（免密私钥）
 **Variables**：`DEPLOY_PATH`（运行目录）、`CONFIG_DIR`（冷启动覆盖用的配置目录）
 
-> 注意：`CONFIG_DIR` 内 `system.yml` 的 `server.work_path`（及日志/字典路径）必须指向 `DEPLOY_PATH`。cold 会清空运行目录（含日志）；hot
+> 注意：`CONFIG_DIR` 内 `TechHaven.yml` 的 `server.work_path` 必须指向 `DEPLOY_PATH`，`log.yml` 的日志路径也要落在部署目录内。cold
+> 会清空运行目录（含日志）；hot
 > 只替换模块和 `config/`，如果改了 `server`、`libchen.so` 或端口/监听地址等启动期配置，必须走 cold。`SIGHUP`
 > 只是在 master 下 fork 新 worker，不会让 master 重新绑定端口。
 

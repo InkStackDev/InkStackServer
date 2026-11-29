@@ -4,16 +4,20 @@
 
 ## 1. 文件一览
 
-| 文件 | 说明 |
-|------|------|
-| `bin/conf/system.yml.tpl` | 运行时配置模板：服务端口、日志、MySQL、Redis、工作线程 |
-| `bin/conf/TechHaven.yml.tpl` | 业务配置模板：AI、超级管理员、分词字典/索引路径 |
-| `bin/conf/system.yml` | 由模板渲染出的**实际生效**配置（被框架加载，**不入库**） |
-| `bin/conf/TechHaven.yml` | 由模板渲染出的**实际生效**配置（被框架加载，**不入库**） |
-| `bin/conf/dev.env` | 开发环境变量（入库） |
-| `bin/conf/prod.env.example` | 生产环境变量模板（入库） |
-| `bin/conf/prod.env` | 生产环境变量（**不入库**，由运维从 example 复制后填写真实值） |
-| `switch-env.sh` | 切换/渲染脚本 |
+| 文件                         | 说明                                                          |
+|------------------------------|---------------------------------------------------------------|
+| `bin/conf/system.yml.tpl`    | 进程与接入层模板：HTTP/WS 端口、fiber、工作线程               |
+| `bin/conf/log.yml.tpl`       | 日志模板：日志级别、文件轮转                                  |
+| `bin/conf/db.yml.tpl`        | 数据与缓存模板：MySQL、Redis、fox_thread                      |
+| `bin/conf/TechHaven.yml.tpl` | 业务配置模板：AI、超级管理员、分词字典/索引路径               |
+| `bin/conf/system.yml`        | 由模板渲染出的**实际生效**配置（被框架加载，**不入库**）      |
+| `bin/conf/log.yml`           | 由模板渲染出的**实际生效**配置（被框架加载，**不入库**）      |
+| `bin/conf/db.yml`            | 由模板渲染出的**实际生效**配置（被框架加载，**不入库**）      |
+| `bin/conf/TechHaven.yml`     | 由模板渲染出的**实际生效**配置（被框架加载，**不入库**）      |
+| `bin/conf/dev.env`           | 开发环境变量（入库）                                          |
+| `bin/conf/prod.env.example`  | 生产环境变量模板（入库）                                      |
+| `bin/conf/prod.env`          | 生产环境变量（**不入库**，由运维从 example 复制后填写真实值） |
+| `switch-env.sh`              | 切换/渲染脚本                                                 |
 
 > `bin/conf/` 下只有 `.yml` 会被框架加载；`.tpl` / `.env` / `.md` 不会被加载。
 
@@ -57,7 +61,8 @@ cp bin/conf/prod.env.example bin/conf/prod.env   # 填写真实值后
 
 ### 3.1 在模板中加占位符
 
-按配置所属类别选模板：运行时配置进 `system.yml.tpl`，业务配置进 `TechHaven.yml.tpl`。
+按配置所属类别选模板：进程/接入进 `system.yml.tpl`，日志进 `log.yml.tpl`，MySQL/Redis 进 `db.yml.tpl`，业务配置进
+`TechHaven.yml.tpl`。
 
 ```yaml
 # bin/conf/TechHaven.yml.tpl
@@ -152,7 +157,7 @@ uint64_t id = g_upload_dir->addListener([](const std::string& old_val, const std
 高频按 id 查询的实体（用户、文章、评论、通知、组织等）使用 Redis 作为共享缓存，key 形如 `cache:obj:v1:<entity>:<id>`；
 每个 Manager 自己维护 key、TTL 和 JSON 反序列化逻辑。点赞、关注、关联表等低频实体已移除进程内 LRU，直接查 DB。
 
-对象缓存默认开启，可通过 `system.yml` 关闭（关闭后所有实体回源 DB）：
+对象缓存默认开启，可通过 `TechHaven.yml` 关闭（关闭后所有实体回源 DB）：
 
 ```yaml
 cache:
@@ -306,7 +311,8 @@ github:
 
 1. **占位符命名**：统一用大写 snake_case（如 `MYSQL_HOST`、`UPLOAD_DIR`），并在 `dev.env` 与 `prod.env.example` 中保持一致。
 2. **密钥不入库**：生产密码、密钥只写在 `bin/conf/prod.env`（已被 `.gitignore` 忽略），不要写进 `prod.env.example` 或提交。
-3. **改模板后必须重新渲染**：直接改 `system.yml` / `TechHaven.yml` 会在下次 `switch-env.sh` 时被覆盖，请始终改 `.tpl` 和 `.env`。
+3. **改模板后必须重新渲染**：直接改 `system.yml` / `log.yml` / `db.yml` / `TechHaven.yml` 会在下次 `switch-env.sh`
+   时被覆盖，请始终改对应的 `.tpl` 和 `.env`。
 4. **未定义变量会报错**：模板中出现 `${...}` 但 env 文件里没有对应变量时，脚本会终止并提示。
 5. **常量不走占位符**：不会随环境变化的项直接写死，减少 env 文件噪音。
 6. **`WORK_PATH` 是内置变量**：部署目录（`work_path`）可直接在 env 文件里配置（如 `prod.env` 中 `WORK_PATH=/home/web/apps/server`）；若未设置则回退为仓库根目录。

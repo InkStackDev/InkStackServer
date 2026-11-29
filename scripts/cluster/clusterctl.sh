@@ -52,8 +52,11 @@ list_instances() {
 instance_dir() {
     local name="$1"
     local dir="$ROOT/$name"
+    local conf
     [ -d "$dir" ] || die "实例不存在: $name"
-    [ -f "$dir/conf/system.yml" ] || die "实例 $name 缺少配置: $dir/conf/system.yml"
+    for conf in system.yml log.yml db.yml; do
+        [ -f "$dir/conf/$conf" ] || die "实例 $name 缺少配置: $dir/conf/$conf"
+    done
     printf '%s' "$dir"
 }
 

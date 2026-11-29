@@ -2,8 +2,8 @@
 
 #include "../../Util/Util.hpp"
 
-#include <Chen/IOManager/IOManager.hpp>
 #include <Chen/Log/Log.hpp>
+#include <Chen/Util/Async.hpp>
 #include <json/json.h>
 
 #include "../../Message/MessageRouter.hpp"
@@ -107,7 +107,7 @@ int32_t NotificationSendServlet::handle(
             }
 
             // 给每个用户创建普通通知（is_broadcast=0）并 WS 推送
-            chen::IOManager::GetThis()->schedule([ntf, msg, user_ids]() mutable {
+            chen::async::Detach("notify-broadcast", [ntf, msg, user_ids]() mutable -> void {
                 for (auto target_uid : user_ids) {
                     ntf.user_id = target_uid;
                     NotificationService::AddNotification(ntf);

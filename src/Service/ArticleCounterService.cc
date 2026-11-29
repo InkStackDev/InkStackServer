@@ -6,8 +6,8 @@
 #include <vector>
 
 #include <Chen/DB/Redis.hpp>
-#include <Chen/IOManager/IOManager.hpp>
 #include <Chen/Log/Log.hpp>
+#include <Chen/Util/Async.hpp>
 #include <Chen/Util/TimeUtil.hpp>
 #include <Chen/Util/TypeUtil.hpp>
 
@@ -94,7 +94,7 @@ bool ArticleCounterService::IncViews(uint64_t id, const std::string& cookie_id, 
         info->setViews(info->getViews() + 1);
         ArticleRepository::Put(info);
         AddDelta(id, 1, 0, 0);
-        chen::IOManager::GetThis()->schedule([user_id]() {
+        chen::async::Detach("article-visit-counter", [user_id]() -> void {
             chen::RedisUtil::Cmd(GetRedisPoolName(), "incr blog:total_visits");
             auto rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "incr blog:today_visits");
             if (rpy && rpy->integer == 1) {
@@ -128,7 +128,7 @@ bool ArticleCounterService::IncPraise(uint64_t id, const std::string& cookie_id,
         ERROR(logger) << "hset fail";
         return false;
     }
-    chen::IOManager::GetThis()->schedule([id, user_id]() {
+    chen::async::Detach("article-praise-index", [id, user_id]() -> void {
         chen::RedisUtil::Cmd(GetRedisPoolName(), "hset pra_u2a:%lld %lld %lld", user_id, id, time(0));
     });
     info->setPraise(info->getPraise() + 1);
@@ -157,7 +157,7 @@ bool ArticleCounterService::IncFavorites(uint64_t id, const std::string& cookie_
         ERROR(logger) << "hset fail";
         return false;
     }
-    chen::IOManager::GetThis()->schedule([id, user_id]() {
+    chen::async::Detach("article-favorite-index", [id, user_id]() -> void {
         chen::RedisUtil::Cmd(GetRedisPoolName(), "hset fav_u2a:%lld %lld %lld", user_id, id, time(0));
     });
     info->setFavorites(info->getFavorites() + 1);

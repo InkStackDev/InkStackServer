@@ -1,5 +1,7 @@
 #include "OrganizationReposSyncServlet.hpp"
 
+#include <Chen/Util/Async.hpp>
+
 #include "../../Service/OrganizationRepoService.hpp"
 #include "../../Util/Util.hpp"
 
@@ -43,7 +45,7 @@ int32_t OrganizationReposSyncServlet::handle(
         }
 
         // 设置状态为 syncing 后立即返回，异步调 GitHub API
-        chen::Scheduler::GetThis()->schedule([repo_id]() {
+        chen::async::Detach("org-repo-sync", [repo_id]() -> void {
             OrganizationRepoService::SyncFromGitHub(repo_id);
         });
     } while (0);
