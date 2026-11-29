@@ -35,7 +35,8 @@ public:
 
     static void Evict(int64_t id);
 
-    static int64_t ListByOrgPages(std::vector<DB::OrganizationUserRelInfo::ptr>& results,
+    static int64_t ListByOrgPages(
+        std::vector<DB::OrganizationUserRelInfo::ptr>& results,
         int64_t org_id,
         uint64_t offset,
         uint64_t size,
@@ -43,13 +44,15 @@ public:
         bool is_valid,
         chen::IDB::ptr conn);
 
-    static int64_t ListByUser(std::vector<DB::OrganizationUserRelInfo::ptr>& results,
+    static int64_t ListByUser(
+        std::vector<DB::OrganizationUserRelInfo::ptr>& results,
         int64_t user_id,
         int32_t status,
         bool is_valid,
         chen::IDB::ptr conn);
 
-    static int64_t ListByOrg(std::vector<DB::OrganizationUserRelInfo::ptr>& results,
+    static int64_t ListByOrg(
+        std::vector<DB::OrganizationUserRelInfo::ptr>& results,
         int64_t org_id,
         bool is_valid,
         chen::IDB::ptr conn);

@@ -32,7 +32,8 @@ bool RequirementRepository::Update(DB::RequirementInfo::ptr info, chen::IDB::ptr
     return DB::RequirementInfoDao::Update(info, conn) == 0;
 }
 
-uint64_t RequirementRepository::ListByPages(std::vector<DB::RequirementInfo::ptr>& infos,
+uint64_t RequirementRepository::ListByPages(
+    std::vector<DB::RequirementInfo::ptr>& infos,
     uint64_t offset,
     uint64_t size,
     int32_t status,
@@ -57,7 +58,8 @@ uint64_t RequirementRepository::ListByPages(std::vector<DB::RequirementInfo::ptr
     return (uint64_t)total;
 }
 
-uint64_t RequirementRepository::ListByOrg(std::vector<DB::RequirementInfo::ptr>& infos,
+uint64_t RequirementRepository::ListByOrg(
+    std::vector<DB::RequirementInfo::ptr>& infos,
     int64_t org_id,
     uint64_t offset,
     uint64_t size,

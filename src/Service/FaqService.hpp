@@ -19,7 +19,8 @@ public:
 
     static bool Search(const std::string& keyword, std::vector<DB::HelpFaqsInfo::ptr>& infos);
 
-    static bool Create(const std::string& cat,
+    static bool Create(
+        const std::string& cat,
         const std::string& question,
         const std::string& answer,
         int32_t sort_order,

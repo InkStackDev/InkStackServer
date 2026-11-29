@@ -86,20 +86,23 @@ public:
         DbError
     };
 
-    static bool ListByUser(int64_t user_id,
+    static bool ListByUser(
+        int64_t user_id,
         int64_t offset,
         int64_t page_size,
         int32_t state,
         std::vector<ListItem>& out,
         int64_t& total);
 
-    static bool ListByCategory(int64_t category_id,
+    static bool ListByCategory(
+        int64_t category_id,
         int64_t offset,
         int64_t page_size,
         std::vector<ListItem>& out,
         int64_t& total);
 
-    static bool ListByLabel(int64_t label_id,
+    static bool ListByLabel(
+        int64_t label_id,
         int64_t offset,
         int64_t page_size,
         std::vector<ListItem>& out,
@@ -109,13 +112,15 @@ public:
 
     static bool GetArticle(int64_t article_id, DB::ArticleInfo::ptr& out);
 
-    static bool ListPraiseUsers(int64_t article_id,
+    static bool ListPraiseUsers(
+        int64_t article_id,
         uint64_t offset,
         uint64_t size,
         std::vector<PraiseUser>& out,
         int64_t& total);
 
-    static bool ListPraisedArticles(int64_t user_id,
+    static bool ListPraisedArticles(
+        int64_t user_id,
         uint64_t offset,
         uint64_t size,
         std::vector<PraiseArticle>& out,

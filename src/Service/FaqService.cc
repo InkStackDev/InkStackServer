@@ -34,7 +34,8 @@ bool FaqService::Search(const std::string& keyword, std::vector<DB::HelpFaqsInfo
     return true;
 }
 
-bool FaqService::Create(const std::string& cat,
+bool FaqService::Create(
+    const std::string& cat,
     const std::string& question,
     const std::string& answer,
     int32_t sort_order,

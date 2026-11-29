@@ -105,7 +105,8 @@ static std::shared_ptr<EVP_PKEY> BuildRsaKey(const std::string& n, const std::st
     bool ok = bld != nullptr;
 
     if (ok) {
-        ok = OSSL_PARAM_BLD_push_BN(bld, OSSL_PKEY_PARAM_RSA_N, n_bn) == 1 && OSSL_PARAM_BLD_push_BN(bld, OSSL_PKEY_PARAM_RSA_E, e_bn) == 1;
+        ok = OSSL_PARAM_BLD_push_BN(bld, OSSL_PKEY_PARAM_RSA_N, n_bn) == 1
+            && OSSL_PARAM_BLD_push_BN(bld, OSSL_PKEY_PARAM_RSA_E, e_bn) == 1;
     }
     if (ok) {
         params = OSSL_PARAM_BLD_to_param(bld);
@@ -140,7 +141,8 @@ static std::shared_ptr<EVP_PKEY> BuildEd25519Key(const std::string& x)
     if (x.size() != 32) {
         return nullptr;
     }
-    EVP_PKEY* pkey = EVP_PKEY_new_raw_public_key(EVP_PKEY_ED25519, nullptr, reinterpret_cast<const unsigned char*>(x.data()), x.size());
+    EVP_PKEY* pkey = EVP_PKEY_new_raw_public_key(
+        EVP_PKEY_ED25519, nullptr, reinterpret_cast<const unsigned char*>(x.data()), x.size());
     if (!pkey) {
         return nullptr;
     }
@@ -235,8 +237,8 @@ bool VerifySignature(const CoseKey& key, const std::string& data, const std::str
     int verify_ret = 0;
     if (init_ret == 1) {
         verify_ret = EVP_DigestVerify(
-            ctx, reinterpret_cast<const unsigned char*>(signature.data()), signature.size(), reinterpret_cast<const unsigned char*>(data.data()),
-            data.size());
+            ctx, reinterpret_cast<const unsigned char*>(signature.data()), signature.size(),
+            reinterpret_cast<const unsigned char*>(data.data()), data.size());
     }
     EVP_MD_CTX_free(ctx);
     return verify_ret == 1;

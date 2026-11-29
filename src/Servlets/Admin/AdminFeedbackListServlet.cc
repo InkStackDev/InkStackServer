@@ -1,13 +1,12 @@
 #include "AdminFeedbackListServlet.hpp"
 
-
 #include <json/json.h>
 
-#include <Chen/Log/Log.hpp>
 #include "../../Service/FeedbackService.hpp"
 #include "../../Service/UserQueryService.hpp"
-#include "../../Domain/UserTypes.hpp"
 #include "../../Util/Util.hpp"
+
+#include <Chen/Log/Log.hpp>
 
 static chen::Logger::ptr logger = LOG_ROOT();
 

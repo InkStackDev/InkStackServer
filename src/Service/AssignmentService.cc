@@ -49,7 +49,8 @@ static bool ApplyInput(const AssignmentInput& input, DB::AssignmentInfo::ptr& in
     return created;
 }
 
-AssignmentService::CreateResult AssignmentService::CreateOrUpdate(const AssignmentInput& input,
+AssignmentService::CreateResult AssignmentService::CreateOrUpdate(
+    const AssignmentInput& input,
     DB::AssignmentInfo::ptr& out)
 {
     out.reset();
@@ -87,7 +88,8 @@ AssignmentService::CreateResult AssignmentService::CreateOrUpdate(const Assignme
     return CreateResult::Ok;
 }
 
-AssignmentService::OrgCreateResult AssignmentService::CreateForOrganization(int64_t org_id,
+AssignmentService::OrgCreateResult AssignmentService::CreateForOrganization(
+    int64_t org_id,
     const std::string& assigned_by,
     const AssignmentInput& input,
     DB::AssignmentInfo::ptr& out,

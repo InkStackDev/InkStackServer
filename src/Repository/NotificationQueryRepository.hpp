@@ -17,7 +17,8 @@
 
 class NotificationQueryRepository {
 public:
-    static void ListByUser(std::vector<DB::NotificationInfo::ptr>& results,
+    static void ListByUser(
+        std::vector<DB::NotificationInfo::ptr>& results,
         int64_t user_id,
         uint64_t offset,
         uint64_t size,
@@ -28,7 +29,8 @@ public:
 
     static int64_t UnreadCount(int64_t user_id, chen::IDB::ptr conn);
 
-    static void ListBroadcasts(std::vector<DB::NotificationInfo::ptr>& results,
+    static void ListBroadcasts(
+        std::vector<DB::NotificationInfo::ptr>& results,
         uint64_t offset,
         uint64_t size,
         chen::IDB::ptr conn);

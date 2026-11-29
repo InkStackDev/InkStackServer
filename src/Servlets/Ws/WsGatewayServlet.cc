@@ -3,16 +3,16 @@
 #include "../../Auth/AuthService.hpp"
 #include "../../Auth/SessionStore.hpp"
 #include "../../ErrorCodes.hpp"
-#include "../../Message/WSConnectionRegistry.hpp"
 #include "../../Message/MessageRouter.hpp"
+#include "../../Message/WSConnectionRegistry.hpp"
 #include "../../Metrics/MetricsService.hpp"
 #include "../../SessionData.hpp"
 #include "../../Util/Util.hpp"
 #include "ChatHandler.hpp"
 
+#include "DB/UserInfo.hpp"
 #include <Chen/Log/Log.hpp>
 #include <Chen/Util/JsonUtil.hpp>
-#include "DB/UserInfo.hpp"
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
@@ -120,7 +120,10 @@ int32_t WSGatewayServlet::onClose(chen::http::HttpRequest::ptr, chen::http::WSSe
     return 0;
 }
 
-int32_t WSGatewayServlet::handle(chen::http::HttpRequest::ptr header, chen::http::WSFrameMessage::ptr msg, chen::http::WSSession::ptr session)
+int32_t WSGatewayServlet::handle(
+    chen::http::HttpRequest::ptr header,
+    chen::http::WSFrameMessage::ptr msg,
+    chen::http::WSSession::ptr session)
 {
     if (!header || !msg || !session) {
         return -1;

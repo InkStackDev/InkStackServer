@@ -24,7 +24,8 @@ bool TaskRepository::Update(DB::TaskInfo::ptr info, chen::IDB::ptr conn)
     return DB::TaskInfoDao::Update(info, conn) == 0;
 }
 
-uint64_t TaskRepository::ListByPages(std::vector<DB::TaskInfo::ptr>& infos,
+uint64_t TaskRepository::ListByPages(
+    std::vector<DB::TaskInfo::ptr>& infos,
     uint64_t offset,
     uint64_t size,
     int32_t status,
@@ -49,7 +50,8 @@ uint64_t TaskRepository::ListByPages(std::vector<DB::TaskInfo::ptr>& infos,
     return (uint64_t)total;
 }
 
-uint64_t TaskRepository::ListByOrg(std::vector<DB::TaskInfo::ptr>& infos,
+uint64_t TaskRepository::ListByOrg(
+    std::vector<DB::TaskInfo::ptr>& infos,
     int64_t org_id,
     uint64_t offset,
     uint64_t size,

@@ -18,7 +18,8 @@ DB::UserFeedbackInfo::ptr FeedbackRepository::Get(int64_t id, chen::IDB::ptr con
     return results[0];
 }
 
-bool FeedbackRepository::ListByPages(std::vector<DB::UserFeedbackInfo::ptr>& infos,
+bool FeedbackRepository::ListByPages(
+    std::vector<DB::UserFeedbackInfo::ptr>& infos,
     const std::string& type,
     int32_t page,
     int32_t page_size,
@@ -40,7 +41,8 @@ bool FeedbackRepository::ListByPages(std::vector<DB::UserFeedbackInfo::ptr>& inf
     return DB::UserFeedbackInfoDao::QueryByBuilderPages(infos, total, qb, offset, page_size, conn) == 0;
 }
 
-bool FeedbackRepository::ListRecent(int32_t limit,
+bool FeedbackRepository::ListRecent(
+    int32_t limit,
     std::vector<DB::UserFeedbackInfo::ptr>& infos,
     int64_t& total,
     chen::IDB::ptr conn)

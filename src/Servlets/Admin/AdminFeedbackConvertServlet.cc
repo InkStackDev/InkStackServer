@@ -6,10 +6,9 @@
 #include "../../Service/RequirementService.hpp"
 #include "../../Util/Util.hpp"
 
-#include <Chen/Log/Log.hpp>
 #include "../../Domain/AccessTypes.hpp"
 #include "../../Repository/UserRepository.hpp"
-#include "../../Domain/UserTypes.hpp"
+#include <Chen/Log/Log.hpp>
 
 static chen::Logger::ptr logger = LOG_ROOT();
 

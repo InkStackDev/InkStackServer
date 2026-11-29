@@ -86,7 +86,8 @@ static Result ResolveScope(const Viewer& viewer, int64_t org_id, OrgScope& scope
     return Result::Ok;
 }
 
-static void AddDailyCounts(std::map<std::string, TrendPoint>& series,
+static void AddDailyCounts(
+    std::map<std::string, TrendPoint>& series,
     const std::vector<std::pair<std::string, int64_t>>& rows,
     const std::string& granularity,
     int64_t TrendPoint::* field)
@@ -313,7 +314,8 @@ RdAnalyticsService::Result RdAnalyticsService::GetOverview(const Viewer& viewer,
     return Result::Ok;
 }
 
-RdAnalyticsService::Result RdAnalyticsService::GetPrDistribution(const Viewer& viewer,
+RdAnalyticsService::Result RdAnalyticsService::GetPrDistribution(
+    const Viewer& viewer,
     const PrDistributionQuery& query,
     PrDistribution& out)
 {

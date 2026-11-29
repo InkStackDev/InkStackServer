@@ -7,8 +7,8 @@
 #include <Chen/DB/Redis.hpp>
 #include <Chen/Log/Log.hpp>
 
-#include "../Cache/EntityCache.hpp"
 #include "../Cache/CacheUtil.hpp"
+#include "../Cache/EntityCache.hpp"
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
@@ -44,7 +44,8 @@ DB::UserFollowRelInfo::ptr UserFollowRelRepository::Get(int64_t id, chen::IDB::p
     });
 }
 
-DB::UserFollowRelInfo::ptr UserFollowRelRepository::GetByFollowerAndFollowing(int64_t follower_id,
+DB::UserFollowRelInfo::ptr UserFollowRelRepository::GetByFollowerAndFollowing(
+    int64_t follower_id,
     int64_t following_id,
     chen::IDB::ptr conn)
 {
@@ -103,7 +104,8 @@ void UserFollowRelRepository::Evict(int64_t id)
     g_follow_cache.Evict(id);
 }
 
-void UserFollowRelRepository::ListFollowing(std::vector<DB::UserFollowRelInfo::ptr>& results,
+void UserFollowRelRepository::ListFollowing(
+    std::vector<DB::UserFollowRelInfo::ptr>& results,
     int64_t follower_id,
     uint64_t offset,
     uint64_t size,
@@ -124,7 +126,8 @@ void UserFollowRelRepository::ListFollowing(std::vector<DB::UserFollowRelInfo::p
     DB::UserFollowRelInfoDao::QueryByBuilder(results, qb, conn);
 }
 
-void UserFollowRelRepository::ListFollowers(std::vector<DB::UserFollowRelInfo::ptr>& results,
+void UserFollowRelRepository::ListFollowers(
+    std::vector<DB::UserFollowRelInfo::ptr>& results,
     int64_t following_id,
     uint64_t offset,
     uint64_t size,

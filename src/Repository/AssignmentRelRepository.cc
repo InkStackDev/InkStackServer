@@ -20,7 +20,8 @@ DB::AssignmentOrganizationRelInfo::ptr AssignmentOrganizationRelRepository::Get(
     return DB::AssignmentOrganizationRelInfoDao::Query(id, conn);
 }
 
-DB::AssignmentOrganizationRelInfo::ptr AssignmentOrganizationRelRepository::GetByOrgAndAssign(int64_t org_id,
+DB::AssignmentOrganizationRelInfo::ptr AssignmentOrganizationRelRepository::GetByOrgAndAssign(
+    int64_t org_id,
     int64_t assignment_id,
     chen::IDB::ptr conn)
 {
@@ -44,7 +45,8 @@ DB::AssignmentOrganizationRelInfo::ptr AssignmentOrganizationRelRepository::GetB
     return info;
 }
 
-bool AssignmentOrganizationRelRepository::InsertOrUpdate(DB::AssignmentOrganizationRelInfo::ptr info,
+bool AssignmentOrganizationRelRepository::InsertOrUpdate(
+    DB::AssignmentOrganizationRelInfo::ptr info,
     chen::IDB::ptr conn)
 {
     if (!info || !conn) {
@@ -110,7 +112,8 @@ DB::AssignmentUserRelInfo::ptr AssignmentUserRelRepository::Get(int64_t id, chen
     return DB::AssignmentUserRelInfoDao::Query(id, conn);
 }
 
-DB::AssignmentUserRelInfo::ptr AssignmentUserRelRepository::GetByAssignAndUser(int64_t assignment_id,
+DB::AssignmentUserRelInfo::ptr AssignmentUserRelRepository::GetByAssignAndUser(
+    int64_t assignment_id,
     int64_t user_id,
     chen::IDB::ptr conn)
 {
@@ -134,7 +137,8 @@ DB::AssignmentUserRelInfo::ptr AssignmentUserRelRepository::GetByAssignAndUser(i
     return info;
 }
 
-int64_t AssignmentUserRelRepository::ListByAssignment(std::vector<DB::AssignmentUserRelInfo::ptr>& results,
+int64_t AssignmentUserRelRepository::ListByAssignment(
+    std::vector<DB::AssignmentUserRelInfo::ptr>& results,
     int64_t assignment_id,
     bool is_valid,
     chen::IDB::ptr conn)

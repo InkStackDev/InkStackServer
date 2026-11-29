@@ -11,7 +11,8 @@
 #include <unordered_map>
 #include <utility>
 
-static CommentQueryService::Item BuildItem(const DB::CommentInfo::ptr& comment,
+static CommentQueryService::Item BuildItem(
+    const DB::CommentInfo::ptr& comment,
     const std::unordered_map<int64_t, std::vector<DB::CommentInfo::ptr>>* children,
     int64_t viewer_uid,
     chen::IDB::ptr db)
@@ -44,7 +45,8 @@ static CommentQueryService::Item BuildItem(const DB::CommentInfo::ptr& comment,
     return item;
 }
 
-CommentQueryService::ListResult CommentQueryService::ListTree(int64_t article_id,
+CommentQueryService::ListResult CommentQueryService::ListTree(
+    int64_t article_id,
     int64_t viewer_uid,
     std::vector<Item>& out,
     int64_t& total)
@@ -84,7 +86,8 @@ CommentQueryService::ListResult CommentQueryService::ListTree(int64_t article_id
     return ListResult::Ok;
 }
 
-CommentQueryService::ListResult CommentQueryService::ListReplies(int64_t comment_id,
+CommentQueryService::ListResult CommentQueryService::ListReplies(
+    int64_t comment_id,
     int64_t viewer_uid,
     int64_t offset,
     int64_t size,

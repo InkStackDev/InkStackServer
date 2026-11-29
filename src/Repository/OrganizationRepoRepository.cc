@@ -5,9 +5,9 @@
 
 #include <Chen/DB/Redis.hpp>
 
+#include "../Cache/CacheUtil.hpp"
 #include "../Cache/EntityCache.hpp"
 #include "../Config/AppConfig.hpp"
-#include "../Cache/CacheUtil.hpp"
 #include "../Util/Util.hpp"
 
 struct OrganizationRepoRepositoryCodec {
@@ -46,7 +46,8 @@ DB::OrganizationReposInfo::ptr OrganizationRepoRepository::Get(int64_t id, chen:
     });
 }
 
-DB::OrganizationReposInfo::ptr OrganizationRepoRepository::GetByOrgAndName(int64_t org_id,
+DB::OrganizationReposInfo::ptr OrganizationRepoRepository::GetByOrgAndName(
+    int64_t org_id,
     const std::string& name,
     chen::IDB::ptr conn)
 {
@@ -60,7 +61,8 @@ DB::OrganizationReposInfo::ptr OrganizationRepoRepository::GetByOrgAndName(int64
     return info;
 }
 
-int64_t OrganizationRepoRepository::ListByOrgPages(std::vector<DB::OrganizationReposInfo::ptr>& repos,
+int64_t OrganizationRepoRepository::ListByOrgPages(
+    std::vector<DB::OrganizationReposInfo::ptr>& repos,
     int64_t org_id,
     uint64_t offset,
     uint64_t limit,

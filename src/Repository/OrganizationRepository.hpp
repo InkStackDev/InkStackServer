@@ -43,7 +43,8 @@ public:
         int64_t inactive = 0;
     };
 
-    static int64_t ListByPages(std::vector<DB::OrganizationInfo::ptr>& orgs,
+    static int64_t ListByPages(
+        std::vector<DB::OrganizationInfo::ptr>& orgs,
         uint64_t offset,
         uint64_t limit,
         int32_t status,
@@ -54,7 +55,8 @@ public:
      * @brief 查询用户已批准的组织授权（排除已删除/停用组织）
      * @param[out] grants (org_id, role) 列表
      */
-    static bool ListUserOrgGrants(std::vector<std::pair<int64_t, int32_t>>& grants,
+    static bool ListUserOrgGrants(
+        std::vector<std::pair<int64_t, int32_t>>& grants,
         int64_t user_id,
         chen::IDB::ptr conn);
 

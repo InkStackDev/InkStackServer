@@ -224,7 +224,8 @@ bool NotificationService::CleanupExpiredBroadcasts()
     return true;
 }
 
-bool NotificationService::ListByUser(std::vector<DB::NotificationInfo::ptr>& out,
+bool NotificationService::ListByUser(
+    std::vector<DB::NotificationInfo::ptr>& out,
     int64_t uid,
     int32_t offset,
     int32_t size,

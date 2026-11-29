@@ -84,7 +84,8 @@ bool TotpUtil::VerifyCode(const std::string& secret, const std::string& code, in
 std::string TotpUtil::GetOtpUri(const std::string& secret, const std::string& account, const std::string& issuer)
 {
     std::stringstream ss;
-    ss << "otpauth://totp/" << issuer << ":" << account << "?secret=" << secret << "&issuer=" << issuer << "&algorithm=SHA1"
+    ss << "otpauth://totp/" << issuer << ":" << account << "?secret=" << secret << "&issuer=" << issuer
+       << "&algorithm=SHA1"
        << "&digits=" << kDigits << "&period=" << kTimeStep;
     return ss.str();
 }

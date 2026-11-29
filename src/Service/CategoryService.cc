@@ -11,7 +11,8 @@
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
-static void CollectDescendants(const std::map<int64_t, std::vector<DB::CategoryInfo::ptr>>& children,
+static void CollectDescendants(
+    const std::map<int64_t, std::vector<DB::CategoryInfo::ptr>>& children,
     int64_t id,
     std::set<DB::CategoryInfo::ptr>& out)
 {
@@ -27,7 +28,8 @@ static void CollectDescendants(const std::map<int64_t, std::vector<DB::CategoryI
     }
 }
 
-CategoryService::Result CategoryService::CreateOrUpdate(const CategoryInput& input,
+CategoryService::Result CategoryService::CreateOrUpdate(
+    const CategoryInput& input,
     int64_t requester_uid,
     bool admin_route,
     DB::CategoryInfo::ptr& out)
@@ -100,7 +102,8 @@ CategoryService::Result CategoryService::CreateOrUpdate(const CategoryInput& inp
     return Result::Ok;
 }
 
-bool CategoryService::DeleteMany(const std::vector<DB::CategoryInfo::ptr>& scope,
+bool CategoryService::DeleteMany(
+    const std::vector<DB::CategoryInfo::ptr>& scope,
     const std::set<int64_t>& root_ids,
     std::vector<DB::CategoryInfo::ptr>& deleted)
 {
@@ -161,7 +164,8 @@ bool CategoryService::DeleteMany(const std::vector<DB::CategoryInfo::ptr>& scope
     return true;
 }
 
-CategoryService::DeleteScopeResult CategoryService::DeleteForUser(bool admin_route,
+CategoryService::DeleteScopeResult CategoryService::DeleteForUser(
+    bool admin_route,
     int64_t requester_uid,
     int64_t owner_uid,
     const std::set<int64_t>& root_ids,

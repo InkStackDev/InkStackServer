@@ -2,8 +2,8 @@
 
 #include <memory>
 
-#include "../Cache/EntityCache.hpp"
 #include "../Cache/CacheUtil.hpp"
+#include "../Cache/EntityCache.hpp"
 
 struct ArticleRepositoryCodec {
     static DB::ArticleInfo::ptr Decode(const Json::Value& v)

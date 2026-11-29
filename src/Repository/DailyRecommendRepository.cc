@@ -25,7 +25,8 @@ bool DailyRecommendRepository::HasDate(const std::string& recommend_date, chen::
     return total > 0;
 }
 
-bool DailyRecommendRepository::ListByDate(const std::string& recommend_date,
+bool DailyRecommendRepository::ListByDate(
+    const std::string& recommend_date,
     std::vector<DB::ArticleDailyRecommendInfo::ptr>& rows,
     chen::IDB::ptr conn)
 {
@@ -48,7 +49,8 @@ bool DailyRecommendRepository::ListByDate(const std::string& recommend_date,
     return true;
 }
 
-bool DailyRecommendRepository::ReplaceDate(const std::string& recommend_date,
+bool DailyRecommendRepository::ReplaceDate(
+    const std::string& recommend_date,
     const std::vector<DB::ArticleDailyRecommendInfo::ptr>& rows,
     chen::IDB::ptr conn)
 {

@@ -8,18 +8,18 @@
 #include <json/json.h>
 
 #include "../Client/MailClient.hpp"
+#include "../Domain/ArticleTypes.hpp"
+#include "../Domain/OrganizationTypes.hpp"
+#include "../Domain/UserTypes.hpp"
+#include "../Message/MessageRouter.hpp"
+#include "../Repository/CommentRepository.hpp"
+#include "../Repository/OrganizationUserRelRepository.hpp"
 #include "../Repository/RecordRepository.hpp"
+#include "../Repository/UserRepository.hpp"
+#include "../Service/NotificationService.hpp"
+#include "../Service/UserQueryService.hpp"
 #include "../Util/Util.hpp"
 #include "EventDefine.hpp"
-#include "../Domain/OrganizationTypes.hpp"
-#include "../Repository/OrganizationUserRelRepository.hpp"
-#include "../Domain/ArticleTypes.hpp"
-#include "../Repository/CommentRepository.hpp"
-#include "../Repository/UserRepository.hpp"
-#include "../Service/UserQueryService.hpp"
-#include "../Domain/UserTypes.hpp"
-#include "../Service/NotificationService.hpp"
-#include "../Message/MessageRouter.hpp"
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
@@ -298,13 +298,16 @@ static void EventCommentCreated(const std::any& d)
     };
 
     // notify article author
-    send_notify(data.author_id, "notification.article_comment.title", "notification.article_comment.content",
+    send_notify(
+        data.author_id, "notification.article_comment.title", "notification.article_comment.content",
         {{"commenter", data.commenter_name}, {"title", data.article_title}});
 
     // notify parent comment author on reply
-    if (data.parent_comment_id > 0 && data.parent_comment_author_id > 0 && data.parent_comment_author_id != data.author_id) {
-        send_notify(data.parent_comment_author_id, "notification.comment_reply.title",
-            "notification.comment_reply.content", {{"commenter", data.commenter_name}});
+    if (data.parent_comment_id > 0 && data.parent_comment_author_id > 0
+        && data.parent_comment_author_id != data.author_id) {
+        send_notify(
+            data.parent_comment_author_id, "notification.comment_reply.title", "notification.comment_reply.content",
+            {{"commenter", data.commenter_name}});
     }
 }
 
@@ -841,7 +844,8 @@ static void EventDatabaseBackup(const std::any& d)
     std::string filepath = backup_dir + "/" + filename;
 
     int64_t t0 = time(0);
-    std::string cmd = "mysqldump -h " + host + " -P " + port + " -u " + user + " -p'" + passwd + "' " + dbname + " 2>/dev/null | gzip > " + filepath;
+    std::string cmd = "mysqldump -h " + host + " -P " + port + " -u " + user + " -p'" + passwd + "' " + dbname
+        + " 2>/dev/null | gzip > " + filepath;
 
     INFO(logger) << "Backup " << data.backup_id << " starting, cmd=" << cmd;
     int rc = std::system(cmd.c_str());
@@ -877,7 +881,8 @@ static void EventDatabaseBackup(const std::any& d)
     info->setDescription("completed in " + std::to_string(elapsed) + "s, size " + std::to_string(fileSize) + " bytes");
     BackupRecordRepository::Update(info, db);
 
-    INFO(logger) << "Backup " << data.backup_id << " completed: " << filepath << " (" << fileSize << " bytes, " << elapsed << "s)";
+    INFO(logger) << "Backup " << data.backup_id << " completed: " << filepath << " (" << fileSize << " bytes, "
+                 << elapsed << "s)";
 }
 
 bool EventMsgsInit()

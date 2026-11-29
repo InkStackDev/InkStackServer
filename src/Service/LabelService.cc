@@ -14,7 +14,8 @@
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
-LabelService::Result LabelService::CreateOrUpdate(int64_t uid,
+LabelService::Result LabelService::CreateOrUpdate(
+    int64_t uid,
     int64_t id,
     const std::string& name,
     const std::string& color,

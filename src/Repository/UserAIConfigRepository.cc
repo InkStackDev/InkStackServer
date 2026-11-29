@@ -4,8 +4,8 @@
 
 #include <Chen/DB/Redis.hpp>
 
-#include "../Cache/EntityCache.hpp"
 #include "../Cache/CacheUtil.hpp"
+#include "../Cache/EntityCache.hpp"
 
 struct UserAIConfigRepositoryCodec {
     static DB::UserAiConfigInfo::ptr Decode(const Json::Value& v)

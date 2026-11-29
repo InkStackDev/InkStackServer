@@ -47,7 +47,8 @@ public:
     /**
      * @brief 一次聚合查询统计注册量（按创建时间窗口）
      */
-    static SignupStats GetSignupStats(int64_t week_ago_start,
+    static SignupStats GetSignupStats(
+        int64_t week_ago_start,
         int64_t two_weeks_ago_start,
         int64_t today_start,
         int64_t yesterday_start,
@@ -55,7 +56,8 @@ public:
 
     static void GetAllIds(std::vector<int64_t>& ids, bool is_valid, chen::IDB::ptr conn);
 
-    static uint64_t ListByPages(std::vector<DB::UserInfo::ptr>& infos,
+    static uint64_t ListByPages(
+        std::vector<DB::UserInfo::ptr>& infos,
         uint64_t offset,
         uint64_t size,
         int32_t role,

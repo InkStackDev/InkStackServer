@@ -25,7 +25,8 @@ public:
 
     static bool Update(DB::LabelInfo::ptr info, chen::IDB::ptr conn);
 
-    static bool ListByUserId(std::vector<DB::LabelInfo::ptr>& infos,
+    static bool ListByUserId(
+        std::vector<DB::LabelInfo::ptr>& infos,
         int64_t user_id,
         bool is_valid,
         chen::IDB::ptr conn);

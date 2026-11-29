@@ -6,8 +6,8 @@
 #include <Chen/Log/Log.hpp>
 #include <Chen/Util/TimeUtil.hpp>
 
-#include "../Cache/EntityCache.hpp"
 #include "../Cache/CacheUtil.hpp"
+#include "../Cache/EntityCache.hpp"
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
@@ -112,7 +112,8 @@ bool UserRepository::InsertOrUpdate(DB::UserInfo::ptr info, chen::IDB::ptr conn)
     return DB::UserInfoDao::InsertOrUpdate(info, conn) == 0;
 }
 
-UserRepository::SignupStats UserRepository::GetSignupStats(int64_t week_ago_start,
+UserRepository::SignupStats UserRepository::GetSignupStats(
+    int64_t week_ago_start,
     int64_t two_weeks_ago_start,
     int64_t today_start,
     int64_t yesterday_start,
@@ -166,7 +167,8 @@ void UserRepository::GetAllIds(std::vector<int64_t>& ids, bool is_valid, chen::I
     qb->queryColumn<int64_t>(ids, conn, "id");
 }
 
-uint64_t UserRepository::ListByPages(std::vector<DB::UserInfo::ptr>& infos,
+uint64_t UserRepository::ListByPages(
+    std::vector<DB::UserInfo::ptr>& infos,
     uint64_t offset,
     uint64_t size,
     int32_t role,

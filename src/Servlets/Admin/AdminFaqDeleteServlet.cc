@@ -9,10 +9,9 @@
 
 #include "../../Util/Util.hpp"
 
-#include <Chen/Log/Log.hpp>
-#include "../../Service/FaqService.hpp"
 #include "../../Repository/UserRepository.hpp"
-#include "../../Domain/UserTypes.hpp"
+#include "../../Service/FaqService.hpp"
+#include <Chen/Log/Log.hpp>
 
 static chen::Logger::ptr logger = LOG_ROOT();
 

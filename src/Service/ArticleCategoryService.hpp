@@ -17,7 +17,8 @@ public:
      * @param[out] added   本次新增/复活的分类 ID
      * @param[out] removed 本次移除的分类 ID
      */
-    static bool UpdateForArticle(int64_t article_id,
+    static bool UpdateForArticle(
+        int64_t article_id,
         int64_t uid,
         const std::vector<int64_t>& add_ids,
         const std::vector<int64_t>& del_ids,

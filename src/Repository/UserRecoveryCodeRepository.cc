@@ -1,6 +1,7 @@
 #include "UserRecoveryCodeRepository.hpp"
 
-DB::UserRecoveryCodeInfo::ptr UserRecoveryCodeRepository::FindUnused(int64_t user_id,
+DB::UserRecoveryCodeInfo::ptr UserRecoveryCodeRepository::FindUnused(
+    int64_t user_id,
     const std::string& code_hash,
     chen::IDB::ptr conn)
 {

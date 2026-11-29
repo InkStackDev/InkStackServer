@@ -2,8 +2,8 @@
 
 #include <memory>
 
-#include "../Cache/EntityCache.hpp"
 #include "../Cache/CacheUtil.hpp"
+#include "../Cache/EntityCache.hpp"
 
 struct LabelRepositoryCodec {
     static DB::LabelInfo::ptr Decode(const Json::Value& v)
@@ -77,7 +77,8 @@ bool LabelRepository::Update(DB::LabelInfo::ptr info, chen::IDB::ptr conn)
     return DB::LabelInfoDao::Update(info, conn) == 0;
 }
 
-bool LabelRepository::ListByUserId(std::vector<DB::LabelInfo::ptr>& infos,
+bool LabelRepository::ListByUserId(
+    std::vector<DB::LabelInfo::ptr>& infos,
     int64_t user_id,
     bool is_valid,
     chen::IDB::ptr conn)

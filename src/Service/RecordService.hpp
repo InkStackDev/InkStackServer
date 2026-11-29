@@ -16,7 +16,8 @@
 
 class BackupRecordService {
 public:
-    static DB::BackupRecordInfo::ptr Create(int64_t uid,
+    static DB::BackupRecordInfo::ptr Create(
+        int64_t uid,
         const std::string& type,
         const std::string& name,
         const std::string& description);
@@ -25,7 +26,8 @@ public:
 
     static DB::BackupRecordInfo::ptr Get(int64_t id);
 
-    static bool List(std::vector<DB::BackupRecordInfo::ptr>& out,
+    static bool List(
+        std::vector<DB::BackupRecordInfo::ptr>& out,
         int64_t& total,
         const std::string& search,
         const std::string& type,
@@ -42,7 +44,8 @@ public:
 
     static DB::ExportRecordInfo::ptr Get(int64_t id);
 
-    static bool List(std::vector<DB::ExportRecordInfo::ptr>& out,
+    static bool List(
+        std::vector<DB::ExportRecordInfo::ptr>& out,
         int64_t& total,
         const std::string& search,
         const std::string& type,

@@ -2,9 +2,8 @@
 
 #include "../../Util/Util.hpp"
 
-
-#include <vector>
 #include "../../Service/NotificationService.hpp"
+#include <vector>
 
 NotificationReadServlet::NotificationReadServlet()
     : BlogLoginedServlet("NotificationReadServlet")

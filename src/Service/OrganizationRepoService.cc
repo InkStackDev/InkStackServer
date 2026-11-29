@@ -92,7 +92,8 @@ static void MarkFailed(int64_t repo_id)
     }
 }
 
-OrganizationRepoService::Result OrganizationRepoService::Add(const Viewer& viewer,
+OrganizationRepoService::Result OrganizationRepoService::Add(
+    const Viewer& viewer,
     const OrganizationRepoInput& input,
     DB::OrganizationReposInfo::ptr& out)
 {
@@ -154,7 +155,8 @@ OrganizationRepoService::Result OrganizationRepoService::Add(const Viewer& viewe
     return Result::Ok;
 }
 
-OrganizationRepoService::Result OrganizationRepoService::Update(const Viewer& viewer,
+OrganizationRepoService::Result OrganizationRepoService::Update(
+    const Viewer& viewer,
     const OrganizationRepoUpdateInput& input,
     DB::OrganizationReposInfo::ptr& out)
 {
@@ -237,7 +239,8 @@ OrganizationRepoService::Result OrganizationRepoService::Remove(const Viewer& vi
     return Result::Ok;
 }
 
-OrganizationRepoService::Result OrganizationRepoService::MarkSyncing(const Viewer& viewer,
+OrganizationRepoService::Result OrganizationRepoService::MarkSyncing(
+    const Viewer& viewer,
     int64_t id,
     DB::OrganizationReposInfo::ptr& out)
 {
@@ -274,7 +277,8 @@ OrganizationRepoService::Result OrganizationRepoService::MarkSyncing(const Viewe
     return Result::Ok;
 }
 
-OrganizationRepoService::Result OrganizationRepoService::List(const Viewer& viewer,
+OrganizationRepoService::Result OrganizationRepoService::List(
+    const Viewer& viewer,
     int64_t org_id,
     uint64_t offset,
     uint64_t limit,
@@ -320,7 +324,8 @@ OrganizationRepoService::Result OrganizationRepoService::CountByOrg(int64_t org_
     return Result::Ok;
 }
 
-OrganizationRepoService::Result OrganizationRepoService::CheckOrgAccess(const Viewer& viewer,
+OrganizationRepoService::Result OrganizationRepoService::CheckOrgAccess(
+    const Viewer& viewer,
     int64_t org_id,
     bool manage)
 {
@@ -348,7 +353,8 @@ OrganizationRepoService::Result OrganizationRepoService::CheckOrgAccess(const Vi
     return Result::Ok;
 }
 
-OrganizationRepoService::Result OrganizationRepoService::CheckRepoAccess(const Viewer& viewer,
+OrganizationRepoService::Result OrganizationRepoService::CheckRepoAccess(
+    const Viewer& viewer,
     int64_t repo_id,
     bool manage,
     DB::OrganizationReposInfo::ptr& out)

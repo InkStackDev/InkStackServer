@@ -152,7 +152,8 @@ bool UserQueryService::GetRole(int64_t user_id, int32_t& role, bool& deleted)
     return true;
 }
 
-bool UserQueryService::ListFollowers(int64_t target_uid,
+bool UserQueryService::ListFollowers(
+    int64_t target_uid,
     int32_t offset,
     int32_t size,
     std::vector<FollowUser>& out,
@@ -187,7 +188,8 @@ bool UserQueryService::ListFollowers(int64_t target_uid,
     return true;
 }
 
-bool UserQueryService::ListFollowing(int64_t target_uid,
+bool UserQueryService::ListFollowing(
+    int64_t target_uid,
     int32_t offset,
     int32_t size,
     std::vector<FollowUser>& out,
@@ -222,7 +224,8 @@ bool UserQueryService::ListFollowing(int64_t target_uid,
     return true;
 }
 
-bool UserQueryService::ListMutual(int64_t uid,
+bool UserQueryService::ListMutual(
+    int64_t uid,
     const std::string& keyword,
     int32_t offset,
     int32_t size,

@@ -165,23 +165,28 @@ inline void SendWX(const std::string& group, const std::string& msg)
     // TODO: ...
 }
 
-#define DEFINE_AND_CHECK_STRING(result, var, param)                                 \
-    std::string var = request->getParam(param);                                     \
+#define DEFINE_AND_CHECK_STRING(result, var, param)                                                                    \
+    std::string var = request->getParam(param);                                                                        \
     if (var.empty()) {                                                                                                 \
         result->setErrnoFmt(PARAM_MISSING, "param %s is required", param);                                             \
-        break;                                                                      \
+        break;                                                                                                         \
     }
 
-#define DEFINE_AND_CHECK_STRING_WITH_DEFAULT(result, var, param, default_val) std::string var = request->getParam(param, default_val);
+#define DEFINE_AND_CHECK_STRING_WITH_DEFAULT(result, var, param, default_val)                                          \
+    std::string var = request->getParam(param, default_val);
 
-#define DEFINE_AND_CHECK_TYPE(result, type, var, param)                             \
-    type var;                                                                       \
+#define DEFINE_AND_CHECK_TYPE(result, type, var, param)                                                                \
+    type var;                                                                                                          \
     if (!request->checkGetParamAs(param, var)) {                                                                       \
         result->setErrnoFmt(PARAM_MISSING, "param %s is required", param);                                             \
-        break;                                                                      \
+        break;                                                                                                         \
     }
 
-inline void SendSSEJson(chen::http::SSESession::ptr session, const std::string& type, const std::string& key, const std::string& value)
+inline void SendSSEJson(
+    chen::http::SSESession::ptr session,
+    const std::string& type,
+    const std::string& key,
+    const std::string& value)
 {
     Json::Value obj;
     obj["type"] = type;

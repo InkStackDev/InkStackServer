@@ -51,7 +51,8 @@ public:
 
     static bool GetPR(int64_t pr_id, DB::OrganizationRepoPrsInfo::ptr& out);
 
-    static ListStatus List(const Viewer& viewer,
+    static ListStatus List(
+        const Viewer& viewer,
         int64_t repo_id,
         int64_t org_id,
         const std::string& state,

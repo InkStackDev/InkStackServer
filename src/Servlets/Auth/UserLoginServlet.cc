@@ -5,10 +5,9 @@
 #include <Chen/Log/Log.hpp>
 
 #include "../../Auth/AuthService.hpp"
-#include "../../Service/UserService.hpp"
-#include "../../Util/Util.hpp"
 #include "../../Config/AppConfig.hpp"
 #include "../../Service/UserService.hpp"
+#include "../../Util/Util.hpp"
 
 static chen::Logger::ptr logger = LOG_ROOT();
 

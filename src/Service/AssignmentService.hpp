@@ -93,7 +93,8 @@ public:
      * @brief 组织内布置作业：创建/更新作业，并在新建时写入组织关联
      * @param[out] created 是否新建了作业
      */
-    static OrgCreateResult CreateForOrganization(int64_t org_id,
+    static OrgCreateResult CreateForOrganization(
+        int64_t org_id,
         const std::string& assigned_by,
         const AssignmentInput& input,
         DB::AssignmentInfo::ptr& out,

@@ -5,8 +5,8 @@
 #include <set>
 #include <utility>
 
-#include "../Cache/EntityCache.hpp"
 #include "../Cache/CacheUtil.hpp"
+#include "../Cache/EntityCache.hpp"
 
 struct CategoryRepositoryCodec {
     static DB::CategoryInfo::ptr Decode(const Json::Value& v)
@@ -150,7 +150,8 @@ void CategoryRepository::ListAll(std::vector<DB::CategoryInfo::ptr>& infos, bool
     DB::CategoryInfoDao::QueryByBuilder(infos, qb, conn);
 }
 
-bool CategoryRepository::ListByUserId(std::vector<DB::CategoryInfo::ptr>& infos,
+bool CategoryRepository::ListByUserId(
+    std::vector<DB::CategoryInfo::ptr>& infos,
     int64_t user_id,
     bool is_valid,
     chen::IDB::ptr conn)
@@ -168,7 +169,8 @@ bool CategoryRepository::ListByUserId(std::vector<DB::CategoryInfo::ptr>& infos,
     return DB::CategoryInfoDao::QueryByBuilder(infos, qb, conn) == 0;
 }
 
-int64_t CategoryRepository::ListByPages(std::vector<ListItem>& out,
+int64_t CategoryRepository::ListByPages(
+    std::vector<ListItem>& out,
     uint64_t offset,
     uint64_t limit,
     const ListFilter& filter,
@@ -192,9 +194,10 @@ int64_t CategoryRepository::ListByPages(std::vector<ListItem>& out,
     if (!qb) {
         return 0;
     }
-    qb->select("c.id, c.user_id, c.name, c.url, c.icon, c.color, c.description, c.parent_id, c.status, "
-               "c.create_time, c.update_time, COUNT(a.id) AS article_count, CAST(COALESCE(SUM(a.views), 0) AS SIGNED) "
-               "AS view_count");
+    qb->select(
+        "c.id, c.user_id, c.name, c.url, c.icon, c.color, c.description, c.parent_id, c.status, "
+        "c.create_time, c.update_time, COUNT(a.id) AS article_count, CAST(COALESCE(SUM(a.views), 0) AS SIGNED) "
+        "AS view_count");
     qb->join("LEFT", "article_category_rel acr", "acr.category_id = c.id AND acr.is_deleted = 0");
     qb->join("LEFT", "article a", "a.id = acr.article_id");
     qb->whereIf(is_valid, "c.is_deleted", "=", (int64_t)0);

@@ -92,7 +92,8 @@ static int64_t ToMilli(double score)
 }
 
 /// 取贡献最大的热度来源作为推荐理由
-static std::string BuildReason(const DB::ArticleInfo::ptr& article,
+static std::string BuildReason(
+    const DB::ArticleInfo::ptr& article,
     int64_t comments,
     const RecommendConf& conf,
     int64_t now)
@@ -122,7 +123,8 @@ static std::string BuildReason(const DB::ArticleInfo::ptr& article,
 }
 
 /// 批量读取文章标签，返回 article_id -> label_ids
-static void LoadArticleLabels(const std::vector<int64_t>& article_ids,
+static void LoadArticleLabels(
+    const std::vector<int64_t>& article_ids,
     std::map<int64_t, std::vector<int64_t>>& labels,
     chen::IDB::ptr conn)
 {
@@ -234,7 +236,8 @@ bool DailyRecommendService::BuildSnapshot(const std::string& recommend_date)
     }
 
     // 先按不含评论的热度排序，只给头部候选补评论数，避免全量 N+1
-    std::sort(candidates.begin(), candidates.end(),
+    std::sort(
+        candidates.begin(), candidates.end(),
         [&conf, now](const DB::ArticleInfo::ptr& lhs, const DB::ArticleInfo::ptr& rhs) {
             const double l = HeatScore(lhs, conf) * DecayFactor(lhs->getPublishTime(), now, conf);
             const double r = HeatScore(rhs, conf) * DecayFactor(rhs->getPublishTime(), now, conf);
@@ -264,13 +267,14 @@ bool DailyRecommendService::BuildSnapshot(const std::string& recommend_date)
         row.comments = comments;
         scored.push_back(row);
     }
-    std::sort(scored.begin(), scored.end(),
+    std::sort(
+        scored.begin(), scored.end(),
         [](const DailyRecommendServiceScored& lhs, const DailyRecommendServiceScored& rhs) {
             if (lhs.score != rhs.score) {
-            return lhs.score > rhs.score;
-        }
-        return lhs.article->getId() < rhs.article->getId();
-    });
+                return lhs.score > rhs.score;
+            }
+            return lhs.article->getId() < rhs.article->getId();
+        });
 
     std::vector<int64_t> article_ids;
     for (const auto& row : scored) {

@@ -6,10 +6,10 @@
 #include <Chen/DB/Redis.hpp>
 #include <Chen/Util/TypeUtil.hpp>
 
+#include "../Cache/CacheUtil.hpp"
 #include "../Cache/EntityCache.hpp"
 #include "../Config/AppConfig.hpp"
 #include "../Domain/OrganizationTypes.hpp"
-#include "../Cache/CacheUtil.hpp"
 #include "../Util/Util.hpp"
 #include "DB/OrganizationUserRelInfo.hpp"
 
@@ -113,7 +113,8 @@ void OrganizationRepository::EvictName(const std::string& name)
     RedisCacheDel("cache:map:" + NameKey(name));
 }
 
-int64_t OrganizationQueryRepository::ListByPages(std::vector<DB::OrganizationInfo::ptr>& orgs,
+int64_t OrganizationQueryRepository::ListByPages(
+    std::vector<DB::OrganizationInfo::ptr>& orgs,
     uint64_t offset,
     uint64_t limit,
     int32_t status,
@@ -138,7 +139,8 @@ int64_t OrganizationQueryRepository::ListByPages(std::vector<DB::OrganizationInf
     return total;
 }
 
-bool OrganizationQueryRepository::ListUserOrgGrants(std::vector<std::pair<int64_t, int32_t>>& grants,
+bool OrganizationQueryRepository::ListUserOrgGrants(
+    std::vector<std::pair<int64_t, int32_t>>& grants,
     int64_t user_id,
     chen::IDB::ptr conn)
 {

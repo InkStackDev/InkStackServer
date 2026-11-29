@@ -8,7 +8,8 @@ User2FAEnableServlet::User2FAEnableServlet()
 {
 }
 
-int32_t User2FAEnableServlet::handle(chen::http::HttpRequest::ptr request,
+int32_t User2FAEnableServlet::handle(
+    chen::http::HttpRequest::ptr request,
     chen::http::HttpResponse::ptr response,
     chen::http::HttpSession::ptr session,
     Result::ptr result)

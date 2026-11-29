@@ -55,7 +55,8 @@ public:
     /**
      * @brief 使用 {{param}} 模板渲染消息
      */
-    std::string render(const std::string& lang,
+    std::string render(
+        const std::string& lang,
         const std::string& key,
         const std::map<std::string, std::string>& params = {}) const;
 

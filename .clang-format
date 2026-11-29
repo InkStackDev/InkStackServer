@@ -29,14 +29,16 @@ SpaceBeforeParens: ControlStatementsExceptControlMacros
 
 AlignAfterOpenBracket: false
 
+BreakAfterOpenBracketFunction: true
+
+BinPackParameters: false
+
 AllowAllParametersOfDeclarationOnNextLine: false
 
 # 控制行宽，避免行太长
 ColumnLimit: 120
 
 BreakConstructorInitializers: BeforeComma
-
-BinPackParameters: OnePerLine
 
 PenaltyReturnTypeOnItsOwnLine: 1000000
 

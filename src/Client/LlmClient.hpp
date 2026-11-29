@@ -36,7 +36,8 @@ public:
      * @param[out] full_text 完整文本
      * @note 只在收到第一个文本块之前重试
      */
-    static ClientError StreamChat(const LlmConfig& config,
+    static ClientError StreamChat(
+        const LlmConfig& config,
         const std::string& system_prompt,
         const std::string& prompt,
         const ChunkCallback& on_chunk,

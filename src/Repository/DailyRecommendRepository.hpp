@@ -24,14 +24,16 @@ public:
     /**
      * @brief 按名次升序读取某天的快照
      */
-    static bool ListByDate(const std::string& recommend_date,
+    static bool ListByDate(
+        const std::string& recommend_date,
         std::vector<DB::ArticleDailyRecommendInfo::ptr>& rows,
         chen::IDB::ptr conn);
 
     /**
      * @brief 覆盖写入某天的快照（先删除当天旧数据再逐条插入）
      */
-    static bool ReplaceDate(const std::string& recommend_date,
+    static bool ReplaceDate(
+        const std::string& recommend_date,
         const std::vector<DB::ArticleDailyRecommendInfo::ptr>& rows,
         chen::IDB::ptr conn);
 };

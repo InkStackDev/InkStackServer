@@ -52,7 +52,8 @@ bool AccessPolicy::CanViewBug(const Viewer& viewer, const OrgScope& scope, int64
     return viewer.is_platform_admin || scope.allows(org_id, OrgRole::REPORTER);
 }
 
-bool AccessPolicy::CanViewTask(const Viewer& viewer,
+bool AccessPolicy::CanViewTask(
+    const Viewer& viewer,
     const OrgScope& scope,
     int64_t org_id,
     int64_t creator_id,

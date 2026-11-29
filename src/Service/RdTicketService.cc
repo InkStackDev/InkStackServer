@@ -34,7 +34,8 @@ static void FillBase(RdTicketService::Item& item, const Info& info, chen::IDB::p
     item.org_name = org ? org->getName() : "";
 }
 
-RdTicketService::Result RdTicketService::ListMine(const Viewer& viewer,
+RdTicketService::Result RdTicketService::ListMine(
+    const Viewer& viewer,
     const std::string& type,
     int64_t org_id,
     int32_t status,

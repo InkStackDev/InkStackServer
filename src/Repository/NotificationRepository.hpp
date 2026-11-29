@@ -29,7 +29,8 @@ public:
 
     static bool ListUnreadByUser(std::vector<DB::NotificationInfo::ptr>& results, int64_t user_id, chen::IDB::ptr conn);
 
-    static bool ListUnreadByUserType(std::vector<DB::NotificationInfo::ptr>& results,
+    static bool ListUnreadByUserType(
+        std::vector<DB::NotificationInfo::ptr>& results,
         int64_t user_id,
         const std::string& type,
         chen::IDB::ptr conn);

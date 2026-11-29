@@ -19,13 +19,15 @@ class ResourceRepository {
 public:
     static DB::ResourceInfo::ptr Get(int64_t id, chen::IDB::ptr conn);
 
-    static void ListByBizUid(std::vector<DB::ResourceInfo::ptr>& results,
+    static void ListByBizUid(
+        std::vector<DB::ResourceInfo::ptr>& results,
         const std::string& biz_type,
         int64_t biz_id,
         int64_t uid,
         chen::IDB::ptr conn);
 
-    static DB::ResourceInfo::ptr GetByBizUidName(const std::string& biz_type,
+    static DB::ResourceInfo::ptr GetByBizUidName(
+        const std::string& biz_type,
         int64_t biz_id,
         int64_t uid,
         const std::string& filename,

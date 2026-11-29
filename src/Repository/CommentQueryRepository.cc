@@ -8,8 +8,8 @@
 #include <Chen/DB/Redis.hpp>
 #include <Chen/Util/TypeUtil.hpp>
 
-#include "../Config/AppConfig.hpp"
 #include "../Cache/CacheUtil.hpp"
+#include "../Config/AppConfig.hpp"
 #include "../Util/Util.hpp"
 #include "CommentRepository.hpp"
 
@@ -31,7 +31,8 @@ static int64_t GetArticleVersion(int64_t article_id)
     return chen::TypeUtil::Atoi(rpy->str);
 }
 
-void CommentQueryRepository::ListAllByArticle(std::vector<DB::CommentInfo::ptr>& results,
+void CommentQueryRepository::ListAllByArticle(
+    std::vector<DB::CommentInfo::ptr>& results,
     int64_t article_id,
     chen::IDB::ptr conn)
 {
@@ -49,7 +50,8 @@ void CommentQueryRepository::ListAllByArticle(std::vector<DB::CommentInfo::ptr>&
     DB::CommentInfoDao::QueryByBuilder(results, qb, conn);
 }
 
-void CommentQueryRepository::ListByArticle(std::vector<DB::CommentInfo::ptr>& results,
+void CommentQueryRepository::ListByArticle(
+    std::vector<DB::CommentInfo::ptr>& results,
     int64_t article_id,
     uint64_t offset,
     uint64_t size,
@@ -97,7 +99,8 @@ void CommentQueryRepository::ListByArticle(std::vector<DB::CommentInfo::ptr>& re
     }
 }
 
-void CommentQueryRepository::ListReplies(std::vector<DB::CommentInfo::ptr>& results,
+void CommentQueryRepository::ListReplies(
+    std::vector<DB::CommentInfo::ptr>& results,
     int64_t parent_id,
     uint64_t offset,
     uint64_t size,
@@ -150,7 +153,8 @@ int64_t CommentQueryRepository::CountReplies(int64_t parent_id, chen::IDB::ptr c
     return ExecuteCountCached(qb, conn, "cmt:reply:" + std::to_string(parent_id));
 }
 
-int64_t CommentQueryRepository::ListByAdmin(std::vector<DB::CommentInfo::ptr>& results,
+int64_t CommentQueryRepository::ListByAdmin(
+    std::vector<DB::CommentInfo::ptr>& results,
     int64_t page_num,
     int64_t page_size,
     int32_t status,
@@ -181,7 +185,8 @@ int64_t CommentQueryRepository::ListByAdmin(std::vector<DB::CommentInfo::ptr>& r
     return total;
 }
 
-int64_t CommentQueryRepository::ListRecentByStatus(std::vector<DB::CommentInfo::ptr>& results,
+int64_t CommentQueryRepository::ListRecentByStatus(
+    std::vector<DB::CommentInfo::ptr>& results,
     int32_t status,
     int32_t limit,
     chen::IDB::ptr conn)
@@ -203,7 +208,8 @@ int64_t CommentQueryRepository::ListRecentByStatus(std::vector<DB::CommentInfo::
     return total;
 }
 
-CommentQueryRepository::ActivityStats CommentQueryRepository::GetActivityStats(int64_t week_ago_start,
+CommentQueryRepository::ActivityStats CommentQueryRepository::GetActivityStats(
+    int64_t week_ago_start,
     int64_t two_weeks_ago_start,
     int64_t today_start,
     int64_t yesterday_start,
@@ -328,7 +334,8 @@ void CommentQueryRepository::InvalidateStats()
     chen::RedisUtil::Cmd(GetRedisPoolName(), "del cache:str:cmt:stats");
 }
 
-void CommentQueryRepository::CountByUsers(const std::vector<int64_t>& user_ids,
+void CommentQueryRepository::CountByUsers(
+    const std::vector<int64_t>& user_ids,
     std::vector<std::pair<int64_t, int64_t>>& rows,
     chen::IDB::ptr conn)
 {
@@ -364,7 +371,8 @@ int64_t CommentQueryRepository::CountByArticles(const std::vector<int64_t>& arti
     return total;
 }
 
-void CommentQueryRepository::ListByUserId(std::vector<DB::CommentInfo::ptr>& results,
+void CommentQueryRepository::ListByUserId(
+    std::vector<DB::CommentInfo::ptr>& results,
     int64_t user_id,
     chen::IDB::ptr conn)
 {
@@ -374,7 +382,8 @@ void CommentQueryRepository::ListByUserId(std::vector<DB::CommentInfo::ptr>& res
     DB::CommentInfoDao::QueryByUserId(results, user_id, conn);
 }
 
-void CommentQueryRepository::ListCreateTimesByUser(int64_t user_id,
+void CommentQueryRepository::ListCreateTimesByUser(
+    int64_t user_id,
     int64_t cutoff,
     std::vector<int64_t>& timestamps,
     chen::IDB::ptr conn)

@@ -21,7 +21,8 @@ public:
     /**
      * @brief 按倒序取一页后翻转，返回时间正序
      */
-    static void ListByConversation(std::vector<DB::ConversationMessageInfo::ptr>& results,
+    static void ListByConversation(
+        std::vector<DB::ConversationMessageInfo::ptr>& results,
         int64_t conversation_id,
         int32_t offset,
         int32_t limit,

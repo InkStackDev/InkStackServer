@@ -50,5 +50,4 @@ public:
      * @return bool
      */
     bool onDeactivate() override;
-
 };

@@ -5,7 +5,8 @@
 
 #include <utility>
 
-SSEStreamParser::SSEStreamParser(AIProvider::ptr provider,
+SSEStreamParser::SSEStreamParser(
+    AIProvider::ptr provider,
     TextCallback on_chunk,
     ErrorCallback on_error,
     DoneCallback on_done)

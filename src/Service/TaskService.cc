@@ -116,7 +116,8 @@ TaskService::SaveResult TaskService::Save(const Viewer& viewer, const TaskInput&
     return SaveResult::Ok;
 }
 
-TaskService::DeleteResult TaskService::DeleteMany(const Viewer& viewer,
+TaskService::DeleteResult TaskService::DeleteMany(
+    const Viewer& viewer,
     int64_t org_id,
     const std::set<int64_t>& ids,
     std::vector<DB::TaskInfo::ptr>& deleted)

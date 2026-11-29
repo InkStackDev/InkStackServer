@@ -16,7 +16,8 @@
 
 class UserOAuthRepository {
 public:
-    static DB::UserOauthInfo::ptr GetByOpenId(const std::string& provider,
+    static DB::UserOauthInfo::ptr GetByOpenId(
+        const std::string& provider,
         const std::string& open_id,
         chen::IDB::ptr conn);
 

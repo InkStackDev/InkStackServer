@@ -80,9 +80,10 @@ void Init(
         return static_cast<int64_t>((chen::TimeUtil::GetCurrentMs() - s_start_ms) / 1000);
     });
 
-    registry->getGaugeFunc("blog_process_resident_memory_kb", "Blog process resident memory in KB", {}, []() -> int64_t {
-        return GetProcessMemoryInfo().rss_kb;
-    });
+    registry->getGaugeFunc(
+        "blog_process_resident_memory_kb", "Blog process resident memory in KB", {}, []() -> int64_t {
+            return GetProcessMemoryInfo().rss_kb;
+        });
 
     registry->getGaugeFunc("blog_process_virtual_memory_kb", "Blog process virtual memory in KB", {}, []() -> int64_t {
         return GetProcessMemoryInfo().vm_kb;
@@ -327,8 +328,8 @@ static void MergeItem(std::map<std::string, Json::Value>& merged, const Json::Va
             for (auto& bucket : dst["buckets"]) {
                 if (bucket.isMember("le") && src_bucket.isMember("le")
                     && bucket["le"].asDouble() == src_bucket["le"].asDouble()) {
-                    bucket["cumulative"] = Json::Value::UInt64(
-                        bucket["cumulative"].asUInt64() + src_bucket["cumulative"].asUInt64());
+                    bucket["cumulative"] =
+                        Json::Value::UInt64(bucket["cumulative"].asUInt64() + src_bucket["cumulative"].asUInt64());
                     found = true;
                     break;
                 }
@@ -373,8 +374,7 @@ void PublishSnapshot()
         s_last_publish_sec.store(chen::TimeUtil::GetCurrentSec(), std::memory_order_relaxed);
     }
     chen::RedisUtil::Cmd(GetRedisPoolName(), RedisArgs{"zadd", kSnapshotIndexKey, now, key});
-    chen::RedisUtil::Cmd(
-        GetRedisPoolName(), RedisArgs{"zremrangebyscore", kSnapshotIndexKey, "-inf", cleanup_before});
+    chen::RedisUtil::Cmd(GetRedisPoolName(), RedisArgs{"zremrangebyscore", kSnapshotIndexKey, "-inf", cleanup_before});
 }
 
 bool CollectClusterMetrics(Json::Value& out)
@@ -399,8 +399,8 @@ bool CollectClusterMetrics(Json::Value& out)
     bool degraded = false;
     const std::string min_score = std::to_string(chen::TimeUtil::GetCurrentSec() - kSnapshotTtlSec);
     using RedisArgs = std::vector<std::string>;
-    auto index = chen::RedisUtil::Cmd(
-        GetRedisPoolName(), RedisArgs{"zrangebyscore", kSnapshotIndexKey, min_score, "+inf"});
+    auto index =
+        chen::RedisUtil::Cmd(GetRedisPoolName(), RedisArgs{"zrangebyscore", kSnapshotIndexKey, min_score, "+inf"});
     if (!index || index->type != REDIS_REPLY_ARRAY) {
         degraded = true;
         int64_t now = chen::TimeUtil::GetCurrentSec();

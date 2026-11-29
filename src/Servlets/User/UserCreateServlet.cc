@@ -3,10 +3,10 @@
 #include <Chen/Config/Config.hpp>
 #include <Chen/DB/Redis.hpp>
 
+#include "../../Config/AppConfig.hpp"
 #include "../../Service/SystemSettingsService.hpp"
 #include "../../Service/UserService.hpp"
 #include "../../Util/Util.hpp"
-#include "../../Config/AppConfig.hpp"
 #include "DB/UserInfo.hpp"
 
 UserCreateServlet::UserCreateServlet()

@@ -19,9 +19,9 @@
 #include <Chen/Util/TypeUtil.hpp>
 
 #include "../Config/AppConfig.hpp"
+#include "../Util/FiberMutex.hpp"
 #include "WSConnectionRegistry.hpp"
 #include "WSMessage.hpp"
-#include "../Util/FiberMutex.hpp"
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
@@ -88,7 +88,8 @@ static bool DelIfEquals(const std::string& key, const std::string& expected)
     return rpy && rpy->type == REDIS_REPLY_INTEGER && rpy->integer > 0;
 }
 
-static Json::Value MakePayload(const std::string& kind,
+static Json::Value MakePayload(
+    const std::string& kind,
     int64_t uid,
     const std::string& device_id,
     const std::string& message)
@@ -381,7 +382,8 @@ public:
         }
         if (added) {
             if (old_user_id > 0 && old_user_id != user_id) {
-                chen::RedisUtil::Cmd(GetRedisPoolName(), "srem %s %s", WorkerDevicesKey(worker_id_).c_str(),
+                chen::RedisUtil::Cmd(
+                    GetRedisPoolName(), "srem %s %s", WorkerDevicesKey(worker_id_).c_str(),
                     Member(old_user_id, device_id).c_str());
                 RemoveUserDevice(old_user_id, device_id);
             }
@@ -420,7 +422,8 @@ private:
 
         chen::RedisUtil::Cmd(GetRedisPoolName(), "srem %s %s", UserKey(user_id).c_str(), device_id.c_str());
         if (!owner_id.empty()) {
-            chen::RedisUtil::Cmd(GetRedisPoolName(), "srem %s %s", WorkerDevicesKey(owner_id).c_str(),
+            chen::RedisUtil::Cmd(
+                GetRedisPoolName(), "srem %s %s", WorkerDevicesKey(owner_id).c_str(),
                 Member(user_id, device_id).c_str());
             DelIfEquals(DeviceKey(device_id), owner_id);
         }
@@ -480,7 +483,8 @@ private:
             GetRedisPoolName(), "expire %s %d", WorkerDevicesKey(worker_id_).c_str(), kWorkerDevicesTtlSec);
         chen::RedisUtil::Cmd(GetRedisPoolName(), "expire %s %d", InboxKey(worker_id_).c_str(), kInboxTtlSec);
 
-        auto stale = chen::RedisUtil::Cmd(GetRedisPoolName(), "zrangebyscore %s -inf %lld", kWorkersKey, now - kWorkerTtlSec);
+        auto stale =
+            chen::RedisUtil::Cmd(GetRedisPoolName(), "zrangebyscore %s -inf %lld", kWorkersKey, now - kWorkerTtlSec);
         if (stale && stale->type == REDIS_REPLY_ARRAY) {
             for (size_t i = 0; i < stale->elements; ++i) {
                 if (!stale->element[i] || !stale->element[i]->str) {

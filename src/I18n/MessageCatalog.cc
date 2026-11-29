@@ -149,7 +149,8 @@ Json::Value MessageCatalog::getConfig(const std::string& lang) const
     return Json::Value(Json::objectValue);
 }
 
-std::string MessageCatalog::render(const std::string& lang,
+std::string MessageCatalog::render(
+    const std::string& lang,
     const std::string& key,
     const std::map<std::string, std::string>& params) const
 {

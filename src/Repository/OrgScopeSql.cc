@@ -2,7 +2,8 @@
 
 #include <vector>
 
-void ApplyOrgScope(const chen::QueryBuilder::ptr& qb,
+void ApplyOrgScope(
+    const chen::QueryBuilder::ptr& qb,
     const std::string& column,
     const OrgScope& scope,
     int32_t min_role)

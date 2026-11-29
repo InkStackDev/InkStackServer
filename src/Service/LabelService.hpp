@@ -23,7 +23,8 @@ public:
         DbError
     };
 
-    static Result CreateOrUpdate(int64_t uid,
+    static Result CreateOrUpdate(
+        int64_t uid,
         int64_t id,
         const std::string& name,
         const std::string& color,

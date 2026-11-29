@@ -12,7 +12,8 @@ bool ConversationMessageRepository::Insert(DB::ConversationMessageInfo::ptr info
     return DB::ConversationMessageInfoDao::Insert(info, conn) == 0;
 }
 
-void ConversationMessageRepository::ListByConversation(std::vector<DB::ConversationMessageInfo::ptr>& results,
+void ConversationMessageRepository::ListByConversation(
+    std::vector<DB::ConversationMessageInfo::ptr>& results,
     int64_t conversation_id,
     int32_t offset,
     int32_t limit,
@@ -39,7 +40,8 @@ void ConversationMessageRepository::ListByConversation(std::vector<DB::Conversat
     results.swap(tmp);
 }
 
-bool ConversationMessageRepository::MarkConversationRead(int64_t conversation_id,
+bool ConversationMessageRepository::MarkConversationRead(
+    int64_t conversation_id,
     int64_t reader_id,
     chen::IDB::ptr conn)
 {

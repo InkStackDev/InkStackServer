@@ -14,14 +14,12 @@
 #include "DB/RequirementInfo.hpp"
 #include "DB/TaskInfo.hpp"
 
-#include <Chen/Http/Http.hpp>
 #include <Chen/Util/TimeUtil.hpp>
 #include <json/json.h>
 
-#include <ctime>
-#include <string>
 #include "../../Domain/OrganizationTypes.hpp"
 #include "../../Domain/RdTypes.hpp"
+#include <string>
 
 // ============================================================================
 // 分页: page/page_size → offset/size

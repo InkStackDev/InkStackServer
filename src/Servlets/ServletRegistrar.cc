@@ -15,7 +15,8 @@ ServletRegistrar* ServletRegistrar::operator->()
     return this;
 }
 
-void ServletRegistrar::addServlet(const std::string& uri,
+void ServletRegistrar::addServlet(
+    const std::string& uri,
     chen::http::HttpMethod method,
     chen::http::Servlet::ptr servlet)
 {

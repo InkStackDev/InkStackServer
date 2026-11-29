@@ -2,8 +2,8 @@
 
 #include <json/json.h>
 
-#include <Chen/Log/Log.hpp>
 #include "../../Service/FaqService.hpp"
+#include <Chen/Log/Log.hpp>
 
 static chen::Logger::ptr logger = LOG_ROOT();
 

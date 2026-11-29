@@ -7,14 +7,11 @@
  */
 #pragma once
 
-#include <sstream>
 #include <string>
 #include <vector>
 
-#include <json/json.h>
 #include <Chen/Config/Config.hpp>
-
-#include "../../Config/AuthConfig.hpp"
+#include <json/json.h>
 
 /**
  * @brief 注册成功后需要落库的凭据信息
@@ -73,7 +70,11 @@ public:
      * @param passkey_name 输出 begin 阶段保存的凭据名称
      * @return 0 成功，否则业务错误码
      */
-    static int32_t VerifyRegistration(int64_t uid, const Json::Value& credential, RegistrationResult& result, std::string& passkey_name);
+    static int32_t VerifyRegistration(
+        int64_t uid,
+        const Json::Value& credential,
+        RegistrationResult& result,
+        std::string& passkey_name);
 
     /**
      * @brief 生成认证 options 并写入一次性 challenge
@@ -82,7 +83,10 @@ public:
      * @param options 输出 PublicKeyCredentialRequestOptions
      * @return 0 成功，否则业务错误码
      */
-    static int32_t CreateAuthenticationOptions(int64_t uid, const std::vector<std::string>& allow_credential_ids, Json::Value& options);
+    static int32_t CreateAuthenticationOptions(
+        int64_t uid,
+        const std::vector<std::string>& allow_credential_ids,
+        Json::Value& options);
 
     /**
      * @brief 从浏览器 PublicKeyCredential.toJSON() 中提取 credential ID

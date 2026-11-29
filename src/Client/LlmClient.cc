@@ -39,7 +39,8 @@ static void Backoff(const LlmConfig& config, int attempt)
     }
 }
 
-ClientError LlmClient::StreamChat(const LlmConfig& config,
+ClientError LlmClient::StreamChat(
+    const LlmConfig& config,
     const std::string& system_prompt,
     const std::string& prompt,
     const ChunkCallback& on_chunk,

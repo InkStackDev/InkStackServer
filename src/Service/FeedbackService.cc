@@ -10,7 +10,8 @@
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
-bool FeedbackService::List(std::vector<DB::UserFeedbackInfo::ptr>& infos,
+bool FeedbackService::List(
+    std::vector<DB::UserFeedbackInfo::ptr>& infos,
     const std::string& type,
     int32_t page,
     int32_t page_size,
@@ -24,7 +25,8 @@ DB::UserFeedbackInfo::ptr FeedbackService::Get(int64_t id)
     return FeedbackRepository::Get(id, GetDB());
 }
 
-bool FeedbackService::Submit(int64_t uid,
+bool FeedbackService::Submit(
+    int64_t uid,
     const std::string& type,
     const std::string& content,
     const std::string& contact,

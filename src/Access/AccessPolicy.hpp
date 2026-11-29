@@ -31,7 +31,8 @@ public:
 
     static bool CanViewBug(const Viewer& viewer, const OrgScope& scope, int64_t org_id);
 
-    static bool CanViewTask(const Viewer& viewer,
+    static bool CanViewTask(
+        const Viewer& viewer,
         const OrgScope& scope,
         int64_t org_id,
         int64_t creator_id,

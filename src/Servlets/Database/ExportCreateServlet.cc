@@ -1,8 +1,7 @@
 #include "ExportCreateServlet.hpp"
 
-#include "../../Service/RecordService.hpp"
 #include "../../Repository/UserRepository.hpp"
-#include "../../Domain/UserTypes.hpp"
+#include "../../Service/RecordService.hpp"
 #include "../../Util/Util.hpp"
 
 ExportCreateServlet::ExportCreateServlet()

@@ -20,7 +20,8 @@ class BackupRecordRepository {
 public:
     static DB::BackupRecordInfo::ptr Get(int64_t id, chen::IDB::ptr conn);
 
-    static bool ListByPages(std::vector<DB::BackupRecordInfo::ptr>& results,
+    static bool ListByPages(
+        std::vector<DB::BackupRecordInfo::ptr>& results,
         int64_t& total,
         const std::string& search,
         const std::string& type,
@@ -38,7 +39,8 @@ public:
     /**
      * @brief 读取在 deadline 之前创建且已软删除的记录（物理清理用）
      */
-    static void ListDeletedBefore(std::vector<DB::BackupRecordInfo::ptr>& results,
+    static void ListDeletedBefore(
+        std::vector<DB::BackupRecordInfo::ptr>& results,
         int64_t deadline,
         chen::IDB::ptr conn);
 };
@@ -47,7 +49,8 @@ class ExportRecordRepository {
 public:
     static DB::ExportRecordInfo::ptr Get(int64_t id, chen::IDB::ptr conn);
 
-    static bool ListByPages(std::vector<DB::ExportRecordInfo::ptr>& results,
+    static bool ListByPages(
+        std::vector<DB::ExportRecordInfo::ptr>& results,
         int64_t& total,
         const std::string& search,
         const std::string& type,
@@ -62,7 +65,8 @@ public:
 
     static bool DeleteById(int64_t id, chen::IDB::ptr conn);
 
-    static void ListDeletedBefore(std::vector<DB::ExportRecordInfo::ptr>& results,
+    static void ListDeletedBefore(
+        std::vector<DB::ExportRecordInfo::ptr>& results,
         int64_t deadline,
         chen::IDB::ptr conn);
 };

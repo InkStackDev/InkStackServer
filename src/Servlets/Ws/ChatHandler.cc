@@ -3,17 +3,18 @@
 #include "../../Message/WSConnectionRegistry.hpp"
 #include "../Message/MessageJson.hpp"
 
+#include "../../Domain/UserTypes.hpp"
+#include "../../Message/MessageRouter.hpp"
+#include "../../Service/ConversationService.hpp"
+#include "../../Service/UserQueryService.hpp"
+#include "../../Util/Util.hpp"
 #include <Chen/Log/Log.hpp>
 #include <Chen/Util/JsonUtil.hpp>
-#include "../../Domain/UserTypes.hpp"
-#include "../../Service/UserQueryService.hpp"
-#include "../../Service/ConversationService.hpp"
-#include "../../Message/MessageRouter.hpp"
-#include "../../Util/Util.hpp"
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
-static void SendChatError(chen::http::WSSession::ptr session,
+static void SendChatError(
+    chen::http::WSSession::ptr session,
     int32_t errno_,
     const std::string& errstr,
     const std::string& client_id = "")
@@ -37,7 +38,8 @@ static void SendChatError(chen::http::WSSession::ptr session,
     }
 }
 
-static bool CheckConversationAccess(chen::http::WSSession::ptr session,
+static bool CheckConversationAccess(
+    chen::http::WSSession::ptr session,
     int64_t uid,
     int64_t conversation_id,
     DB::ConversationInfo::ptr& conv,
@@ -88,7 +90,8 @@ static int32_t HandleSend(int64_t uid, const Json::Value& root, chen::http::WSSe
         return 0;
     }
 
-    INFO(logger) << "[ChatWS] send OK: uid=" << uid << " conv=" << conversation_id << " msg_id=" << msg_info->getId() << " client_id=" << client_id;
+    INFO(logger) << "[ChatWS] send OK: uid=" << uid << " conv=" << conversation_id << " msg_id=" << msg_info->getId()
+                 << " client_id=" << client_id;
 
     // ACK 只回发起设备，client_id 是单标签页的
     {

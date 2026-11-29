@@ -36,7 +36,8 @@ public:
 
     static void ListConversations(std::vector<DB::ConversationInfo::ptr>& results, int64_t uid);
 
-    static void ListMessages(std::vector<DB::ConversationMessageInfo::ptr>& results,
+    static void ListMessages(
+        std::vector<DB::ConversationMessageInfo::ptr>& results,
         int64_t conversation_id,
         int32_t offset,
         int32_t limit);
@@ -44,7 +45,8 @@ public:
     /**
      * @brief 发送消息并更新会话冗余信息与接收方未读数
      */
-    static DB::ConversationMessageInfo::ptr SendMessage(int64_t conversation_id,
+    static DB::ConversationMessageInfo::ptr SendMessage(
+        int64_t conversation_id,
         int64_t sender_id,
         const std::string& text);
 

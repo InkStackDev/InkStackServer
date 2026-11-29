@@ -89,7 +89,8 @@ void ConversationRepository::Evict(int64_t id)
     g_conversation_cache.Evict(id);
 }
 
-void ConversationRepository::ListForUser(std::vector<DB::ConversationInfo::ptr>& results,
+void ConversationRepository::ListForUser(
+    std::vector<DB::ConversationInfo::ptr>& results,
     int64_t uid,
     chen::IDB::ptr conn)
 {

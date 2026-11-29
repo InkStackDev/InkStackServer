@@ -5,10 +5,10 @@
 #include <Chen/Log/Log.hpp>
 
 #include "../../Auth/AuthService.hpp"
-#include "../../Util/Util.hpp"
 #include "../../Config/AppConfig.hpp"
-#include "../../Service/UserService.hpp"
 #include "../../Domain/UserTypes.hpp"
+#include "../../Service/UserService.hpp"
+#include "../../Util/Util.hpp"
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
@@ -66,7 +66,8 @@ int32_t EmailRecoveryServlet::handle(
 
         std::string code_key = std::string(kRecoveryCodePrefix) + email;
         auto code_rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "get %s", code_key.c_str());
-        bool matched = code_rpy && code_rpy->type == REDIS_REPLY_STRING && code_rpy->str && auth_code == std::string(code_rpy->str, code_rpy->len);
+        bool matched = code_rpy && code_rpy->type == REDIS_REPLY_STRING && code_rpy->str
+            && auth_code == std::string(code_rpy->str, code_rpy->len);
         if (!matched) {
             auto inc_rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "incr %s", fail_key.c_str());
             if (inc_rpy && inc_rpy->integer == 1) {

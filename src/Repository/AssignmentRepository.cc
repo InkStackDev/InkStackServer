@@ -2,8 +2,8 @@
 
 #include <memory>
 
-#include "../Cache/EntityCache.hpp"
 #include "../Cache/CacheUtil.hpp"
+#include "../Cache/EntityCache.hpp"
 
 struct AssignmentRepositoryCodec {
     static DB::AssignmentInfo::ptr Decode(const Json::Value& v)
@@ -43,7 +43,8 @@ DB::AssignmentInfo::ptr AssignmentRepository::Get(int64_t id, chen::IDB::ptr con
     });
 }
 
-DB::AssignmentInfo::ptr AssignmentRepository::GetByName(const std::string& subject_name,
+DB::AssignmentInfo::ptr AssignmentRepository::GetByName(
+    const std::string& subject_name,
     const std::string& name,
     chen::IDB::ptr conn)
 {

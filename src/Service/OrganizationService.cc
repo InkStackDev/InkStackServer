@@ -64,7 +64,8 @@ bool OrganizationService::ListUserOrganizations(const Viewer& viewer, std::vecto
     return true;
 }
 
-OrganizationService::ListResult OrganizationService::ListMembers(const Viewer& viewer,
+OrganizationService::ListResult OrganizationService::ListMembers(
+    const Viewer& viewer,
     int64_t org_id,
     std::vector<OrganizationMemberView>& out)
 {
@@ -100,7 +101,8 @@ OrganizationService::ListResult OrganizationService::ListMembers(const Viewer& v
     return ListResult::Ok;
 }
 
-OrganizationService::Result OrganizationService::GetDetail(const Viewer& viewer,
+OrganizationService::Result OrganizationService::GetDetail(
+    const Viewer& viewer,
     int64_t org_id,
     OrganizationDetailView& out)
 {
@@ -138,7 +140,8 @@ OrganizationService::Result OrganizationService::GetDetail(const Viewer& viewer,
     return Result::Ok;
 }
 
-OrganizationService::ListResult OrganizationService::ListMemberPage(const Viewer& viewer,
+OrganizationService::ListResult OrganizationService::ListMemberPage(
+    const Viewer& viewer,
     int64_t org_id,
     int32_t status,
     uint64_t offset,
@@ -194,7 +197,8 @@ OrganizationService::ListResult OrganizationService::ListMemberPage(const Viewer
     return ListResult::Ok;
 }
 
-OrganizationService::ListResult OrganizationService::ListAssignments(const Viewer& viewer,
+OrganizationService::ListResult OrganizationService::ListAssignments(
+    const Viewer& viewer,
     int64_t org_id,
     int32_t status,
     uint64_t offset,
@@ -249,7 +253,8 @@ OrganizationService::ListResult OrganizationService::ListAssignments(const Viewe
     return ListResult::Ok;
 }
 
-bool OrganizationService::ListOrganizations(int32_t status,
+bool OrganizationService::ListOrganizations(
+    int32_t status,
     uint64_t offset,
     uint64_t limit,
     std::vector<OrganizationListItem>& out,
@@ -392,7 +397,8 @@ bool OrganizationService::GetUserProfile(int64_t user_id, UserBrief& out)
     return true;
 }
 
-OrganizationService::ListResult OrganizationService::ListApplies(const Viewer& viewer,
+OrganizationService::ListResult OrganizationService::ListApplies(
+    const Viewer& viewer,
     int32_t status,
     uint64_t offset,
     uint64_t limit,
@@ -433,7 +439,8 @@ OrganizationService::ListResult OrganizationService::ListApplies(const Viewer& v
     return ListResult::Ok;
 }
 
-OrganizationService::ListResult OrganizationService::ListMyApplies(int64_t user_id,
+OrganizationService::ListResult OrganizationService::ListMyApplies(
+    int64_t user_id,
     uint64_t offset,
     uint64_t limit,
     std::vector<OrganizationApplyView>& out,
@@ -473,7 +480,8 @@ OrganizationService::ListResult OrganizationService::ListMyApplies(int64_t user_
     return ListResult::Ok;
 }
 
-OrganizationService::Result OrganizationService::CreateOrUpdate(const Viewer& viewer,
+OrganizationService::Result OrganizationService::CreateOrUpdate(
+    const Viewer& viewer,
     const OrganizationInput& input,
     DB::OrganizationInfo::ptr& out,
     bool& created)
@@ -568,7 +576,8 @@ OrganizationService::Result OrganizationService::CreateOrUpdate(const Viewer& vi
     return Result::Ok;
 }
 
-OrganizationService::DeleteResult OrganizationService::DeleteMany(const Viewer& viewer,
+OrganizationService::DeleteResult OrganizationService::DeleteMany(
+    const Viewer& viewer,
     const std::vector<int64_t>& ids,
     std::vector<DB::OrganizationInfo::ptr>& orgs,
     std::vector<DB::OrganizationUserRelInfo::ptr>& rels)
@@ -674,7 +683,8 @@ OrganizationService::LeaveResult OrganizationService::Leave(const Viewer& viewer
     return LeaveResult::Ok;
 }
 
-OrganizationService::StatusResult OrganizationService::SetStatus(const Viewer& viewer,
+OrganizationService::StatusResult OrganizationService::SetStatus(
+    const Viewer& viewer,
     int64_t org_id,
     int32_t status,
     DB::OrganizationInfo::ptr& out)
@@ -715,7 +725,8 @@ OrganizationService::StatusResult OrganizationService::SetStatus(const Viewer& v
     return StatusResult::Ok;
 }
 
-OrganizationService::Result OrganizationService::SubmitApply(int64_t uid,
+OrganizationService::Result OrganizationService::SubmitApply(
+    int64_t uid,
     const std::string& name,
     const std::string& type,
     const std::string& description,
@@ -745,7 +756,8 @@ OrganizationService::Result OrganizationService::SubmitApply(int64_t uid,
     return Result::Ok;
 }
 
-OrganizationService::Result OrganizationService::ReviewApply(const Viewer& viewer,
+OrganizationService::Result OrganizationService::ReviewApply(
+    const Viewer& viewer,
     int64_t apply_id,
     bool approve,
     const std::string& reason,
@@ -836,7 +848,8 @@ OrganizationService::Result OrganizationService::ReviewApply(const Viewer& viewe
     return Result::Ok;
 }
 
-OrganizationService::JoinResult OrganizationService::Join(int64_t org_id,
+OrganizationService::JoinResult OrganizationService::Join(
+    int64_t org_id,
     int64_t uid,
     DB::OrganizationUserRelInfo::ptr& out)
 {
@@ -879,7 +892,8 @@ OrganizationService::JoinResult OrganizationService::Join(int64_t org_id,
     return JoinResult::Ok;
 }
 
-OrganizationService::MemberResult OrganizationService::SetMemberState(const Viewer& viewer,
+OrganizationService::MemberResult OrganizationService::SetMemberState(
+    const Viewer& viewer,
     int64_t org_id,
     int64_t uid,
     int32_t state,
@@ -923,7 +937,8 @@ OrganizationService::MemberResult OrganizationService::SetMemberState(const View
     return MemberResult::Ok;
 }
 
-OrganizationService::MemberResult OrganizationService::Kick(const Viewer& viewer,
+OrganizationService::MemberResult OrganizationService::Kick(
+    const Viewer& viewer,
     int64_t org_id,
     int64_t uid,
     DB::OrganizationUserRelInfo::ptr& out)
@@ -970,7 +985,8 @@ OrganizationService::MemberResult OrganizationService::Kick(const Viewer& viewer
     return MemberResult::Ok;
 }
 
-OrganizationService::MemberResult OrganizationService::SwitchRole(const Viewer& viewer,
+OrganizationService::MemberResult OrganizationService::SwitchRole(
+    const Viewer& viewer,
     int64_t rel_id,
     int64_t org_id,
     int64_t uid,

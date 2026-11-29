@@ -7,10 +7,10 @@
 #include <Chen/Log/Log.hpp>
 #include <Chen/Util/StringUtil.hpp>
 
-#include "../../Util/Util.hpp"
 #include "../../Config/AppConfig.hpp"
 #include "../../Config/AuthConfig.hpp"
 #include "../../Service/UserService.hpp"
+#include "../../Util/Util.hpp"
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
@@ -37,7 +37,8 @@ static std::string NormalizeRedirect(const std::string& raw)
     return raw;
 }
 
-int32_t UserOAuthGithubServlet::handle(chen::http::HttpRequest::ptr request,
+int32_t UserOAuthGithubServlet::handle(
+    chen::http::HttpRequest::ptr request,
     chen::http::HttpResponse::ptr response,
     chen::http::HttpSession::ptr session,
     Result::ptr result)

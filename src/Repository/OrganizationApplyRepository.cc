@@ -61,7 +61,8 @@ void OrganizationApplyRepository::Evict(int64_t id)
     g_apply_cache.Evict(id);
 }
 
-int64_t OrganizationApplyRepository::ListByPages(std::vector<DB::OrganizationApplyInfo::ptr>& results,
+int64_t OrganizationApplyRepository::ListByPages(
+    std::vector<DB::OrganizationApplyInfo::ptr>& results,
     uint64_t offset,
     uint64_t limit,
     int32_t status,
@@ -86,7 +87,8 @@ int64_t OrganizationApplyRepository::ListByPages(std::vector<DB::OrganizationApp
     return total;
 }
 
-int64_t OrganizationApplyRepository::ListByUser(std::vector<DB::OrganizationApplyInfo::ptr>& results,
+int64_t OrganizationApplyRepository::ListByUser(
+    std::vector<DB::OrganizationApplyInfo::ptr>& results,
     int64_t user_id,
     uint64_t offset,
     uint64_t limit,

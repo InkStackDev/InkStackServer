@@ -1,9 +1,8 @@
 #include "StatsServlet.hpp"
 
-
-#include <Chen/Log/Log.hpp>
-#include "../../Service/ArticleCounterService.hpp"
 #include "../../Message/MessageRouter.hpp"
+#include "../../Service/ArticleCounterService.hpp"
+#include <Chen/Log/Log.hpp>
 
 static chen::Logger::ptr logger = LOG_ROOT();
 

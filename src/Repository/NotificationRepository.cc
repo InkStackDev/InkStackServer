@@ -71,7 +71,8 @@ void NotificationRepository::Evict(int64_t id)
     g_notification_cache.Evict(id);
 }
 
-bool NotificationRepository::ListUnreadByUser(std::vector<DB::NotificationInfo::ptr>& results,
+bool NotificationRepository::ListUnreadByUser(
+    std::vector<DB::NotificationInfo::ptr>& results,
     int64_t user_id,
     chen::IDB::ptr conn)
 {
@@ -88,7 +89,8 @@ bool NotificationRepository::ListUnreadByUser(std::vector<DB::NotificationInfo::
     return DB::NotificationInfoDao::QueryByBuilder(results, qb, conn) == 0;
 }
 
-bool NotificationRepository::ListUnreadByUserType(std::vector<DB::NotificationInfo::ptr>& results,
+bool NotificationRepository::ListUnreadByUserType(
+    std::vector<DB::NotificationInfo::ptr>& results,
     int64_t user_id,
     const std::string& type,
     chen::IDB::ptr conn)

@@ -7,7 +7,8 @@ ArticleDailyRecommendServlet::ArticleDailyRecommendServlet()
 {
 }
 
-int32_t ArticleDailyRecommendServlet::handle(chen::http::HttpRequest::ptr request,
+int32_t ArticleDailyRecommendServlet::handle(
+    chen::http::HttpRequest::ptr request,
     chen::http::HttpResponse::ptr response,
     chen::http::HttpSession::ptr session,
     Result::ptr result)

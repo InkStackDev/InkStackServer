@@ -8,7 +8,8 @@ User2FADisableServlet::User2FADisableServlet()
 {
 }
 
-int32_t User2FADisableServlet::handle(chen::http::HttpRequest::ptr request,
+int32_t User2FADisableServlet::handle(
+    chen::http::HttpRequest::ptr request,
     chen::http::HttpResponse::ptr response,
     chen::http::HttpSession::ptr session,
     Result::ptr result)

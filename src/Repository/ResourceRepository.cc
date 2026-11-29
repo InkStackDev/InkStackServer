@@ -4,8 +4,8 @@
 
 #include <Chen/DB/Redis.hpp>
 
-#include "../Cache/EntityCache.hpp"
 #include "../Cache/CacheUtil.hpp"
+#include "../Cache/EntityCache.hpp"
 
 struct ResourceRepositoryCodec {
     static DB::ResourceInfo::ptr Decode(const Json::Value& v)
@@ -46,7 +46,8 @@ DB::ResourceInfo::ptr ResourceRepository::Get(int64_t id, chen::IDB::ptr conn)
     });
 }
 
-void ResourceRepository::ListByBizUid(std::vector<DB::ResourceInfo::ptr>& results,
+void ResourceRepository::ListByBizUid(
+    std::vector<DB::ResourceInfo::ptr>& results,
     const std::string& biz_type,
     int64_t biz_id,
     int64_t uid,
@@ -67,7 +68,8 @@ void ResourceRepository::ListByBizUid(std::vector<DB::ResourceInfo::ptr>& result
     DB::ResourceInfoDao::QueryByBuilder(results, qb, conn);
 }
 
-DB::ResourceInfo::ptr ResourceRepository::GetByBizUidName(const std::string& biz_type,
+DB::ResourceInfo::ptr ResourceRepository::GetByBizUidName(
+    const std::string& biz_type,
     int64_t biz_id,
     int64_t uid,
     const std::string& filename,

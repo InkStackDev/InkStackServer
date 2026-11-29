@@ -46,7 +46,8 @@ static bool IsRateLimited(const chen::http::HttpResponse::ptr& response)
     return false;
 }
 
-static bool DoRequestWithRetry(chen::http::HttpMethod method,
+static bool DoRequestWithRetry(
+    chen::http::HttpMethod method,
     const std::string& url,
     const std::map<std::string, std::string>& headers,
     const std::string& request_body,
@@ -150,7 +151,8 @@ static bool DoRequestWithRetry(chen::http::HttpMethod method,
     return false;
 }
 
-static bool DoGetWithRetry(const std::string& url,
+static bool DoGetWithRetry(
+    const std::string& url,
     const std::string& token,
     int64_t timeout_ms,
     ClientError& error,
@@ -284,7 +286,8 @@ ClientResult<GitHubRepoInfo> GitHubClient::GetRepo(const std::string& token, con
     return result;
 }
 
-ClientResult<std::vector<GitHubPullRequest>> GitHubClient::ListPullRequests(const std::string& token,
+ClientResult<std::vector<GitHubPullRequest>> GitHubClient::ListPullRequests(
+    const std::string& token,
     const std::string& repo_path,
     int32_t per_page,
     int32_t max_pages)
@@ -338,7 +341,8 @@ ClientResult<std::vector<GitHubPullRequest>> GitHubClient::ListPullRequests(cons
     return result;
 }
 
-ClientResult<GitHubPullRequest> GitHubClient::GetPullRequest(const std::string& token,
+ClientResult<GitHubPullRequest> GitHubClient::GetPullRequest(
+    const std::string& token,
     const std::string& repo_path,
     int32_t number)
 {
@@ -369,7 +373,8 @@ ClientResult<GitHubPullRequest> GitHubClient::GetPullRequest(const std::string& 
     return result;
 }
 
-ClientResult<GitHubReviewSummary> GitHubClient::GetReviewSummary(const std::string& token,
+ClientResult<GitHubReviewSummary> GitHubClient::GetReviewSummary(
+    const std::string& token,
     const std::string& repo_path,
     int32_t number)
 {
@@ -428,7 +433,8 @@ ClientResult<GitHubReviewSummary> GitHubClient::GetReviewSummary(const std::stri
     return result;
 }
 
-ClientResult<GitHubOAuthToken> GitHubClient::ExchangeOAuthCode(const std::string& client_id,
+ClientResult<GitHubOAuthToken> GitHubClient::ExchangeOAuthCode(
+    const std::string& client_id,
     const std::string& client_secret,
     const std::string& code,
     const std::string& redirect_uri)
@@ -453,8 +459,9 @@ ClientResult<GitHubOAuthToken> GitHubClient::ExchangeOAuthCode(const std::string
     std::string response_body;
     std::string link_header;
     std::string url = conf.oauth_base + "/login/oauth/access_token";
-    if (!DoRequestWithRetry(chen::http::HttpMethod::POST, url, headers, body, conf.detail_timeout_ms, result.error,
-            response_body, link_header)) {
+    if (!DoRequestWithRetry(
+            chen::http::HttpMethod::POST, url, headers, body, conf.detail_timeout_ms, result.error, response_body,
+            link_header)) {
         result.detail = "oauth token request failed";
         return result;
     }

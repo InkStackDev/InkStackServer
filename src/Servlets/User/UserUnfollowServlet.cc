@@ -1,7 +1,7 @@
 #include "UserUnfollowServlet.hpp"
 
-#include "../../Util/Util.hpp"
 #include "../../Service/UserFollowRelService.hpp"
+#include "../../Util/Util.hpp"
 
 UserUnfollowServlet::UserUnfollowServlet()
     : BlogLoginedServlet("UserUnfollowServlet")

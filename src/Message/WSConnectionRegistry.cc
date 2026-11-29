@@ -4,7 +4,8 @@
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
-WSConnectionRegistry::AddResult WSConnectionRegistry::addConnection(int64_t user_id,
+WSConnectionRegistry::AddResult WSConnectionRegistry::addConnection(
+    int64_t user_id,
     const std::string& device_id,
     chen::http::WSSession::ptr session,
     bool broadcast_presence)
@@ -133,7 +134,8 @@ WSConnectionRegistry::RemoveResult WSConnectionRegistry::removeConnection(chen::
     return result;
 }
 
-bool WSConnectionRegistry::getIdentity(chen::http::WSSession::ptr session,
+bool WSConnectionRegistry::getIdentity(
+    chen::http::WSSession::ptr session,
     int64_t& user_id,
     std::string& device_id) const
 {
@@ -473,7 +475,8 @@ void WSConnectionRegistry::snapshot(std::vector<std::pair<int64_t, std::string>>
     }
 }
 
-void WSConnectionRegistry::notifyConnection(bool added,
+void WSConnectionRegistry::notifyConnection(
+    bool added,
     int64_t user_id,
     const std::string& device_id,
     int64_t old_user_id) const

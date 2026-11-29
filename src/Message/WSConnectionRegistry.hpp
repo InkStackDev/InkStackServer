@@ -91,7 +91,11 @@ public:
      * @param broadcast_presence 是否立即广播在线人数（Gateway 需先发送 connected 时可传 false）
      * @return 添加结果；同一 device_id 重复连接时返回旧 session
      */
-    AddResult addConnection(int64_t user_id, const std::string& device_id, chen::http::WSSession::ptr session, bool broadcast_presence = true);
+    AddResult addConnection(
+        int64_t user_id,
+        const std::string& device_id,
+        chen::http::WSSession::ptr session,
+        bool broadcast_presence = true);
 
     /**
      * @brief 按会话移除连接

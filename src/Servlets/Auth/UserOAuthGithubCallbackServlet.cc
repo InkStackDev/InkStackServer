@@ -49,7 +49,8 @@ static void RedirectError(chen::http::HttpResponse::ptr response, const std::str
     response->setRedirect(frontend_base + "/auth?oauth_error=" + std::to_string(code));
 }
 
-int32_t UserOAuthGithubCallbackServlet::handle(chen::http::HttpRequest::ptr request,
+int32_t UserOAuthGithubCallbackServlet::handle(
+    chen::http::HttpRequest::ptr request,
     chen::http::HttpResponse::ptr response,
     chen::http::HttpSession::ptr session,
     Result::ptr result)

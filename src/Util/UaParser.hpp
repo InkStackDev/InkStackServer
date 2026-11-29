@@ -24,8 +24,9 @@ inline const char* DetectPlatform(const std::string& ua)
     if (ua.empty()) {
         return kPlatformPc;
     }
-    if (ua.find("iPhone") != std::string::npos || ua.find("iPad") != std::string::npos || ua.find("iPod") != std::string::npos
-        || ua.find("Android") != std::string::npos || ua.find("Windows Phone") != std::string::npos || ua.find("Mobile") != std::string::npos) {
+    if (ua.find("iPhone") != std::string::npos || ua.find("iPad") != std::string::npos
+        || ua.find("iPod") != std::string::npos || ua.find("Android") != std::string::npos
+        || ua.find("Windows Phone") != std::string::npos || ua.find("Mobile") != std::string::npos) {
         return kPlatformMobile;
     }
     return kPlatformPc;

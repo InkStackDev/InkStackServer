@@ -22,14 +22,16 @@ public:
 
     static bool Update(DB::TaskInfo::ptr info, chen::IDB::ptr conn);
 
-    static uint64_t ListByPages(std::vector<DB::TaskInfo::ptr>& infos,
+    static uint64_t ListByPages(
+        std::vector<DB::TaskInfo::ptr>& infos,
         uint64_t offset,
         uint64_t size,
         int32_t status,
         bool is_valid,
         chen::IDB::ptr conn);
 
-    static uint64_t ListByOrg(std::vector<DB::TaskInfo::ptr>& infos,
+    static uint64_t ListByOrg(
+        std::vector<DB::TaskInfo::ptr>& infos,
         int64_t org_id,
         uint64_t offset,
         uint64_t size,

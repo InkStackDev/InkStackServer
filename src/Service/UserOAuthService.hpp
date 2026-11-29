@@ -20,7 +20,8 @@ public:
      * @brief 绑定第三方账号到本地用户
      * @return 0 成功，负数失败
      */
-    static int Bind(int64_t user_id,
+    static int Bind(
+        int64_t user_id,
         const std::string& provider,
         const std::string& open_id,
         const std::string& login_name);

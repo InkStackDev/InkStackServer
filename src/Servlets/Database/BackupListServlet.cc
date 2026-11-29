@@ -2,7 +2,6 @@
 
 #include "../../Service/RecordService.hpp"
 #include "../../Service/UserQueryService.hpp"
-#include "../../Domain/UserTypes.hpp"
 #include "../../Util/Util.hpp"
 
 BackupListServlet::BackupListServlet()

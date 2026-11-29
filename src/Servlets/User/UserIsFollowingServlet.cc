@@ -1,7 +1,7 @@
 #include "UserIsFollowingServlet.hpp"
 
-#include "../../Util/Util.hpp"
 #include "../../Service/UserFollowRelService.hpp"
+#include "../../Util/Util.hpp"
 
 UserIsFollowingServlet::UserIsFollowingServlet()
     : BlogLoginedServlet("UserIsFollowingServlet")

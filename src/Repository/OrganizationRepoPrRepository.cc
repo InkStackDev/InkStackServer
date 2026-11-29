@@ -47,7 +47,8 @@ DB::OrganizationRepoPrsInfo::ptr OrganizationRepoPrRepository::Get(int64_t id, c
     });
 }
 
-DB::OrganizationRepoPrsInfo::ptr OrganizationRepoPrRepository::GetByRepoAndPrId(int64_t repo_id,
+DB::OrganizationRepoPrsInfo::ptr OrganizationRepoPrRepository::GetByRepoAndPrId(
+    int64_t repo_id,
     int32_t github_pr_id,
     chen::IDB::ptr conn)
 {
@@ -61,7 +62,8 @@ DB::OrganizationRepoPrsInfo::ptr OrganizationRepoPrRepository::GetByRepoAndPrId(
     return info;
 }
 
-int64_t OrganizationRepoPrRepository::ListByRepoPages(std::vector<DB::OrganizationRepoPrsInfo::ptr>& prs,
+int64_t OrganizationRepoPrRepository::ListByRepoPages(
+    std::vector<DB::OrganizationRepoPrsInfo::ptr>& prs,
     int64_t repo_id,
     const std::string& state,
     uint64_t offset,
@@ -103,7 +105,8 @@ int64_t OrganizationRepoPrRepository::CountByRepo(int64_t repo_id, chen::IDB::pt
     return total;
 }
 
-int64_t OrganizationRepoPrRepository::ListByOrgPages(std::vector<DB::OrganizationRepoPrsInfo::ptr>& prs,
+int64_t OrganizationRepoPrRepository::ListByOrgPages(
+    std::vector<DB::OrganizationRepoPrsInfo::ptr>& prs,
     int64_t org_id,
     const std::string& state,
     uint64_t offset,
@@ -130,7 +133,8 @@ int64_t OrganizationRepoPrRepository::ListByOrgPages(std::vector<DB::Organizatio
     return total;
 }
 
-int64_t OrganizationRepoPrRepository::ListByUserPages(std::vector<DB::OrganizationRepoPrsInfo::ptr>& prs,
+int64_t OrganizationRepoPrRepository::ListByUserPages(
+    std::vector<DB::OrganizationRepoPrsInfo::ptr>& prs,
     int64_t uid,
     const std::string& state,
     uint64_t offset,

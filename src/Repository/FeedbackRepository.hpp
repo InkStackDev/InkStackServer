@@ -19,7 +19,8 @@ class FeedbackRepository {
 public:
     static DB::UserFeedbackInfo::ptr Get(int64_t id, chen::IDB::ptr conn);
 
-    static bool ListByPages(std::vector<DB::UserFeedbackInfo::ptr>& infos,
+    static bool ListByPages(
+        std::vector<DB::UserFeedbackInfo::ptr>& infos,
         const std::string& type,
         int32_t page,
         int32_t page_size,
@@ -29,7 +30,8 @@ public:
     /**
      * @brief 按创建时间倒序取最近反馈
      */
-    static bool ListRecent(int32_t limit,
+    static bool ListRecent(
+        int32_t limit,
         std::vector<DB::UserFeedbackInfo::ptr>& infos,
         int64_t& total,
         chen::IDB::ptr conn);

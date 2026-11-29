@@ -5,9 +5,9 @@
 
 #include <Chen/DB/Redis.hpp>
 
+#include "../Cache/CacheUtil.hpp"
 #include "../Cache/EntityCache.hpp"
 #include "../Config/AppConfig.hpp"
-#include "../Cache/CacheUtil.hpp"
 #include "../Util/Util.hpp"
 
 struct CommentPraiseRepositoryCodec {
@@ -47,7 +47,8 @@ DB::CommentPraiseRelInfo::ptr CommentPraiseRepository::Get(int64_t id, chen::IDB
     });
 }
 
-DB::CommentPraiseRelInfo::ptr CommentPraiseRepository::GetByUserAndComment(int64_t user_id,
+DB::CommentPraiseRelInfo::ptr CommentPraiseRepository::GetByUserAndComment(
+    int64_t user_id,
     int64_t comment_id,
     chen::IDB::ptr conn)
 {

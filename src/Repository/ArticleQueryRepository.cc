@@ -14,7 +14,8 @@ constexpr int32_t kStateChecking = 1;
 constexpr int32_t kStatePublished = 2;
 constexpr int32_t kStateRejected = 3;
 
-bool ArticleQueryRepository::ListByUserId(std::vector<DB::ArticleInfo::ptr>& infos,
+bool ArticleQueryRepository::ListByUserId(
+    std::vector<DB::ArticleInfo::ptr>& infos,
     int64_t user_id,
     bool valid,
     chen::IDB::ptr conn)
@@ -32,7 +33,8 @@ bool ArticleQueryRepository::ListByUserId(std::vector<DB::ArticleInfo::ptr>& inf
     return DB::ArticleInfoDao::QueryByBuilder(infos, qb, conn) == 0;
 }
 
-int64_t ArticleQueryRepository::ListByUserIdPages(std::vector<DB::ArticleInfo::ptr>& infos,
+int64_t ArticleQueryRepository::ListByUserIdPages(
+    std::vector<DB::ArticleInfo::ptr>& infos,
     int64_t user_id,
     int32_t offset,
     int32_t size,
@@ -59,7 +61,8 @@ int64_t ArticleQueryRepository::ListByUserIdPages(std::vector<DB::ArticleInfo::p
     return total;
 }
 
-int64_t ArticleQueryRepository::ListVerifyPages(std::vector<DB::ArticleInfo::ptr>& infos,
+int64_t ArticleQueryRepository::ListVerifyPages(
+    std::vector<DB::ArticleInfo::ptr>& infos,
     int32_t offset,
     int32_t size,
     chen::IDB::ptr conn)
@@ -81,7 +84,8 @@ int64_t ArticleQueryRepository::ListVerifyPages(std::vector<DB::ArticleInfo::ptr
     return total;
 }
 
-int64_t ArticleQueryRepository::ListByPages(std::vector<DB::ArticleInfo::ptr>& infos,
+int64_t ArticleQueryRepository::ListByPages(
+    std::vector<DB::ArticleInfo::ptr>& infos,
     int32_t offset,
     int32_t state,
     int32_t category,
@@ -98,9 +102,10 @@ int64_t ArticleQueryRepository::ListByPages(std::vector<DB::ArticleInfo::ptr>& i
     if (!qb) {
         return 0;
     }
-    qb->select("a.id, a.user_id, a.title, a.content, a.type, a.state, a.channel, a.is_deleted, a.publish_time, "
-               "a.weight, a.views, a.praise, a.favorites, "
-               "a.create_time, a.update_time");
+    qb->select(
+        "a.id, a.user_id, a.title, a.content, a.type, a.state, a.channel, a.is_deleted, a.publish_time, "
+        "a.weight, a.views, a.praise, a.favorites, "
+        "a.create_time, a.update_time");
 
     if (category > 0) {
         qb->join("article_category_rel acr", "a.id = acr.article_id");
@@ -126,7 +131,8 @@ int64_t ArticleQueryRepository::ListByPages(std::vector<DB::ArticleInfo::ptr>& i
     return total;
 }
 
-int64_t ArticleQueryRepository::ListByLabelPages(std::vector<DB::ArticleInfo::ptr>& infos,
+int64_t ArticleQueryRepository::ListByLabelPages(
+    std::vector<DB::ArticleInfo::ptr>& infos,
     int64_t label_id,
     int32_t offset,
     int32_t size,
@@ -140,9 +146,10 @@ int64_t ArticleQueryRepository::ListByLabelPages(std::vector<DB::ArticleInfo::pt
     if (!qb) {
         return 0;
     }
-    qb->select("a.id, a.user_id, a.title, a.content, a.type, a.state, a.channel, a.is_deleted, a.publish_time, "
-               "a.weight, a.views, a.praise, a.favorites, "
-               "a.create_time, a.update_time");
+    qb->select(
+        "a.id, a.user_id, a.title, a.content, a.type, a.state, a.channel, a.is_deleted, a.publish_time, "
+        "a.weight, a.views, a.praise, a.favorites, "
+        "a.create_time, a.update_time");
     qb->join("article_label_rel alr", "a.id = alr.article_id");
     qb->where("alr.label_id", "=", label_id);
     qb->where("alr.is_deleted", "=", (int64_t)0);
@@ -178,7 +185,8 @@ int64_t ArticleQueryRepository::ListByLabelPages(std::vector<DB::ArticleInfo::pt
     return total;
 }
 
-int64_t ArticleQueryRepository::ListByCategoryPages(std::vector<DB::ArticleInfo::ptr>& infos,
+int64_t ArticleQueryRepository::ListByCategoryPages(
+    std::vector<DB::ArticleInfo::ptr>& infos,
     int64_t category_id,
     int32_t offset,
     int32_t size,
@@ -192,9 +200,10 @@ int64_t ArticleQueryRepository::ListByCategoryPages(std::vector<DB::ArticleInfo:
     if (!qb) {
         return 0;
     }
-    qb->select("a.id, a.user_id, a.title, a.content, a.type, a.state, a.channel, a.is_deleted, a.publish_time, "
-               "a.weight, a.views, a.praise, a.favorites, "
-               "a.create_time, a.update_time");
+    qb->select(
+        "a.id, a.user_id, a.title, a.content, a.type, a.state, a.channel, a.is_deleted, a.publish_time, "
+        "a.weight, a.views, a.praise, a.favorites, "
+        "a.create_time, a.update_time");
     qb->join("article_category_rel acr", "a.id = acr.article_id");
     qb->where("acr.category_id", "=", category_id);
     qb->where("acr.is_deleted", "=", (int64_t)0);
@@ -270,7 +279,8 @@ std::pair<DB::ArticleInfo::ptr, DB::ArticleInfo::ptr> ArticleQueryRepository::Ne
     return std::pair(prev, next);
 }
 
-ArticleQueryRepository::ActivityStats ArticleQueryRepository::GetActivityStats(int64_t week_ago_start,
+ArticleQueryRepository::ActivityStats ArticleQueryRepository::GetActivityStats(
+    int64_t week_ago_start,
     int64_t two_weeks_ago_start,
     int64_t today_start,
     int64_t yesterday_start,
@@ -308,7 +318,8 @@ ArticleQueryRepository::ActivityStats ArticleQueryRepository::GetActivityStats(i
     return stats;
 }
 
-ArticleQueryRepository::Stats ArticleQueryRepository::GetStats(int32_t category,
+ArticleQueryRepository::Stats ArticleQueryRepository::GetStats(
+    int32_t category,
     int32_t role,
     int32_t days,
     const std::string& keyword,
@@ -385,7 +396,8 @@ ArticleQueryRepository::Stats ArticleQueryRepository::GetStats(int32_t category,
     return stats;
 }
 
-void ArticleQueryRepository::CountByUsers(const std::vector<int64_t>& user_ids,
+void ArticleQueryRepository::CountByUsers(
+    const std::vector<int64_t>& user_ids,
     std::vector<std::pair<int64_t, int64_t>>& rows,
     chen::IDB::ptr conn)
 {
@@ -420,7 +432,8 @@ int64_t ArticleQueryRepository::SumPublishedViews(chen::IDB::ptr conn)
     return total;
 }
 
-bool ArticleQueryRepository::CountPublishedByDay(int64_t start_ts,
+bool ArticleQueryRepository::CountPublishedByDay(
+    int64_t start_ts,
     int64_t end_ts,
     std::vector<std::pair<int64_t, int64_t>>& rows,
     chen::IDB::ptr conn)
@@ -435,8 +448,9 @@ bool ArticleQueryRepository::CountPublishedByDay(int64_t start_ts,
     }
     // UNIX_TIMESTAMP() 与 publish_time 使用同一个会话时区，先把绝对时间换算成
     // Asia/Shanghai（UTC+8）的日序号，避免依赖数据库会话或进程本地时区。
-    qb->select("CAST(FLOOR((UNIX_TIMESTAMP(publish_time) + 28800) / 86400) AS SIGNED) AS day_index, "
-               "COUNT(*) AS cnt");
+    qb->select(
+        "CAST(FLOOR((UNIX_TIMESTAMP(publish_time) + 28800) / 86400) AS SIGNED) AS day_index, "
+        "COUNT(*) AS cnt");
     qb->where("state", "=", (int64_t)kStatePublished);
     qb->where("is_deleted", "=", (int64_t)0);
     qb->whereSQL("publish_time >= FROM_UNIXTIME(?)", start_ts);
@@ -446,7 +460,8 @@ bool ArticleQueryRepository::CountPublishedByDay(int64_t start_ts,
     return qb->queryPairs<int64_t, int64_t>(rows, conn) == 0;
 }
 
-bool ArticleQueryRepository::ListLatestPublished(int32_t limit,
+bool ArticleQueryRepository::ListLatestPublished(
+    int32_t limit,
     int64_t before_ts,
     std::vector<DB::ArticleInfo::ptr>& infos,
     chen::IDB::ptr conn)
@@ -467,7 +482,8 @@ bool ArticleQueryRepository::ListLatestPublished(int32_t limit,
     return DB::ArticleInfoDao::QueryByBuilder(infos, qb, conn) == 0;
 }
 
-void ArticleQueryRepository::ListPublishedDays(int64_t user_id,
+void ArticleQueryRepository::ListPublishedDays(
+    int64_t user_id,
     const std::string& start_time,
     const std::string& end_time,
     std::vector<int32_t>& days,
@@ -490,7 +506,8 @@ void ArticleQueryRepository::ListPublishedDays(int64_t user_id,
     qb->queryColumn<int32_t>(days, conn, "d");
 }
 
-bool ArticleQueryRepository::ListSnapshotAfter(int64_t last_id,
+bool ArticleQueryRepository::ListSnapshotAfter(
+    int64_t last_id,
     int32_t limit,
     std::vector<DB::ArticleInfo::ptr>& infos,
     chen::IDB::ptr conn)

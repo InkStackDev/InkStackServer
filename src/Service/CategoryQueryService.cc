@@ -61,7 +61,8 @@ bool CategoryQueryService::List(int64_t requester_uid, bool admin_route, int64_t
     return true;
 }
 
-bool CategoryQueryService::ListAdmin(const Filter& filter,
+bool CategoryQueryService::ListAdmin(
+    const Filter& filter,
     uint64_t offset,
     uint64_t limit,
     std::vector<Item>& out,

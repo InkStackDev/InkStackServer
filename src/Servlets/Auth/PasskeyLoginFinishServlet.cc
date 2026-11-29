@@ -5,9 +5,9 @@
 
 #include "../../Auth/AuthService.hpp"
 #include "../../Auth/WebAuthn/WebAuthn.hpp"
+#include "../../Domain/UserTypes.hpp"
 #include "../../Service/PasskeyService.hpp"
 #include "../../Service/UserService.hpp"
-#include "../../Domain/UserTypes.hpp"
 #include "../../Util/Util.hpp"
 
 PasskeyLoginFinishServlet::PasskeyLoginFinishServlet()

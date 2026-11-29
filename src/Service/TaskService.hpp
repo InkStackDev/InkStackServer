@@ -60,7 +60,8 @@ public:
 
     static SaveResult Save(const Viewer& viewer, const TaskInput& input, DB::TaskInfo::ptr& out);
 
-    static DeleteResult DeleteMany(const Viewer& viewer,
+    static DeleteResult DeleteMany(
+        const Viewer& viewer,
         int64_t org_id,
         const std::set<int64_t>& ids,
         std::vector<DB::TaskInfo::ptr>& deleted);

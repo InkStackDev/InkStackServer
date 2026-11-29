@@ -49,7 +49,8 @@ public:
         int64_t comment_count = 0;
     };
 
-    static bool List(uint64_t offset,
+    static bool List(
+        uint64_t offset,
         uint64_t page_size,
         int32_t role,
         int32_t state,

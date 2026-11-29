@@ -15,11 +15,11 @@
 #include "DB/ArticleInfo.hpp"
 
 #include "../Config/AppConfig.hpp"
+#include "../Domain/ArticleTypes.hpp"
 #include "../Repository/ArticleQueryRepository.hpp"
 #include "../Repository/ArticleRepository.hpp"
 #include "../Search/SearchSync.hpp"
 #include "../Util/Util.hpp"
-#include "../Domain/ArticleTypes.hpp"
 
 static chen::Logger::ptr logger = LOG_ROOT();
 

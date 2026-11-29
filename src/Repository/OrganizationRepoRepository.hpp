@@ -21,7 +21,8 @@ public:
 
     static DB::OrganizationReposInfo::ptr GetByOrgAndName(int64_t org_id, const std::string& name, chen::IDB::ptr conn);
 
-    static int64_t ListByOrgPages(std::vector<DB::OrganizationReposInfo::ptr>& repos,
+    static int64_t ListByOrgPages(
+        std::vector<DB::OrganizationReposInfo::ptr>& repos,
         int64_t org_id,
         uint64_t offset,
         uint64_t limit,

@@ -2,8 +2,8 @@
 
 #include <memory>
 
-#include "../Cache/EntityCache.hpp"
 #include "../Cache/CacheUtil.hpp"
+#include "../Cache/EntityCache.hpp"
 
 struct CommentRepositoryCodec {
     static DB::CommentInfo::ptr Decode(const Json::Value& v)
@@ -73,7 +73,8 @@ void CommentRepository::Evict(int64_t id)
     g_comment_cache.Evict(id);
 }
 
-bool CommentRepository::BatchSetStatus(const std::vector<int64_t>& ids,
+bool CommentRepository::BatchSetStatus(
+    const std::vector<int64_t>& ids,
     int32_t status,
     int64_t update_time,
     chen::IDB::ptr conn)

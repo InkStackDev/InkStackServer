@@ -39,7 +39,8 @@ public:
         DbError
     };
 
-    static Result CreateOrUpdate(const CategoryInput& input,
+    static Result CreateOrUpdate(
+        const CategoryInput& input,
         int64_t requester_uid,
         bool admin_route,
         DB::CategoryInfo::ptr& out);
@@ -48,7 +49,8 @@ public:
      * @brief 按 ID 级联删除分类及其子分类
      * @param scope 调用方可见的分类集合
      */
-    static bool DeleteMany(const std::vector<DB::CategoryInfo::ptr>& scope,
+    static bool DeleteMany(
+        const std::vector<DB::CategoryInfo::ptr>& scope,
         const std::set<int64_t>& root_ids,
         std::vector<DB::CategoryInfo::ptr>& deleted);
 
@@ -58,7 +60,8 @@ public:
         DbError
     };
 
-    static DeleteScopeResult DeleteForUser(bool admin_route,
+    static DeleteScopeResult DeleteForUser(
+        bool admin_route,
         int64_t requester_uid,
         int64_t owner_uid,
         const std::set<int64_t>& root_ids,

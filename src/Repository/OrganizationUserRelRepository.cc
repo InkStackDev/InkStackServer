@@ -5,8 +5,8 @@
 
 #include <Chen/DB/Redis.hpp>
 
-#include "../Cache/EntityCache.hpp"
 #include "../Cache/CacheUtil.hpp"
+#include "../Cache/EntityCache.hpp"
 
 constexpr int32_t kStatusPending = 0;
 constexpr int32_t kStatusApproved = 1;
@@ -49,7 +49,8 @@ DB::OrganizationUserRelInfo::ptr OrganizationUserRelRepository::Get(int64_t id, 
     });
 }
 
-DB::OrganizationUserRelInfo::ptr OrganizationUserRelRepository::GetByOrgAndUser(int64_t org_id,
+DB::OrganizationUserRelInfo::ptr OrganizationUserRelRepository::GetByOrgAndUser(
+    int64_t org_id,
     int64_t user_id,
     chen::IDB::ptr conn)
 {
@@ -104,7 +105,8 @@ void OrganizationUserRelRepository::Evict(int64_t id)
     g_org_user_cache.Evict(id);
 }
 
-int64_t OrganizationUserRelRepository::ListByOrgPages(std::vector<DB::OrganizationUserRelInfo::ptr>& results,
+int64_t OrganizationUserRelRepository::ListByOrgPages(
+    std::vector<DB::OrganizationUserRelInfo::ptr>& results,
     int64_t org_id,
     uint64_t offset,
     uint64_t size,
@@ -131,7 +133,8 @@ int64_t OrganizationUserRelRepository::ListByOrgPages(std::vector<DB::Organizati
     return total;
 }
 
-int64_t OrganizationUserRelRepository::ListByUser(std::vector<DB::OrganizationUserRelInfo::ptr>& results,
+int64_t OrganizationUserRelRepository::ListByUser(
+    std::vector<DB::OrganizationUserRelInfo::ptr>& results,
     int64_t user_id,
     int32_t status,
     bool is_valid,
@@ -157,7 +160,8 @@ int64_t OrganizationUserRelRepository::ListByUser(std::vector<DB::OrganizationUs
     return (int64_t)results.size();
 }
 
-int64_t OrganizationUserRelRepository::ListByOrg(std::vector<DB::OrganizationUserRelInfo::ptr>& results,
+int64_t OrganizationUserRelRepository::ListByOrg(
+    std::vector<DB::OrganizationUserRelInfo::ptr>& results,
     int64_t org_id,
     bool is_valid,
     chen::IDB::ptr conn)

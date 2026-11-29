@@ -43,7 +43,8 @@ bool OrganizationRepoPrService::GetPR(int64_t pr_id, DB::OrganizationRepoPrsInfo
     return out != nullptr;
 }
 
-OrganizationRepoPrService::ListStatus OrganizationRepoPrService::List(const Viewer& viewer,
+OrganizationRepoPrService::ListStatus OrganizationRepoPrService::List(
+    const Viewer& viewer,
     int64_t repo_id,
     int64_t org_id,
     const std::string& state,
@@ -220,7 +221,8 @@ static int WritePullRequests(const std::vector<GitHubPullRequest>& items, int64_
     return synced;
 }
 
-void OrganizationRepoPrService::SyncFromGitHub(int64_t repo_id,
+void OrganizationRepoPrService::SyncFromGitHub(
+    int64_t repo_id,
     const std::string& repo_url,
     const std::string& token,
     int max_prs)
@@ -319,7 +321,8 @@ void OrganizationRepoPrService::SyncFromGitHub(int64_t repo_id,
     INFO(logger) << "SyncFromGitHub: synced " << total_synced << " PRs for repo " << repo_id;
 }
 
-OrganizationRepoPrService::SyncStatus OrganizationRepoPrService::SyncPrFromGitHub(int64_t pr_id,
+OrganizationRepoPrService::SyncStatus OrganizationRepoPrService::SyncPrFromGitHub(
+    int64_t pr_id,
     DB::OrganizationRepoPrsInfo::ptr& out)
 {
     auto pr = OrganizationRepoPrRepository::Get(pr_id, GetDB());
@@ -418,7 +421,8 @@ OrganizationRepoPrService::SyncStatus OrganizationRepoPrService::SyncPrFromGitHu
     return SyncStatus::OK;
 }
 
-DB::OrganizationReposInfo::ptr OrganizationRepoPrService::FindRepoByOwnerAndName(const std::string& owner,
+DB::OrganizationReposInfo::ptr OrganizationRepoPrService::FindRepoByOwnerAndName(
+    const std::string& owner,
     const std::string& name)
 {
     if (owner.empty() || name.empty()) {

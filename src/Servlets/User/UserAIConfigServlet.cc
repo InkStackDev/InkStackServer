@@ -2,8 +2,8 @@
 
 #include <Chen/Log/Log.hpp>
 
-#include "../../Util/Util.hpp"
 #include "../../Service/UserAIConfigService.hpp"
+#include "../../Util/Util.hpp"
 
 static chen::Logger::ptr logger = LOG_ROOT();
 

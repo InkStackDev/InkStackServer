@@ -19,7 +19,8 @@ std::string SanitizeFileName(const std::string& file_name)
     std::string result;
     for (char c : file_name) {
         // 只保留安全字符：字母、数字、点、下划线、连字符
-        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-') {
+        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '_'
+            || c == '-') {
             result += c;
         } else {
             result += '_'; // 替换危险字符为下划线
@@ -178,6 +179,7 @@ int32_t FileDownloadServlet::handle(
     }
     const std::string& content = response->getBody();
     INFO(logger) << "File downloaded: " << request->getParam("file_name") << " (Size: " << content.size()
-                 << " bytes -- " << (1.0 * content.size() / 1024) << " kb -- " << (1.0 * content.size() / (1024 * 1024)) << " mb)";
+                 << " bytes -- " << (1.0 * content.size() / 1024) << " kb -- " << (1.0 * content.size() / (1024 * 1024))
+                 << " mb)";
     return 0;
 }
