@@ -24,6 +24,11 @@ create_server_module(gateway
         ${PROJECT_SOURCE_DIR}/bin
         ""
 )
+# gateway 复用 hub 客户端与 RPC 配置；不链接业务 Service/Repository
+target_sources(gateway PRIVATE
+        ${PROJECT_SOURCE_DIR}/src/Client/HubClient.cc
+        ${PROJECT_SOURCE_DIR}/src/Config/RpcConfig.cc
+)
 
 set(EXECUTABLE_OUTPUT_PATH ${PROJECT_SOURCE_DIR}/bin)
 set(LIBRARY_OUTPUT_PATH ${PROJECT_SOURCE_DIR}/bin/module)

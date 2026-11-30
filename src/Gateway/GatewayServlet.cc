@@ -9,11 +9,13 @@
 #include <Chen/Util/TypeUtil.hpp>
 
 #include "../ErrorCodes.hpp"
+#include "GatewayChatClient.hpp"
 
 #include <mutex>
 #include <set>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
@@ -28,6 +30,7 @@ std::string GatewayRedisName()
 struct GatewayConnection {
     int64_t uid = 0;
     std::string device_id;
+    chen::http::WSSession::ptr session;
 };
 
 /**
@@ -55,7 +58,7 @@ public:
         }
 
         devices_[key] = session;
-        connections_[session.get()] = GatewayConnection{uid, device_id};
+        connections_[session.get()] = GatewayConnection{uid, device_id, session};
         return true;
     }
 
@@ -103,6 +106,46 @@ public:
             users.insert(item.second.uid);
         }
         return users.size();
+    }
+
+    bool isUserOnline(int64_t uid) const
+    {
+        if (uid <= 0) {
+            return false;
+        }
+        std::lock_guard<std::mutex> lock(mutex_);
+        for (const auto& item : connections_) {
+            if (item.second.uid == uid) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    size_t sendToUser(int64_t uid, const std::string& message)
+    {
+        if (uid <= 0) {
+            return 0;
+        }
+
+        std::vector<chen::http::WSSession::ptr> targets;
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            for (const auto& item : connections_) {
+                if (item.second.uid == uid) {
+                    targets.push_back(item.second.session);
+                }
+            }
+        }
+
+        size_t sent = 0;
+        for (const auto& session : targets) {
+            if (session && session->isConnected()) {
+                session->sendMessage(message);
+                ++sent;
+            }
+        }
+        return sent;
     }
 
 private:
@@ -163,6 +206,23 @@ static void SendError(const chen::http::WSSession::ptr& session, int32_t errno_,
     Json::Value error;
     error["channel"] = "system";
     error["type"] = "error";
+    error["errno"] = errno_;
+    error["errstr"] = errstr;
+    SendFrame(session, chen::JsonUtil::ToString(error));
+}
+
+static void SendChatError(
+    const chen::http::WSSession::ptr& session,
+    int32_t errno_,
+    const std::string& errstr,
+    const std::string& client_id)
+{
+    Json::Value error;
+    error["channel"] = "chat";
+    error["type"] = "send_error";
+    if (!client_id.empty()) {
+        error["client_id"] = client_id;
+    }
     error["errno"] = errno_;
     error["errstr"] = errstr;
     SendFrame(session, chen::JsonUtil::ToString(error));
@@ -258,8 +318,79 @@ public:
             return 0;
         }
 
-        // 聊天/已读帧要在 Gateway 通过 Hub RPC 调业务进程，接入前明确拒绝，避免被误认为已处理。
-        SendError(session, PARAM_INVALID, "Gateway chat is not enabled yet");
+        if (type == "send") {
+            const std::string client_id = root.get("client_id", "").asString();
+            const int64_t conversation_id = root.get("conversation_id", 0).asInt64();
+            const std::string text = root.get("text", "").asString();
+
+            tagChatSendRsp rsp{};
+            if (!GatewayChatSend(uid, conversation_id, client_id, text, rsp)) {
+                SendChatError(session, MESSAGE_SEND_FAILED, "Chat service unavailable", client_id);
+                return 0;
+            }
+            if (rsp.Code != 0) {
+                SendChatError(session, rsp.Code, rsp.ErrMsg, client_id);
+                return 0;
+            }
+
+            const bool recipient_online = rsp.RecipientOnline || g_connections.isUserOnline(rsp.PeerId);
+
+            Json::Value message;
+            message["id"] = static_cast<Json::Int64>(rsp.MessageId);
+            message["from_me"] = true;
+            message["text"] = rsp.MessageText;
+            message["create_time"] = static_cast<Json::Int64>(rsp.MessageCreateTime);
+
+            Json::Value ack;
+            ack["channel"] = "chat";
+            ack["type"] = "message_ack";
+            ack["client_id"] = client_id;
+            ack["conversation_id"] = static_cast<Json::Int64>(rsp.ConversationId);
+            ack["message"] = message;
+            ack["recipient_online"] = recipient_online;
+            SendFrame(session, chen::JsonUtil::ToString(ack));
+
+            if (rsp.PeerId > 0) {
+                Json::Value push_msg = message;
+                push_msg["from_me"] = false;
+
+                Json::Value push;
+                push["channel"] = "chat";
+                push["type"] = "message";
+                push["conversation_id"] = static_cast<Json::Int64>(rsp.ConversationId);
+                push["message"] = push_msg;
+                g_connections.sendToUser(rsp.PeerId, chen::JsonUtil::ToString(push));
+            }
+            return 0;
+        }
+
+        if (type == "read") {
+            const std::string client_id = root.get("client_id", "").asString();
+            const int64_t conversation_id = root.get("conversation_id", 0).asInt64();
+
+            tagChatReadRsp rsp{};
+            if (!GatewayChatRead(uid, conversation_id, rsp)) {
+                SendChatError(session, MESSAGE_SEND_FAILED, "Chat service unavailable", client_id);
+                return 0;
+            }
+            if (rsp.Code != 0) {
+                SendChatError(session, rsp.Code, rsp.ErrMsg, client_id);
+                return 0;
+            }
+
+            const bool recipient_online = rsp.RecipientOnline || g_connections.isUserOnline(rsp.PeerId);
+            if (rsp.PeerId > 0 && recipient_online) {
+                Json::Value push;
+                push["channel"] = "chat";
+                push["type"] = "read";
+                push["conversation_id"] = static_cast<Json::Int64>(rsp.ConversationId);
+                push["unread"] = 0;
+                g_connections.sendToUser(rsp.PeerId, chen::JsonUtil::ToString(push));
+            }
+            return 0;
+        }
+
+        SendError(session, PARAM_INVALID, "Unsupported frame type");
         return 0;
     }
 };

@@ -9,6 +9,7 @@
 #include "./Logic/BlogMsgFromBot.hpp"
 #include "./Logic/BlogMsgHttp.hpp"
 #include "./Logic/BlogMsgWS.hpp"
+#include "./Message/GatewayChatRpc.hpp"
 #include "./Message/MessageRouter.hpp"
 #include "./Message/WSConnectionRegistry.hpp"
 #include "./Metrics/MetricsService.hpp"
@@ -179,6 +180,9 @@ bool BlogModule::onServerReady()
     HubClient::SetConnectedCallback([](const chen::rpc::RpcClient::ptr& client) {
         if (!BlogMsgFromBotInit(client)) {
             ERROR(LOG_ROOT()) << "BlogMsgFromBotInit failed";
+        }
+        if (!GatewayChatRpcInit(client)) {
+            ERROR(LOG_ROOT()) << "GatewayChatRpcInit failed";
         }
     });
     HubClient::Init();

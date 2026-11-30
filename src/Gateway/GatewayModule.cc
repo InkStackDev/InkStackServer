@@ -1,25 +1,31 @@
 #include <Chen/Application.hpp>
+#include <Chen/IOManager/IOManager.hpp>
 #include <Chen/DB/FoxThread.hpp>
 #include <Chen/DB/Redis.hpp>
 #include <Chen/Http/WSServer.hpp>
 #include <Chen/Log/Log.hpp>
 #include <Chen/Module/Module.hpp>
+#include <Chen/Timer/Timer.hpp>
 
 #include <string>
 #include <vector>
 
+#include "../Client/HubClient.hpp"
+
 void InstallGatewayWsServlet(chen::http::WSServer::ptr server);
 std::string GatewayRedisName();
+
+static chen::Timer::ptr g_hub_timer;
 
 /**
  * @brief 独立 WS 接入模块
  * @details 与 Blog 模块同仓库、同 SDK，但单独构建为 libgateway.so、单独部署。
- *          当前只提供 WS 接入、会话校验、心跳与连接数；聊天帧在接入 RPC 后才会启用。
+ *          提供 WS 接入、会话校验、心跳与连接数；私信帧经 Hub RPC 转给 Blog 处理。
  */
 class GatewayModule : public chen::Module {
 public:
     GatewayModule()
-        : Module("Gateway", "0.2.0", "gateway_module")
+        : Module("Gateway", "0.3.0", "gateway_module")
     {
     }
 
@@ -44,6 +50,11 @@ public:
     bool onUnload() override
     {
         INFO(LOG_ROOT()) << "GatewayModule::onUnload";
+        if (g_hub_timer) {
+            g_hub_timer->cancel();
+            g_hub_timer.reset();
+        }
+        HubClient::Shutdown();
         chen::RedisMgr::GetInstance()->freeAll();
         chen::FoxThreadMgr::GetInstance()->stop();
         return true;
@@ -70,6 +81,7 @@ public:
             return false;
         }
 
+        HubClient::Init();
         INFO(LOG_ROOT()) << "GatewayModule::onServerReady, ws_servers=" << ws_count;
         return true;
     }
@@ -77,6 +89,17 @@ public:
     bool onServerUp() override
     {
         INFO(LOG_ROOT()) << "GatewayModule::onServerUp";
+        auto iom = chen::IOManager::GetThis();
+        if (!iom) {
+            ERROR(LOG_ROOT()) << "GatewayModule: no IOManager for hub tick";
+            return false;
+        }
+        g_hub_timer = iom->addTimer(
+            1000,
+            []() {
+                HubClient::Tick();
+            },
+            true);
         return true;
     }
 

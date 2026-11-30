@@ -18,8 +18,10 @@ Redis / Hub 地址，再用同样方式渲染。
 
 - WS 端口：`WS_PORT=8092`（业务进程仍用 8091）
 - RPC `bus_id`：`1.1.4.1`（service 段 4 表示 Gateway）
-- 当前只提供 WS 接入、Redis 会话校验、连接去重与心跳；`chat` 帧明确返回
-  `Gateway chat is not enabled yet`，避免被误认为已处理
+- 提供 WS 接入、Redis 会话校验、连接去重与心跳
+- `send` / `read` 帧通过 Hub RPC（协议定义见 `protocol/xml/protocol_gw_chat.xml`，
+  命令号 300/301）转给 Blog 处理，Blog 负责权限校验与落库；
+  接收方推送暂由目标所在进程投递（同进程单实例），跨 Gateway 实例的定向路由后续接入
 - 网关不加载 MySQL，不 include 业务 `Service` / `Repository`
 - 日志文件：`gateway.log`、`gateway-system.log`
 
