@@ -12,6 +12,7 @@ endef
 #   make               → 全量构建（默认）
 #   make build         → 全量构建
 #   make blog          → 构建 blog .so 模块目标
+#   make gateway       → 构建 gateway .so 模块目标
 #   make clean         → 清理并删除 build/ 目录
 #   make -j4           → 手动控制并行数（默认留一核）
 

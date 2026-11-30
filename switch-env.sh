@@ -15,7 +15,8 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
-CONF_DIR="$ROOT_DIR/bin/conf"
+# 配置模板目录（默认业务进程；网关可用 CONF_DIR=bin/conf-gateway 渲染）
+CONF_DIR="${CONF_DIR:-$ROOT_DIR/bin/conf}"
 # 渲染输出目录（默认与模板同目录；打包时可覆盖为 dist/conf）
 OUT_CONF_DIR="${OUT_CONF_DIR:-$CONF_DIR}"
 

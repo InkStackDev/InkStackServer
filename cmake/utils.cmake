@@ -123,7 +123,9 @@ endfunction()
 
 # 封装创建服务器模块的函数
 function(create_server_module module_name source_dir module_output_dir server_output_dir db_libs)
-    chen_set_sources(${source_dir} MODULE_SOURCES)
+    # 第 6 个及之后的参数是相对 source_dir 的排除模式，用于同仓库多模块拆分
+    # 例如 create_server_module(blog src ... dbproxy_data "Gateway")
+    chen_set_sources(${source_dir} MODULE_SOURCES ${ARGN})
     add_library(${module_name} SHARED ${MODULE_SOURCES})
     if(db_libs)
         target_link_libraries(${module_name} PRIVATE ${db_libs})
