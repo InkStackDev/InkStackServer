@@ -193,6 +193,8 @@
 
 // 统计信息部分
 #include "Stats/MetricsServlet.hpp"
+#include "Stats/MetricsOverviewServlet.hpp"
+#include "Stats/MetricsInstancesServlet.hpp"
 #include "Stats/StatsServlet.hpp"
 
 // 用户部分

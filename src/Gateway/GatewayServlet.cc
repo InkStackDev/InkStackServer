@@ -13,6 +13,7 @@
 #include "GatewayChatClient.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cstdlib>
 #include <mutex>
 #include <set>
@@ -22,6 +23,27 @@
 #include <vector>
 
 static chen::Logger::ptr logger = LOG_ROOT();
+static std::atomic<uint64_t> s_ws_rx_bytes{0};
+static std::atomic<uint64_t> s_ws_tx_bytes{0};
+
+int64_t GatewayWsRxBytes()
+{
+    return static_cast<int64_t>(s_ws_rx_bytes.load(std::memory_order_relaxed));
+}
+
+int64_t GatewayWsTxBytes()
+{
+    return static_cast<int64_t>(s_ws_tx_bytes.load(std::memory_order_relaxed));
+}
+
+static void SendText(const chen::http::WSSession::ptr& session, const std::string& message)
+{
+    if (!session) {
+        return;
+    }
+    s_ws_tx_bytes.fetch_add(message.size(), std::memory_order_relaxed);
+    session->sendMessage(message);
+}
 
 static chen::ConfigVar<std::string>::ptr g_gateway_redis_name =
     chen::Config::Lookup("redis.name", std::string("blog"), "Gateway Redis connection pool name");
@@ -216,6 +238,12 @@ public:
         return connections_.size();
     }
 
+    size_t deviceCount() const
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return devices_.size();
+    }
+
     size_t onlineUsers() const
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -286,7 +314,7 @@ public:
         size_t sent = 0;
         for (const auto& session : targets) {
             if (session && session->isConnected()) {
-                session->sendMessage(message);
+                SendText(session, message);
                 ++sent;
             }
         }
@@ -311,7 +339,7 @@ public:
         }
 
         if (target && target->isConnected()) {
-            target->sendMessage(message);
+            SendText(target, message);
             return 1;
         }
         return 0;
@@ -331,7 +359,7 @@ public:
         size_t sent = 0;
         for (const auto& session : targets) {
             if (session && session->isConnected()) {
-                session->sendMessage(message);
+                SendText(session, message);
                 ++sent;
             }
         }
@@ -421,7 +449,7 @@ private:
             return;
         }
         if (!message.empty() && session->isConnected()) {
-            session->sendMessage(message);
+            SendText(session, message);
         }
         session->close();
     }
@@ -432,6 +460,16 @@ private:
 };
 
 static GatewayConnectionRegistry g_connections;
+
+int64_t GatewayConnectionCount()
+{
+    return static_cast<int64_t>(g_connections.connectionCount());
+}
+
+int64_t GatewayDeviceCount()
+{
+    return static_cast<int64_t>(g_connections.deviceCount());
+}
 
 int64_t GatewayOnlineUserCount()
 {
@@ -550,7 +588,7 @@ static void SendFrame(const chen::http::WSSession::ptr& session, const std::stri
     if (!session || !session->isConnected()) {
         return;
     }
-    session->sendMessage(message);
+    SendText(session, message);
 }
 
 static void SendError(const chen::http::WSSession::ptr& session, int32_t errno_, const std::string& errstr)
@@ -646,6 +684,8 @@ public:
         if (!header || !msg || !session) {
             return -1;
         }
+
+        s_ws_rx_bytes.fetch_add(msg->getData().size(), std::memory_order_relaxed);
 
         int64_t uid = 0;
         std::string device_id;

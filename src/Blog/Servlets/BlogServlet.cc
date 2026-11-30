@@ -13,6 +13,39 @@ static chen::Logger::ptr logger = LOG_ROOT();
 /// 访问日志单独走 access logger（config 里 access 的 FileLogAppender）
 static chen::Logger::ptr access_logger = LOG_NAME("access");
 
+/**
+ * @brief 估算 HTTP 请求的应用层字节数
+ * @details 请求行 + 头部 + body；不包含 TCP/IP 头和重传。
+ */
+static uint64_t RequestBytes(const chen::http::HttpRequest::ptr& request)
+{
+    if (!request) {
+        return 0;
+    }
+    uint64_t bytes = request->getPath().size() + request->getQuery().size() + 16;
+    for (const auto& [key, value] : request->getHeaders()) {
+        bytes += key.size() + value.size() + 4;
+    }
+    bytes += request->getBody().size();
+    return bytes;
+}
+
+/**
+ * @brief 估算 HTTP 响应的应用层字节数
+ * @details 状态行 + 头部 + body；文件/流式响应只统计可获取的 body。
+ */
+static uint64_t ResponseBytes(const chen::http::HttpResponse::ptr& response)
+{
+    if (!response) {
+        return 0;
+    }
+    uint64_t bytes = response->getBody().size();
+    for (const auto& [key, value] : response->getHeaders()) {
+        bytes += key.size() + value.size() + 4;
+    }
+    return bytes;
+}
+
 BlogServlet::BlogServlet(const std::string& name)
     : Servlet(name)
 {
@@ -71,7 +104,7 @@ int32_t BlogServlet::handle(
     }
 
     const RouteMetrics route_metrics = {requests_metric_, errors_metric_, duration_metric_};
-    RecordRequest(route_metrics, used, result->getErrno());
+    RecordRequest(route_metrics, used, result->getErrno(), RequestBytes(request), ResponseBytes(response));
 
     return 0;
 }
