@@ -29,4 +29,4 @@ Redis / Hub 地址，再用同样方式渲染。
 
 将 `bin/server`、`bin/module/libgateway.so`、`libchen.so` 与渲染后的 `conf/` 放到同一部署目录，
 `server.work_path` 指向该部署根目录（`conf/` 的上一级）启动。`module.path` 指向只包含 `libgateway.so`
-的模块目录（集群包为 `gateway_N/module`），否则会同时加载 Blog 模块。
+的模块目录（集群包为 `module-gateway/`），否则会同时加载 Blog 模块。

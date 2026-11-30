@@ -9,6 +9,7 @@ Gateway）。
 ```
 server                      # 业务进程（所有实例共享）
 module/libblog.so           # Blog 模块
+module-gateway/libgateway.so  # Gateway 模块（所有 Gateway 实例共享）
 lib/libchen.so*             # 实体 libchen.so.1.6.0 + 链接 libchen.so.1、libchen.so
 config/                     # 多语言配置（errors + messages）
 conf/                       # Blog 配置模板 + env 示例
@@ -17,7 +18,7 @@ scripts/render-instance.sh  # 追加/重渲染 Blog 实例
 scripts/render-gateway.sh   # 追加/重渲染 Gateway 实例
 scripts/clusterctl.sh       # 启停 / 状态 / 健康检查
 server_1/{conf/,instance.env}          # Blog：HTTP 8090
-gateway_1/{conf/,module/libgateway.so,instance.env}  # Gateway：WS 8091
+gateway_1/{conf/,instance.env}                      # Gateway：WS 8091，模块走根 module-gateway/
 server_2/{...}                                      # 可继续到 server_N
 gateway_2/{...}                                     # 可继续到 gateway_M
 nginx/techhaven.conf.example
@@ -85,9 +86,7 @@ cp conf/prod.env.example conf/prod.env   # 填 MySQL / Redis / hub / 密钥
 ./scripts/render-instance.sh --name server_4 --instance-id 4 \
     --deploy-path /opt/techhaven --env prod
 
-# 同时补一个 Gateway（WS 8094、bus 1.1.4.4）
-mkdir -p /opt/techhaven/gateway_4/module
-cp /opt/techhaven/gateway_1/module/libgateway.so /opt/techhaven/gateway_4/module/
+# 同时补一个 Gateway（WS 8094、bus 1.1.4.4）；模块直接复用根 module-gateway/
 ./scripts/render-gateway.sh --root /opt/techhaven --name gateway_4 --instance-id 4 \
     --ws-port 8094 --bus-id 1.1.4.4 --template-dir /opt/techhaven/conf-gateway \
     --deploy-path /opt/techhaven --env-file /opt/techhaven/conf/prod.env
@@ -101,9 +100,7 @@ cp /opt/techhaven/gateway_1/module/libgateway.so /opt/techhaven/gateway_4/module
 ```bash
 tar xzf techhaven-cluster-<new>.tar.gz -C /tmp/new
 cp /tmp/new/module/libblog.so /opt/techhaven/module/
-for d in /tmp/new/gateway_*/; do
-    cp /tmp/new/"$(basename "$d")"/module/libgateway.so "/opt/techhaven/$(basename "$d")/module/"
-done
+cp /tmp/new/module-gateway/libgateway.so /opt/techhaven/module-gateway/
 rm -rf /opt/techhaven/config && cp -R /tmp/new/config /opt/techhaven/config
 # 若新包带了实例配置变化（实例目录直接位于部署根目录）：
 for d in /tmp/new/server_*/; do rsync -a "$d" "/opt/techhaven/$(basename "$d")/"; done
@@ -117,5 +114,5 @@ for d in /tmp/new/server_*/; do rsync -a "$d" "/opt/techhaven/$(basename "$d")/"
 - [ ] `share/data` 是共享存储（多机部署时），任意实例都能读到备份/导出文件
 - [ ] 每个实例的 `instance-id` / `RPC_BUS_ID` 唯一（打包脚本已按 1..N 生成）
 - [ ] Nginx（或现有网关）已配置 HTTP（→ `server_*`）与 WebSocket（→ `gateway_*`）的 `Upgrade` 头
-- [ ] Gateway 的 `RPC_BUS_ID` service 段为 4，且每个实例末段唯一；`MODULE_PATH` 指向各自 `gateway_N/module`
+- [ ] Gateway 的 `RPC_BUS_ID` service 段为 4，且每个实例末段唯一；`MODULE_PATH` 指向共享的 `module-gateway/`
 - [ ] 首次部署的 `ADMIN_PASSWD` 已在打包前的 env 中设置（已存在管理员不会被覆盖）

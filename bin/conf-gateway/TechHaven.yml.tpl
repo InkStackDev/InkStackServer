@@ -1,6 +1,6 @@
 # InkStack WS 网关业务配置（由 switch-env.sh 渲染）
 
-# 模块目录：部署包为 <root>/gateway_N/module
+# 模块目录：部署包为 <root>/module-gateway（所有 Gateway 实例共享）
 module:
   path: ${MODULE_PATH}
 

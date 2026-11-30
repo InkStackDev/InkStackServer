@@ -75,7 +75,7 @@ export INSTANCE_ID
 export RPC_BUS_ID="$BUS_ID"
 export WS_PORT
 export PROCESS_NAME="${PROCESS_NAME:-techhaven-gateway}-$NAME"
-export MODULE_PATH="$DEPLOY_PATH/$NAME/module"
+export MODULE_PATH="$DEPLOY_PATH/module-gateway"
 
 CONF_DIR="$ROOT/$NAME/conf"
 mkdir -p "$CONF_DIR"

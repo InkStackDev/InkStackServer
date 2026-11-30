@@ -217,6 +217,8 @@ jobs:
                 done
                 mkdir -p "$DEPLOY_PATH"
                 tar xzf /tmp/techhaven-cluster.tar.gz -C "$DEPLOY_PATH"
+                # 旧包曾把 libgateway.so 复制到每个 gateway_N/module，清理掉
+                rm -rf "$DEPLOY_PATH"/gateway_*/module
                 chmod +x "$DEPLOY_PATH/server" "$DEPLOY_PATH"/scripts/*.sh
                 cd "$DEPLOY_PATH"
                 ./scripts/clusterctl.sh start all
@@ -226,24 +228,18 @@ jobs:
                 tmp="$(mktemp -d)"
                 trap 'rm -rf "$tmp"' EXIT
                 tar xzf /tmp/techhaven-cluster.tar.gz -C "$tmp"
-                mkdir -p "$DEPLOY_PATH/module" "$DEPLOY_PATH/scripts"
+                mkdir -p "$DEPLOY_PATH/module" "$DEPLOY_PATH/module-gateway" "$DEPLOY_PATH/scripts"
                 for so in "$tmp"/module/*.so; do
                   [ -f "$so" ] || continue
                   base="$(basename "$so")"
                   cp -f "$so" "$DEPLOY_PATH/module/$base.new"
                   mv -f "$DEPLOY_PATH/module/$base.new" "$DEPLOY_PATH/module/$base"
                 done
-                # Gateway 模块按实例目录更新；旧包没有 gateway_N 时跳过
-                for gw in "$tmp"/gateway_*/; do
-                  [ -d "$gw" ] || continue
-                  gw_name="$(basename "$gw")"
-                  [ -d "$DEPLOY_PATH/$gw_name/module" ] || continue
-                  for so in "$gw"/module/*.so; do
-                    [ -f "$so" ] || continue
-                    base="$(basename "$so")"
-                    cp -f "$so" "$DEPLOY_PATH/$gw_name/module/$base.new"
-                    mv -f "$DEPLOY_PATH/$gw_name/module/$base.new" "$DEPLOY_PATH/$gw_name/module/$base"
-                  done
+                for so in "$tmp"/module-gateway/*.so; do
+                  [ -f "$so" ] || continue
+                  base="$(basename "$so")"
+                  cp -f "$so" "$DEPLOY_PATH/module-gateway/$base.new"
+                  mv -f "$DEPLOY_PATH/module-gateway/$base.new" "$DEPLOY_PATH/module-gateway/$base"
                 done
                 if [ -d "$tmp/config" ]; then
                   rm -rf "$DEPLOY_PATH/config"
@@ -270,20 +266,16 @@ jobs:
                   mv -f "$DEPLOY_PATH/module/$base.new" "$DEPLOY_PATH/module/$base"
                   echo "==> 已替换 module/$base（旧文件备份为 $base.prev）"
                 done
-                for gw in "$tmp"/gateway_*/; do
-                  [ -d "$gw" ] || continue
-                  gw_name="$(basename "$gw")"
-                  [ -d "$DEPLOY_PATH/$gw_name/module" ] || continue
-                  for so in "$gw"/module/*.so; do
-                    [ -f "$so" ] || continue
-                    base="$(basename "$so")"
-                    if [ -f "$DEPLOY_PATH/$gw_name/module/$base" ]; then
-                      cp -f "$DEPLOY_PATH/$gw_name/module/$base" "$DEPLOY_PATH/$gw_name/module/$base.prev"
-                    fi
-                    cp -f "$so" "$DEPLOY_PATH/$gw_name/module/$base.new"
-                    mv -f "$DEPLOY_PATH/$gw_name/module/$base.new" "$DEPLOY_PATH/$gw_name/module/$base"
-                    echo "==> 已替换 $gw_name/module/$base（旧文件备份为 $base.prev）"
-                  done
+                mkdir -p "$DEPLOY_PATH/module-gateway"
+                for so in "$tmp"/module-gateway/*.so; do
+                  [ -f "$so" ] || continue
+                  base="$(basename "$so")"
+                  if [ -f "$DEPLOY_PATH/module-gateway/$base" ]; then
+                    cp -f "$DEPLOY_PATH/module-gateway/$base" "$DEPLOY_PATH/module-gateway/$base.prev"
+                  fi
+                  cp -f "$so" "$DEPLOY_PATH/module-gateway/$base.new"
+                  mv -f "$DEPLOY_PATH/module-gateway/$base.new" "$DEPLOY_PATH/module-gateway/$base"
+                  echo "==> 已替换 module-gateway/$base（旧文件备份为 $base.prev）"
                 done
                 rm -rf "$tmp"
                 trap - EXIT
@@ -295,7 +287,7 @@ jobs:
                 echo "      cd $DEPLOY_PATH && ./scripts/clusterctl.sh rolling-restart all"
                 echo "    回滚:"
                 echo '      cd '"$DEPLOY_PATH"'/module && for f in *.so.prev; do mv "$f" "${f%.prev}"; done'
-                echo '      cd '"$DEPLOY_PATH"' && for d in gateway_*/module; do (cd "$d" && for f in *.so.prev; do mv "$f" "${f%.prev}"; done); done'
+                echo '      cd '"$DEPLOY_PATH"'/module-gateway && for f in *.so.prev; do mv "$f" "${f%.prev}"; done'
                 echo "      cd $DEPLOY_PATH && ./scripts/clusterctl.sh rolling-restart all"
                 ;;
               stop)

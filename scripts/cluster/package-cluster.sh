@@ -241,14 +241,16 @@ for name in "${instance_names[@]}"; do
     "$STAGE_DIR/scripts/render-instance.sh" "${render_args[@]}"
 done
 
+# ---- Gateway 模块：所有 Gateway 实例共享一份，避免每实例复制 ----
+mkdir -p "$STAGE_DIR/module-gateway"
+for so in "${gateway_sos[@]}"; do
+    cp -p "$so" "$STAGE_DIR/module-gateway/"
+done
+
 # ---- Gateway 实例：数量独立于 Blog，端口/编号各自从 1 开始 ----
 for gw_idx in $(seq 1 "$gateway_count"); do
     gw_name="gateway_$gw_idx"
     gw_ws_port=$((WS_BASE + (gw_idx - 1) * 100))
-    mkdir -p "$STAGE_DIR/$gw_name/module"
-    for so in "${gateway_sos[@]}"; do
-        cp -p "$so" "$STAGE_DIR/$gw_name/module/"
-    done
     "$STAGE_DIR/scripts/render-gateway.sh" \
         --root "$STAGE_DIR" \
         --name "$gw_name" \
