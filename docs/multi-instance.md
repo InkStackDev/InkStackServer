@@ -120,7 +120,7 @@ CI（GitHub Actions）：
   （`CLUSTER_INSTANCES=1` 即单实例）。打包参数全部来自仓库 Variables，触发时无需填写：
   `PKG_ENV`（默认 `prod`）、`CLUSTER_INSTANCES`、`DEPLOY_PATH`、`CLUSTER_LOG_ROOT`。
 - `Deploy` 支持：
-  - `cold`：首次全量解压并 `start all`
+  - `cold`：清理受管目录（保留 `share/`、`nginx/`）后全量解压并 `start all`
   - `hot`：替换 `module/`、`config/`、`scripts/` 后 `rolling-restart all`
   - `module`：**只替换 `module/*.so`**（旧文件备份为 `*.so.prev`），不重启任何实例，
     由用户登录服务器自行 `clusterctl.sh reload <name>`，适合灰度验证

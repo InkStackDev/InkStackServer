@@ -153,7 +153,7 @@ CI 生产配置由 **GitHub Secrets/Variables** 注入（见 workflow 的 `Prepa
 
 | 模式             | 行为                                                                                                                                                       |
 |------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `cold`（冷启动） | 停服 → 清空运行目录 → 解压产物 → 用 `CONFIG_DIR` 覆盖 `conf/` → `LD_LIBRARY_PATH=./lib ./server -d`                                                        |
+| `cold`（冷启动） | 停服 → 清理受管目录（保留 `share/`、`nginx/`）→ 解压产物 → `clusterctl start all`                                                                 |
 | `hot`（热启动）  | 解压产物到临时目录 → 同步 `conf/`（设置 `CONFIG_DIR` 时）→ 替换 `module/*.so`、`config/` → 向 master 发 `SIGHUP`（fork 新 worker，旧 worker drain 后退出） |
 | `stop`（停服）   | 进入运行目录执行 `./server -s stop`（SIGTERM 优雅关闭）                                                                                                    |
 
@@ -168,7 +168,7 @@ CI 生产配置由 **GitHub Secrets/Variables** 注入（见 workflow 的 `Prepa
 **Variables**：`DEPLOY_PATH`（运行目录）、`CONFIG_DIR`（冷启动覆盖用的配置目录）
 
 > 注意：`CONFIG_DIR` 内 `TechHaven.yml` 的 `server.work_path` 必须指向 `DEPLOY_PATH`，`log.yml` 的日志路径也要落在部署目录内。cold
-> 会清空运行目录（含日志）；hot
+> 会清理程序/配置/实例目录，但保留 `share/`（运行数据）与 `nginx/`（证书/站点配置）；hot
 > 只替换模块和 `config/`，如果改了 `server`、`libchen.so` 或端口/监听地址等启动期配置，必须走 cold。`SIGHUP`
 > 只是在 master 下 fork 新 worker，不会让 master 重新绑定端口。
 
