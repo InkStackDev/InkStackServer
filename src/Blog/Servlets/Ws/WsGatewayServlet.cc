@@ -2,7 +2,7 @@
 
 #include "../../Auth/AuthService.hpp"
 #include "../../Auth/SessionStore.hpp"
-#include "../../ErrorCodes.hpp"
+#include "../../../Common/ErrorCodes.hpp"
 #include "../../Message/MessageRouter.hpp"
 #include "../../Message/WSConnectionRegistry.hpp"
 #include "../../Metrics/MetricsService.hpp"

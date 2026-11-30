@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-#include "../Client/HubClient.hpp"
+#include "../Common/HubClient.hpp"
 
 void InstallGatewayWsServlet(chen::http::WSServer::ptr server);
 std::string GatewayRedisName();

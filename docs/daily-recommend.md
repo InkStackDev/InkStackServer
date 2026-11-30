@@ -98,7 +98,7 @@ score = hot * exp(-ln2 * age_days / half_life_days) * jitter
 
 ## 配置
 
-`recommend` 节点（`src/Config/RecommendConfig.hpp`，示例见 `bin/conf/TechHaven.yml`）：
+`recommend` 节点（`src/Blog/Config/RecommendConfig.hpp`，示例见 `bin/conf/TechHaven.yml`）：
 `enabled` / `personalize` / `exclude_interacted` / `daily_count` / `buffer_size` / `candidate_days` /
 `candidate_pool` / `half_life_days` / `weight_*` / `max_per_author` / `max_per_label` /
 `follow_boost` / `label_boost` / `cache_ttl_sec` / `cache_key`。

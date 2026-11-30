@@ -5,17 +5,17 @@
 
 ## 1. 已经具备的多实例能力
 
-| 能力                | 实现位置                                  | 说明                                                                                |
-|---------------------|-------------------------------------------|-------------------------------------------------------------------------------------|
-| 会话共享            | `src/Auth/SessionStore.cc`                | 会话存 Redis `auth:sess:*`，Cookie 只保存随机 session id，任意实例都能校验          |
-| 跨实例 WS 下行      | `src/Message/MessageRouter.cc`            | Redis presence（`ws:device:*` / `ws:user:*`）+ 每 worker 收件箱 + 心跳 + 死实例清理 |
-| 跨实例踢人 / 广播   | `src/Message/MessageRouter.cc`            | `CloseDevice` / `CloseUser` / `Broadcast` 均通过收件箱投递                          |
-| 实体缓存            | `src/Cache/EntityCache.hpp`               | 全部走 Redis `cache:obj:*`，不使用进程内 LRU，实例间天然一致                        |
-| 列表 / 计数缓存     | `src/Cache/CacheUtil.cc`                  | `cache:count:*` / `cache:list:*`，配合 Redis 版本号失效                             |
-| 定时任务互斥        | `src/Job/RedisLease.cc`                   | `SET NX EX` + token 校验删除，默认任务全局只跑一份                                  |
-| 浏览去重 / 点赞关系 | `src/Service/ArticleCounterService.cc`    | Redis `art:view:*`、`pra_*` / `fav_*` 哈希                                          |
-| 系统设置 / 通知版本 | `src/Service/SystemSettingsService.cc` 等 | Redis 版本号做跨实例失效                                                            |
-| 滚动发布            | `src/BlogModule.cc`                       | SIGQUIT → 停止 accept → drain → 关闭 WS，旧 worker 不会被硬断连                     |
+| 能力                | 实现位置                                       | 说明                                                                                |
+|---------------------|------------------------------------------------|-------------------------------------------------------------------------------------|
+| 会话共享            | `src/Blog/Auth/SessionStore.cc`                | 会话存 Redis `auth:sess:*`，Cookie 只保存随机 session id，任意实例都能校验          |
+| 跨实例 WS 下行      | `src/Blog/Message/MessageRouter.cc`            | Redis presence（`ws:device:*` / `ws:user:*`）+ 每 worker 收件箱 + 心跳 + 死实例清理 |
+| 跨实例踢人 / 广播   | `src/Blog/Message/MessageRouter.cc`            | `CloseDevice` / `CloseUser` / `Broadcast` 均通过收件箱投递                          |
+| 实体缓存            | `src/Blog/Cache/EntityCache.hpp`               | 全部走 Redis `cache:obj:*`，不使用进程内 LRU，实例间天然一致                        |
+| 列表 / 计数缓存     | `src/Blog/Cache/CacheUtil.cc`                  | `cache:count:*` / `cache:list:*`，配合 Redis 版本号失效                             |
+| 定时任务互斥        | `src/Blog/Job/RedisLease.cc`                   | `SET NX EX` + token 校验删除，默认任务全局只跑一份                                  |
+| 浏览去重 / 点赞关系 | `src/Blog/Service/ArticleCounterService.cc`    | Redis `art:view:*`、`pra_*` / `fav_*` 哈希                                          |
+| 系统设置 / 通知版本 | `src/Blog/Service/SystemSettingsService.cc` 等 | Redis 版本号做跨实例失效                                                            |
+| 滚动发布            | `src/Blog/BlogModule.cc`                       | SIGQUIT → 停止 accept → drain → 关闭 WS，旧 worker 不会被硬断连                     |
 
 ## 2. 部署前必须保证
 

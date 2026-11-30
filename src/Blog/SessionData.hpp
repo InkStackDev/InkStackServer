@@ -5,7 +5,7 @@
 
 #include <json/json.h>
 
-#include "ErrorCodes.hpp"
+#include "../Common/ErrorCodes.hpp"
 
 struct CookieKey {
     static const std::string kSessionKey;

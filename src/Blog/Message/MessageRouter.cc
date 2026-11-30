@@ -19,7 +19,7 @@
 #include <Chen/Util/TypeUtil.hpp>
 
 #include "../Config/AppConfig.hpp"
-#include "../Util/FiberMutex.hpp"
+#include "../../Common/FiberMutex.hpp"
 #include "WSConnectionRegistry.hpp"
 #include "WSMessage.hpp"
 

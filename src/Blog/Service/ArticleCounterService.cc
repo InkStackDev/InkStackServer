@@ -16,7 +16,7 @@
 #include "../Config/AppConfig.hpp"
 #include "../Repository/ArticleQueryRepository.hpp"
 #include "../Repository/ArticleRepository.hpp"
-#include "../Util/FiberMutex.hpp"
+#include "../../Common/FiberMutex.hpp"
 #include "../Util/Util.hpp"
 
 static chen::Logger::ptr logger = LOG_ROOT();

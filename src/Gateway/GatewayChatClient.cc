@@ -1,7 +1,7 @@
 #include "GatewayChatClient.hpp"
 
-#include "../Client/HubClient.hpp"
-#include "../Config/RpcConfig.hpp"
+#include "../Common/HubClient.hpp"
+#include "../Common/RpcConfig.hpp"
 
 #include <Chen/Log/Log.hpp>
 

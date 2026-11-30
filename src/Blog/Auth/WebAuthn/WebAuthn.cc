@@ -10,7 +10,7 @@
 
 #include "../../Config/AppConfig.hpp"
 #include "../../Config/AuthConfig.hpp"
-#include "../../ErrorCodes.hpp"
+#include "../../../Common/ErrorCodes.hpp"
 #include "Cbor.hpp"
 #include "Cose.hpp"
 

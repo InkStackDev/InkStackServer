@@ -39,7 +39,9 @@ GitHub 集成等场景。
 ├── docs/               # 功能与流程文档
 ├── protocol/           # 协议定义
 ├── scripts/            # 部署脚本
-├── src/                # 业务代码（Service/Servlets 等）
+├── src/Common/         # Blog / Gateway 共用代码（HubClient、RpcConfig、FiberMutex、错误码）
+├── src/Blog/           # Blog 业务模块（Service/Servlets/Repository 等）
+├── src/Gateway/        # 独立 WS 网关模块
 ├── tools/              # 运维/诊断工具
 ├── build/              # 构建输出
 └── Makefile            # 构建入口（make / make orm / make dist）
@@ -231,7 +233,7 @@ curl 'http://127.0.0.1:8090/api/v1/config?lang=en-US'
 
 ## 相关文档
 
-- `src/Servlets/` 下的 servlet 注册即接口定义
+- `src/Blog/Servlets/` 下的 servlet 注册即接口定义
 - `dbproxy/xml/` 下的 XML 文件定义所有表结构，`dbproxy/data/` 为生成的数据访问层
 - `docs/` 下按功能划分的流程与接口说明
 - [docs/architecture.md](docs/architecture.md) 分层架构与 Repository / Service 约定

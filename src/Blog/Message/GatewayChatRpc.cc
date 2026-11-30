@@ -3,7 +3,7 @@
 #include "MessageRouter.hpp"
 
 #include "../Domain/UserTypes.hpp"
-#include "../ErrorCodes.hpp"
+#include "../../Common/ErrorCodes.hpp"
 #include "../Service/ConversationService.hpp"
 #include "../Service/UserQueryService.hpp"
 

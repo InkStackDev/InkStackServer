@@ -3,8 +3,8 @@
 # 2. 通配符模式：支持 ** 表示任意多级目录
 
 # 使用示例：
-# 1. 排除 src/gateway/grpc
-# chen_set_sources(src SOURCES gateway/grpc)
+# 1. 排除 Blog 下的 Gateway 目录
+# chen_set_sources(src/Blog SOURCES Gateway)
 #
 # 2. 排除任何层级的 test 目录
 # chen_set_sources(src SOURCES "**/test")

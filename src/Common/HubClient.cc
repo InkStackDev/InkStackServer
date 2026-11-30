@@ -11,8 +11,8 @@
 #include <Chen/Socket/Address.hpp>
 #include <Chen/Util/TimeUtil.hpp>
 
-#include "../Config/RpcConfig.hpp"
-#include "../Util/FiberMutex.hpp"
+#include "RpcConfig.hpp"
+#include "FiberMutex.hpp"
 
 static chen::Logger::ptr logger = LOG_ROOT();
 

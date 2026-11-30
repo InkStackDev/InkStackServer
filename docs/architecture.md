@@ -22,27 +22,29 @@ Service 的策略决定。外部网络调用统一走 Client，Repository 不直
 
 ## 1. 目录与职责
 
-| 目录                       | 职责                                                               | 禁止                                                                     |
-|----------------------------|--------------------------------------------------------------------|--------------------------------------------------------------------------|
-| `src/Servlets/`            | HTTP 参数解析、登录态/粗粒度路由鉴权、组装响应、发 EventBus 事件   | 调用 `GetDB()`、直接调用 `DB::*Dao`、开启事务、写缓存、成员/角色数据过滤 |
-| `src/Event/`、`src/Logic/` | 事件处理、RPC 入口、Bot/Webhook 适配                               | 直接调用 `DB::*Dao`、复制业务规则                                        |
-| `src/Service/`             | 用例编排、命令级鉴权、跨表事务、业务校验、调用 Repository / Client | 直接使用 `DB::*Dao`、拼 SQL、操作 Servlet/HTTP 对象                      |
-| `src/Access/`              | 访问者身份到数据范围/策略的解析                                    | 拼 SQL、返回 errcode、依赖 Servlet                                       |
-| `src/Repository/`          | 本地存储取数、数据范围、分页、计数、`EntityCache` 读写             | 调用外部 API、开启事务、跨聚合业务规则、发通知/事件                      |
-| `src/Client/`              | 外部系统适配、网络治理、DTO 映射、错误分类                         | 访问 DB、开启事务、业务规则、返回 `Result`/errcode                       |
-| `src/I18n/`                | 语言目录（`config/<lang>.json`）、语言解析                         | 业务规则、DB/Redis 访问                                                  |
-| `src/Message/`             | WS 连接注册表、消息路由、下行消息包装                              | 业务规则、DB/Redis 业务状态                                              |
-| `src/Cache/`               | 缓存模板、缓存工具、进程内只读快照                                 | 业务规则、DB/Redis 访问                                                  |
+业务代码在 `src/Blog/`，Blog / Gateway 共用代码在 `src/Common/`，独立 WS 网关在 `src/Gateway/`。
+
+| 目录                                 | 职责                                                               | 禁止                                                                     |
+|--------------------------------------|--------------------------------------------------------------------|--------------------------------------------------------------------------|
+| `src/Blog/Servlets/`                 | HTTP 参数解析、登录态/粗粒度路由鉴权、组装响应、发 EventBus 事件   | 调用 `GetDB()`、直接调用 `DB::*Dao`、开启事务、写缓存、成员/角色数据过滤 |
+| `src/Blog/Event/`、`src/Blog/Logic/` | 事件处理、RPC 入口、Bot/Webhook 适配                               | 直接调用 `DB::*Dao`、复制业务规则                                        |
+| `src/Blog/Service/`                  | 用例编排、命令级鉴权、跨表事务、业务校验、调用 Repository / Client | 直接使用 `DB::*Dao`、拼 SQL、操作 Servlet/HTTP 对象                      |
+| `src/Blog/Access/`                   | 访问者身份到数据范围/策略的解析                                    | 拼 SQL、返回 errcode、依赖 Servlet                                       |
+| `src/Blog/Repository/`               | 本地存储取数、数据范围、分页、计数、`EntityCache` 读写             | 调用外部 API、开启事务、跨聚合业务规则、发通知/事件                      |
+| `src/Blog/Client/`                   | 外部系统适配、网络治理、DTO 映射、错误分类                         | 访问 DB、开启事务、业务规则、返回 `Result`/errcode                       |
+| `src/Blog/I18n/`                     | 语言目录（`config/<lang>.json`）、语言解析                         | 业务规则、DB/Redis 访问                                                  |
+| `src/Blog/Message/`                  | WS 连接注册表、消息路由、下行消息包装                              | 业务规则、DB/Redis 业务状态                                              |
+| `src/Blog/Cache/`                    | 缓存模板、缓存工具、进程内只读快照                                 | 业务规则、DB/Redis 访问                                                  |
 
 **依赖方向**：Servlet/Event → Service → Repository / Client。Repository 不得反向 include Service 或 Client；Client 不得
 include Repository；`Cache` / `I18n` / `Message` / `Auth` 中的进程内组件不得反向依赖 Service。
 
 **数据权限分层**：
 
-- `src/Domain/AccessTypes.hpp`：`Viewer` / `OrgScope` 纯数据类型，不依赖 HTTP、`Result`、`ErrorCodes`。
-- `src/Access/AccessScopeResolver`：一次查询把用户解析成 `OrgScope`；管理员得到 `All()`，普通用户得到授权组织集合。
-- `src/Repository/*QueryRepository`：消费 `OrgScope` 并在 SQL WHERE 中应用；空 scope 必须查不到数据，不能退化成全量。
-- `src/Access/AccessPolicy`：单实体查看/命令策略，供 Service 使用。
+- `src/Blog/Domain/AccessTypes.hpp`：`Viewer` / `OrgScope` 纯数据类型，不依赖 HTTP、`Result`、`ErrorCodes`。
+- `src/Blog/Access/AccessScopeResolver`：一次查询把用户解析成 `OrgScope`；管理员得到 `All()`，普通用户得到授权组织集合。
+- `src/Blog/Repository/*QueryRepository`：消费 `OrgScope` 并在 SQL WHERE 中应用；空 scope 必须查不到数据，不能退化成全量。
+- `src/Blog/Access/AccessPolicy`：单实体查看/命令策略，供 Service 使用。
 - 入口层不直接查成员关系，也不把 `target_orgs` / `is_admin` 传给 Repository。
 
 ## 2. Repository 约定
@@ -50,7 +52,7 @@ include Repository；`Cache` / `I18n` / `Message` / `Auth` 中的进程内组件
 - 所有方法显式接收 `chen::IDB::ptr conn`，不在 Repository 内部调用 `GetDB()`。
 - 只操作一个聚合/一张表；关系表读取可以 join 主表，但写入只动自己的表。
 - 返回 `bool` 表示“操作/查询是否成功”，与 ORM 的 `int` 错误码区分开。
-- 单个实体的缓存统一用 `EntityCache`（`src/Cache/EntityCache.hpp`），key 为 `cache:obj:{area}:{id}`。
+- 单个实体的缓存统一用 `EntityCache`（`src/Blog/Cache/EntityCache.hpp`），key 为 `cache:obj:{area}:{id}`。
 - 主键之外的映射缓存（如 `name → id`、`user_id → id`）用 `CacheIdMapping` / `GetCachedIdMapping`。
 - 缓存写入只允许 `Put` / `Evict`，**不要在 DB 事务提交前刷新缓存**。
 - 面向用户的列表/统计查询必须接收 `OrgScope`（或领域专用 scope），由 Repository 应用数据范围；不再接收调用方算好的
@@ -88,7 +90,8 @@ include Repository；`Cache` / `I18n` / `Message` / `Auth` 中的进程内组件
 
 ## 4. Client（外部系统适配）约定
 
-- 所有外部 HTTP / RPC / SMTP 调用放在 `src/Client/`，Service 只调用 Client，不直接使用 `HttpConnection` / `RpcClient` /
+- 所有外部 HTTP / RPC / SMTP 调用放在 `src/Blog/Client/`，Service 只调用 Client，不直接使用 `HttpConnection` /
+  `RpcClient` /
   `SmtpClient`。
 - Client 负责：base URL、认证头、超时、重试、退避、限流、分页、JSON → DTO、错误分类、耗时指标、日志脱敏。
 - Client 不负责：访问 DB、开事务、业务规则、权限判断、返回 `Result` / errcode。
@@ -104,21 +107,21 @@ include Repository；`Cache` / `I18n` / `Message` / `Auth` 中的进程内组件
 - **`src/Manager/` 已删除，不再新增 Manager**。纯数据库 facade 直接调用 Service / Repository；
   进程内状态按用途放到 `Cache` / `I18n` / `Message` / `Auth`。
 - 当前保留的进程内组件只允许非数据库能力：
-    - `WSConnectionRegistry`（`src/Message/`）：进程内 WS 连接状态；presence 通过回调交给 `MessageRouter`
-    - `SystemSettingsStore`（`src/Cache/`）+ `SystemSettingsService`（`src/Service/`）：只读快照与 DB/版本校验分离
-    - `MessageCatalog`（`src/I18n/`）：`config/<lang>.json` 内存表、错误码与消息模板
-    - `SessionTtl`（`src/Auth/`）：session TTL 计算
-    - `CacheUtil`（`src/Cache/`）：Repository 共用缓存工具
+    - `WSConnectionRegistry`（`src/Blog/Message/`）：进程内 WS 连接状态；presence 通过回调交给 `MessageRouter`
+    - `SystemSettingsStore`（`src/Blog/Cache/`）+ `SystemSettingsService`（`src/Blog/Service/`）：只读快照与 DB/版本校验分离
+    - `MessageCatalog`（`src/Blog/I18n/`）：`config/<lang>.json` 内存表、错误码与消息模板
+    - `SessionTtl`（`src/Blog/Auth/`）：session TTL 计算
+    - `CacheUtil`（`src/Blog/Cache/`）：Repository 共用缓存工具
 - 已删除的纯 facade（示例）：
   - 基础：`BadgeManager`、`FaqManager`、`FeedbackManager`、`ResourceManager`、`UserOAuthManager`、
     `OrganizationApplyManager`、`UserAIConfigManager`、`AssignmentUserRelManager`
   - 组织：`OrganizationManager`、`OrganizationUserRelManager`、`OrganizationRepoManager`、`OrganizationRepoPrManager`
-    （枚举已迁至 `src/Domain/OrganizationTypes.hpp`）
+    （枚举已迁至 `src/Blog/Domain/OrganizationTypes.hpp`）
   - 内容：`ArticleManager`、`CategoryManager`、`LabelManager`、`ArticleCategoryRelManager`、`ArticleLabelRelManager`、
     `ArticlePraiseRelManager`、`CommentManager`、`CommentPraiseRelManager`
-    （枚举已迁至 `src/Domain/ArticleTypes.hpp` / `src/Domain/CommentTypes.hpp`）
+    （枚举已迁至 `src/Blog/Domain/ArticleTypes.hpp` / `src/Blog/Domain/CommentTypes.hpp`）
   - RD：`TaskManager`、`BugManager`、`RequirementManager`、`AssignmentManager`、`AssignmentOrganizationRelManager`
-    （枚举已迁至 `src/Domain/RdTypes.hpp`）
+    （枚举已迁至 `src/Blog/Domain/RdTypes.hpp`）
   - 账号/记录：`PasskeyManager`、`BackupRecordManager`、`ExportRecordManager`、`UserFollowRelManager`
   - 用户/私信/通知：`UserManager`、`MessageManager`、`NotificationManager`
 - 这些组件中不得再出现：
@@ -141,13 +144,13 @@ include Repository；`Cache` / `I18n` / `Message` / `Auth` 中的进程内组件
 ## 7. 新增功能检查清单
 
 1. `dbproxy/xml/` 定义表结构，执行 `make orm`
-2. `src/Repository/` 新增 `XxxRepository`（单表 + `conn` + `EntityCache`）
+2. `src/Blog/Repository/` 新增 `XxxRepository`（单表 + `conn` + `EntityCache`）
 3. 列表/统计放 `XxxQueryRepository`，签名接收 `OrgScope` 并在 SQL 中应用数据范围
-4. `src/Service/` 新增 `XxxService`，处理事务、命令级鉴权、缓存刷新
-5. 外部调用放 `src/Client/`，Service 只调用 Client
-6. `src/Servlets/` 只做参数/粗粒度路由鉴权/响应/事件
-7. 新增 Servlet 时更新 `src/Servlets/Servlets.hpp`
-8. 新错误码同时更新 `src/ErrorCodes.hpp` 与 `config/zh-CN.json`、`config/en-US.json` 的 `errors`
+4. `src/Blog/Service/` 新增 `XxxService`，处理事务、命令级鉴权、缓存刷新
+5. 外部调用放 `src/Blog/Client/`，Service 只调用 Client
+6. `src/Blog/Servlets/` 只做参数/粗粒度路由鉴权/响应/事件
+7. 新增 Servlet 时更新 `src/Blog/Servlets/Servlets.hpp`
+8. 新错误码同时更新 `src/Common/ErrorCodes.hpp` 与 `config/zh-CN.json`、`config/en-US.json` 的 `errors`
 9. 涉及跨 worker 状态时，确认已使用 Redis/JobRunner/MessageRouter
 10. 多实例部署前过一遍 [`multi-instance.md`](multi-instance.md)：Redis 高可用、共享存储、实例标识、`use_lease` 选择
 
@@ -160,7 +163,7 @@ include Repository；`Cache` / `I18n` / `Message` / `Auth` 中的进程内组件
 rg 'GetDB\(\)' src/Servlets
 
 # Repository 之外不应出现网关 DAO
-rg 'DB::[A-Za-z]+InfoDao::' src --glob '!src/Repository/**' --glob '!src/DB/DBManager.cc'
+rg 'DB::[A-Za-z]+InfoDao::' src --glob '!src/Blog/Repository/**' --glob '!src/Blog/DB/DBManager.cc'
 
 # 进程内状态组件不应再有手写缓存/ParseRow
 rg 'ParseRow|RedisCacheGet|RedisCacheSetex' src/Cache src/I18n src/Message
@@ -170,7 +173,7 @@ rg 'GetByOrgAndUser|OrganizationUserRelRepository::ListByUser' src/Servlets
 rg 'QueryBuilder|executeCount|queryPairs' src/Servlets
 
 # 外部调用应集中在 Client
-rg 'HttpConnection|HttpClient|SmtpClient|RpcClient' src/Servlets src/Service src/Repository --glob '!src/Client/**'
+rg 'HttpConnection|HttpClient|SmtpClient|RpcClient' src/Servlets src/Service src/Repository --glob '!src/Blog/Client/**'
 
 # 格式
 git diff --check

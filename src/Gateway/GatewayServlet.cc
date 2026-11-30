@@ -8,7 +8,7 @@
 #include <Chen/Util/TimeUtil.hpp>
 #include <Chen/Util/TypeUtil.hpp>
 
-#include "../ErrorCodes.hpp"
+#include "../Common/ErrorCodes.hpp"
 #include "GatewayChatClient.hpp"
 
 #include <mutex>
