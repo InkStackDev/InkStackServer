@@ -8,15 +8,13 @@
 #include <Chen/Util/StringUtil.hpp>
 #include <Chen/Util/TypeUtil.hpp>
 
+#include "../../Config/AppConfig.hpp"
+#include "../../Config/AuthConfig.hpp"
 #include "../../ErrorCodes.hpp"
 #include "Cbor.hpp"
 #include "Cose.hpp"
-#include "../../Config/AppConfig.hpp"
-#include "../../Config/AuthConfig.hpp"
 
 static chen::Logger::ptr logger = LOG_ROOT();
-
-namespace {
 
 constexpr const char* kRegistrationChallengePrefix = "webauthn:reg:";
 constexpr const char* kAuthenticationChallengePrefix = "webauthn:auth:";
@@ -29,14 +27,14 @@ constexpr uint8_t kFlagAt = 0x40;
 constexpr size_t kMaxCredentialIdB64 = 512;
 constexpr const char* kTrimChars = "/ \t\r\n";
 
-struct ClientData {
+struct WebAuthnClientData {
     std::string type;
     std::string challenge;
     std::string origin;
     bool cross_origin = false;
 };
 
-struct AuthData {
+struct WebAuthnAuthData {
     std::string rp_id_hash;
     uint8_t flags = 0;
     uint32_t sign_count = 0;
@@ -45,13 +43,17 @@ struct AuthData {
     std::string cose_key;
 };
 
-std::string ChallengeKey(const std::string& prefix, int64_t uid, const std::string& challenge)
+static std::string ChallengeKey(const std::string& prefix, int64_t uid, const std::string& challenge)
 {
     std::string scope = uid ? chen::TypeUtil::ToString(uid) : "anon";
     return prefix + scope + ":" + challenge;
 }
 
-bool StoreChallenge(const std::string& prefix, int64_t uid, const std::string& challenge, const std::string& value)
+static bool StoreChallenge(
+    const std::string& prefix,
+    int64_t uid,
+    const std::string& challenge,
+    const std::string& value)
 {
     const WebAuthnConf conf = GetWebAuthnConf();
 
@@ -59,12 +61,13 @@ bool StoreChallenge(const std::string& prefix, int64_t uid, const std::string& c
     if (ttl <= 0) {
         ttl = 300;
     }
-    auto rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "setex %s %lld %s",
-        ChallengeKey(prefix, uid, challenge).c_str(), (long long)ttl, value.c_str());
+    auto rpy = chen::RedisUtil::Cmd(
+        GetRedisPoolName(), "setex %s %lld %s", ChallengeKey(prefix, uid, challenge).c_str(), (long long)ttl,
+        value.c_str());
     return rpy != nullptr;
 }
 
-bool ConsumeChallenge(const std::string& prefix, int64_t uid, const std::string& challenge, std::string& value)
+static bool ConsumeChallenge(const std::string& prefix, int64_t uid, const std::string& challenge, std::string& value)
 {
     value.clear();
     if (challenge.empty()) {
@@ -81,14 +84,14 @@ bool ConsumeChallenge(const std::string& prefix, int64_t uid, const std::string&
     return found;
 }
 
-bool ParseClientData(const std::string& json, ClientData& out)
+static bool ParseClientData(const std::string& json, WebAuthnClientData& out)
 {
     Json::Value root;
     if (!chen::JsonUtil::FromString(root, json) || !root.isObject()) {
         return false;
     }
-    if (!root.isMember("type") || !root["type"].isString() || !root.isMember("challenge") || !root["challenge"].isString() || !root.isMember("origin")
-        || !root["origin"].isString()) {
+    if (!root.isMember("type") || !root["type"].isString() || !root.isMember("challenge")
+        || !root["challenge"].isString() || !root.isMember("origin") || !root["origin"].isString()) {
         return false;
     }
 
@@ -101,7 +104,7 @@ bool ParseClientData(const std::string& json, ClientData& out)
     return true;
 }
 
-bool ParseAuthDataHeader(const std::string& data, AuthData& out)
+static bool ParseAuthDataHeader(const std::string& data, WebAuthnAuthData& out)
 {
     if (data.size() < 37) {
         return false;
@@ -109,12 +112,14 @@ bool ParseAuthDataHeader(const std::string& data, AuthData& out)
 
     out.rp_id_hash = data.substr(0, 32);
     out.flags = static_cast<uint8_t>(data[32]);
-    out.sign_count = (static_cast<uint32_t>(static_cast<uint8_t>(data[33])) << 24) | (static_cast<uint32_t>(static_cast<uint8_t>(data[34])) << 16)
-        | (static_cast<uint32_t>(static_cast<uint8_t>(data[35])) << 8) | static_cast<uint32_t>(static_cast<uint8_t>(data[36]));
+    out.sign_count = (static_cast<uint32_t>(static_cast<uint8_t>(data[33])) << 24)
+        | (static_cast<uint32_t>(static_cast<uint8_t>(data[34])) << 16)
+        | (static_cast<uint32_t>(static_cast<uint8_t>(data[35])) << 8)
+        | static_cast<uint32_t>(static_cast<uint8_t>(data[36]));
     return true;
 }
 
-bool ParseRegistrationData(const std::string& data, AuthData& out)
+static bool ParseRegistrationData(const std::string& data, WebAuthnAuthData& out)
 {
     if (!ParseAuthDataHeader(data, out) || !(out.flags & kFlagAt)) {
         return false;
@@ -127,8 +132,8 @@ bool ParseRegistrationData(const std::string& data, AuthData& out)
     out.aaguid = data.substr(pos, 16);
     pos += 16;
 
-    uint16_t credential_len =
-        (static_cast<uint16_t>(static_cast<uint8_t>(data[pos])) << 8) | static_cast<uint16_t>(static_cast<uint8_t>(data[pos + 1]));
+    uint16_t credential_len = (static_cast<uint16_t>(static_cast<uint8_t>(data[pos])) << 8)
+        | static_cast<uint16_t>(static_cast<uint8_t>(data[pos + 1]));
     pos += 2;
     if (credential_len == 0 || pos + credential_len > data.size()) {
         return false;
@@ -146,12 +151,11 @@ bool ParseRegistrationData(const std::string& data, AuthData& out)
     return true;
 }
 
-} // namespace
-
 bool WebAuthnService::IsConfigured()
 {
     const WebAuthnConf conf = GetWebAuthnConf();
-    return !chen::StringUtil::Trim(conf.rp_id, kTrimChars).empty() && !chen::StringUtil::Trim(conf.origin, kTrimChars).empty();
+    return !chen::StringUtil::Trim(conf.rp_id, kTrimChars).empty()
+        && !chen::StringUtil::Trim(conf.origin, kTrimChars).empty();
 }
 
 std::string WebAuthnService::RpId()
@@ -275,7 +279,11 @@ int32_t WebAuthnService::CreateRegistrationOptions(
     return 0;
 }
 
-int32_t WebAuthnService::VerifyRegistration(int64_t uid, const Json::Value& credential, RegistrationResult& result, std::string& passkey_name)
+int32_t WebAuthnService::VerifyRegistration(
+    int64_t uid,
+    const Json::Value& credential,
+    RegistrationResult& result,
+    std::string& passkey_name)
 {
     if (!IsConfigured()) {
         return WEBAUTHN_NOT_CONFIGURED;
@@ -283,7 +291,8 @@ int32_t WebAuthnService::VerifyRegistration(int64_t uid, const Json::Value& cred
     if (!credential.isObject()) {
         return PARAM_INVALID;
     }
-    if (!credential.isMember("type") || !credential["type"].isString() || credential["type"].asString() != "public-key") {
+    if (!credential.isMember("type") || !credential["type"].isString()
+        || credential["type"].asString() != "public-key") {
         return WEBAUTHN_INVALID_CREDENTIAL;
     }
 
@@ -291,8 +300,8 @@ int32_t WebAuthnService::VerifyRegistration(int64_t uid, const Json::Value& cred
     if (!response.isObject()) {
         return PARAM_INVALID;
     }
-    if (!response.isMember("clientDataJSON") || !response["clientDataJSON"].isString() || !response.isMember("attestationObject")
-        || !response["attestationObject"].isString()) {
+    if (!response.isMember("clientDataJSON") || !response["clientDataJSON"].isString()
+        || !response.isMember("attestationObject") || !response["attestationObject"].isString()) {
         return PARAM_MISSING;
     }
 
@@ -307,7 +316,7 @@ int32_t WebAuthnService::VerifyRegistration(int64_t uid, const Json::Value& cred
         return WEBAUTHN_INVALID_CREDENTIAL;
     }
 
-    ClientData client_data;
+    WebAuthnClientData client_data;
     if (!ParseClientData(client_data_json, client_data)) {
         return WEBAUTHN_INVALID_CREDENTIAL;
     }
@@ -338,7 +347,8 @@ int32_t WebAuthnService::VerifyRegistration(int64_t uid, const Json::Value& cred
 
     const CborValue* fmt = attestation_obj.Get("fmt");
     const CborValue* auth_data_value = attestation_obj.Get("authData");
-    if (!fmt || fmt->type != CborType::TextString || !auth_data_value || auth_data_value->type != CborType::ByteString) {
+    if (!fmt || fmt->type != CborType::TextString || !auth_data_value
+        || auth_data_value->type != CborType::ByteString) {
         return WEBAUTHN_INVALID_CREDENTIAL;
     }
     if (fmt->bytes != "none") {
@@ -346,7 +356,7 @@ int32_t WebAuthnService::VerifyRegistration(int64_t uid, const Json::Value& cred
         INFO(logger) << "webauthn registration fmt=" << fmt->bytes << " uid=" << uid;
     }
 
-    AuthData auth_data;
+    WebAuthnAuthData auth_data;
     if (!ParseRegistrationData(auth_data_value->bytes, auth_data)) {
         return WEBAUTHN_INVALID_CREDENTIAL;
     }
@@ -425,11 +435,15 @@ int32_t WebAuthnService::VerifyRegistration(int64_t uid, const Json::Value& cred
         passkey_name = "Passkey";
     }
 
-    INFO(logger) << "webauthn registration verified uid=" << uid << " alg=" << result.alg << " credential=" << result.credential_id;
+    INFO(logger) << "webauthn registration verified uid=" << uid << " alg=" << result.alg
+                 << " credential=" << result.credential_id;
     return 0;
 }
 
-int32_t WebAuthnService::CreateAuthenticationOptions(int64_t uid, const std::vector<std::string>& allow_credential_ids, Json::Value& options)
+int32_t WebAuthnService::CreateAuthenticationOptions(
+    int64_t uid,
+    const std::vector<std::string>& allow_credential_ids,
+    Json::Value& options)
 {
     if (!IsConfigured()) {
         return WEBAUTHN_NOT_CONFIGURED;
@@ -477,7 +491,8 @@ bool WebAuthnService::ExtractCredentialId(const Json::Value& credential, std::st
     if (!credential.isObject()) {
         return false;
     }
-    if (!credential.isMember("type") || !credential["type"].isString() || credential["type"].asString() != "public-key") {
+    if (!credential.isMember("type") || !credential["type"].isString()
+        || credential["type"].asString() != "public-key") {
         return false;
     }
     if (!credential.isMember("rawId") || !credential["rawId"].isString()) {
@@ -511,7 +526,8 @@ int32_t WebAuthnService::VerifyAuthentication(
     if (!uid || !credential.isObject()) {
         return PARAM_INVALID;
     }
-    if (!credential.isMember("type") || !credential["type"].isString() || credential["type"].asString() != "public-key") {
+    if (!credential.isMember("type") || !credential["type"].isString()
+        || credential["type"].asString() != "public-key") {
         return WEBAUTHN_INVALID_CREDENTIAL;
     }
 
@@ -519,8 +535,9 @@ int32_t WebAuthnService::VerifyAuthentication(
     if (!response.isObject()) {
         return PARAM_INVALID;
     }
-    if (!response.isMember("clientDataJSON") || !response["clientDataJSON"].isString() || !response.isMember("authenticatorData")
-        || !response["authenticatorData"].isString() || !response.isMember("signature") || !response["signature"].isString()) {
+    if (!response.isMember("clientDataJSON") || !response["clientDataJSON"].isString()
+        || !response.isMember("authenticatorData") || !response["authenticatorData"].isString()
+        || !response.isMember("signature") || !response["signature"].isString()) {
         return PARAM_MISSING;
     }
 
@@ -536,7 +553,7 @@ int32_t WebAuthnService::VerifyAuthentication(
         return WEBAUTHN_INVALID_CREDENTIAL;
     }
 
-    ClientData client_data;
+    WebAuthnClientData client_data;
     if (!ParseClientData(client_data_json, client_data)) {
         return WEBAUTHN_INVALID_CREDENTIAL;
     }
@@ -566,7 +583,7 @@ int32_t WebAuthnService::VerifyAuthentication(
         return WEBAUTHN_INVALID_CREDENTIAL;
     }
 
-    AuthData auth_data;
+    WebAuthnAuthData auth_data;
     if (!ParseAuthDataHeader(auth_data_raw, auth_data)) {
         return WEBAUTHN_INVALID_CREDENTIAL;
     }
@@ -609,7 +626,8 @@ int32_t WebAuthnService::VerifyAuthentication(
             std::string expected_handle = UserHandle(uid);
             std::string provided_bytes = chen::StringUtil::Base64UrlDecode(user_handle);
             std::string expected_bytes = chen::StringUtil::Base64UrlDecode(expected_handle);
-            if (expected_handle.empty() || provided_bytes.empty() || expected_bytes.empty() || provided_bytes != expected_bytes) {
+            if (expected_handle.empty() || provided_bytes.empty() || expected_bytes.empty()
+                || provided_bytes != expected_bytes) {
                 return WEBAUTHN_INVALID_CREDENTIAL;
             }
         }
@@ -639,8 +657,10 @@ int32_t WebAuthnService::VerifyAuthentication(
         return WEBAUTHN_VERIFY_FAILED;
     }
 
-    if (stored_sign_count > 0 && auth_data.sign_count > 0 && static_cast<int64_t>(auth_data.sign_count) <= stored_sign_count) {
-        WARN(logger) << "webauthn sign counter regression uid=" << uid << " stored=" << stored_sign_count << " got=" << auth_data.sign_count;
+    if (stored_sign_count > 0 && auth_data.sign_count > 0
+        && static_cast<int64_t>(auth_data.sign_count) <= stored_sign_count) {
+        WARN(logger) << "webauthn sign counter regression uid=" << uid << " stored=" << stored_sign_count
+                     << " got=" << auth_data.sign_count;
         return WEBAUTHN_VERIFY_FAILED;
     }
 

@@ -46,7 +46,8 @@ public:
 
     static Result Add(const Viewer& viewer, const OrganizationRepoInput& input, DB::OrganizationReposInfo::ptr& out);
 
-    static Result Update(const Viewer& viewer,
+    static Result Update(
+        const Viewer& viewer,
         const OrganizationRepoUpdateInput& input,
         DB::OrganizationReposInfo::ptr& out);
 
@@ -54,7 +55,8 @@ public:
 
     static Result MarkSyncing(const Viewer& viewer, int64_t id, DB::OrganizationReposInfo::ptr& out);
 
-    static Result List(const Viewer& viewer,
+    static Result List(
+        const Viewer& viewer,
         int64_t org_id,
         uint64_t offset,
         uint64_t limit,
@@ -72,7 +74,8 @@ public:
     /**
      * @brief 校验仓库访问权限，并返回仓库
      */
-    static Result CheckRepoAccess(const Viewer& viewer,
+    static Result CheckRepoAccess(
+        const Viewer& viewer,
         int64_t repo_id,
         bool manage,
         DB::OrganizationReposInfo::ptr& out);

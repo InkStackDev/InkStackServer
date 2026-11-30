@@ -18,9 +18,9 @@ BlogServlet::BlogServlet(const std::string& name)
 {
 }
 
-void BlogServlet::setRoute(const std::string& route)
+void BlogServlet::setRoute(const std::string& route, const std::string& method)
 {
-    const RouteMetrics& route_metrics = GetRouteMetrics(route);
+    const RouteMetrics route_metrics = GetRouteMetrics(route, method);
 
     requests_metric_ = route_metrics.requests;
     errors_metric_ = route_metrics.errors;
@@ -98,8 +98,9 @@ bool BlogServlet::handlePost(
     if (!response->checkGetHeaderAs<std::string>("Content-Type", val, "application/json")) {
         response->setHeader("Content-Type", val);
     }
-    INFO(access_logger) << GetRemoteIP(request, session) << "\t" << request->getCookie(CookieKey::kSessionKey, "-") << "\t"
-                 << getUserId(request) << "\t" << result->getErrno() << "\t" << request->getPath() << "\t" << (!request->getQuery().empty() ? request->getQuery() : "-");
+    INFO(access_logger) << GetRemoteIP(request, session) << "\t" << request->getCookie(CookieKey::kSessionKey, "-")
+                        << "\t" << getUserId(request) << "\t" << result->getErrno() << "\t" << request->getPath()
+                        << "\t" << (!request->getQuery().empty() ? request->getQuery() : "-");
     return true;
 }
 

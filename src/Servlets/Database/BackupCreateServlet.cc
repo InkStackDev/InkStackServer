@@ -11,7 +11,6 @@
 #include "../../Config/AppConfig.hpp"
 #include "../../Service/RecordService.hpp"
 #include "../../Service/UserQueryService.hpp"
-#include "../../Domain/UserTypes.hpp"
 
 static chen::Logger::ptr logger = LOG_ROOT();
 

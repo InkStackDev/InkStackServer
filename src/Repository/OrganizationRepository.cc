@@ -6,16 +6,14 @@
 #include <Chen/DB/Redis.hpp>
 #include <Chen/Util/TypeUtil.hpp>
 
+#include "../Cache/CacheUtil.hpp"
 #include "../Cache/EntityCache.hpp"
 #include "../Config/AppConfig.hpp"
 #include "../Domain/OrganizationTypes.hpp"
-#include "../Manager/CacheUtil.hpp"
 #include "../Util/Util.hpp"
 #include "DB/OrganizationUserRelInfo.hpp"
 
-namespace {
-
-struct OrganizationCodec {
+struct OrganizationRepositoryCodec {
     static DB::OrganizationInfo::ptr Decode(const Json::Value& v)
     {
         auto info = std::make_shared<DB::OrganizationInfo>();
@@ -33,17 +31,15 @@ struct OrganizationCodec {
     }
 };
 
-const EntityCache<DB::OrganizationInfo, OrganizationCodec> g_org_cache{{"org", 120}};
+const EntityCache<DB::OrganizationInfo, OrganizationRepositoryCodec> g_org_cache{{"org", 120}};
 
-std::string NameKey(const std::string& name)
+static std::string NameKey(const std::string& name)
 {
     return "org:name:" + name;
 }
 
 constexpr int32_t kStatusInactive = 0;
 constexpr int32_t kStatusActive = 1;
-
-} // namespace
 
 DB::OrganizationInfo::ptr OrganizationRepository::Get(int64_t id, chen::IDB::ptr conn)
 {
@@ -117,7 +113,8 @@ void OrganizationRepository::EvictName(const std::string& name)
     RedisCacheDel("cache:map:" + NameKey(name));
 }
 
-int64_t OrganizationQueryRepository::ListByPages(std::vector<DB::OrganizationInfo::ptr>& orgs,
+int64_t OrganizationQueryRepository::ListByPages(
+    std::vector<DB::OrganizationInfo::ptr>& orgs,
     uint64_t offset,
     uint64_t limit,
     int32_t status,
@@ -142,7 +139,8 @@ int64_t OrganizationQueryRepository::ListByPages(std::vector<DB::OrganizationInf
     return total;
 }
 
-bool OrganizationQueryRepository::ListUserOrgGrants(std::vector<std::pair<int64_t, int32_t>>& grants,
+bool OrganizationQueryRepository::ListUserOrgGrants(
+    std::vector<std::pair<int64_t, int32_t>>& grants,
     int64_t user_id,
     chen::IDB::ptr conn)
 {

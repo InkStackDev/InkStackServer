@@ -8,7 +8,8 @@ User2FAConfirmServlet::User2FAConfirmServlet()
 {
 }
 
-int32_t User2FAConfirmServlet::handle(chen::http::HttpRequest::ptr request,
+int32_t User2FAConfirmServlet::handle(
+    chen::http::HttpRequest::ptr request,
     chen::http::HttpResponse::ptr response,
     chen::http::HttpSession::ptr session,
     Result::ptr result)

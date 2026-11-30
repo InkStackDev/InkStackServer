@@ -1,9 +1,12 @@
-# 高性能博客后台系统
+# InkStackServer
 
 ## 项目简介
 
-本项目是一个基于 C++20 的高性能博客后台系统，采用模块化设计，支持多用户、多组织、文章管理、标签分类、作业分发等功能。系统架构参考主流
-Web 后台设计，注重性能、可扩展性和易维护性。
+InkStackServer 是 InkStack 的后端服务，一个面向多组织的内容社区与协作平台。它不只做文章发布，还覆盖组织与成员、内容管理、作业分发、评论反馈、通知与实时消息、搜索以及
+GitHub 集成等场景。
+
+项目基于 C++20，采用 master/worker 多进程与分层模块化架构：Servlet/Event 负责接入，Service 承载用例与事务，Repository/Client
+隔离本地存储与外部系统。整体设计注重性能、可扩展性和可维护性。
 
 ## 技术栈
 
@@ -16,10 +19,13 @@ Web 后台设计，注重性能、可扩展性和易维护性。
 - config/<lang>.json 驱动的中英文错误码与消息模板
 
 ## 主要功能
-- 用户注册、登录、权限管理
-- 组织（社群/团队）管理及成员关系
-- 文章发布、编辑、分类、标签
+
+- 用户注册、登录、会话与权限管理（含 WebAuthn、GitHub OAuth）
+- 组织（社群/团队）管理、成员关系与数据权限
+- 文章/内容发布、编辑、分类、标签与 AI 辅助能力
+- 评论、反馈、通知与 WebSocket 实时消息
 - 作业（Assignment）分发与提交
+- GitHub 仓库/PR 同步、全文搜索
 - 日志、配置、定时任务、邮件通知等基础服务
 
 ## 目录结构
@@ -33,7 +39,7 @@ Web 后台设计，注重性能、可扩展性和易维护性。
 ├── docs/               # 功能与流程文档
 ├── protocol/           # 协议定义
 ├── scripts/            # 部署脚本
-├── src/                # 业务代码（Manager/Servlets 等）
+├── src/                # 业务代码（Service/Servlets 等）
 ├── tools/              # 运维/诊断工具
 ├── build/              # 构建输出
 └── Makefile            # 构建入口（make / make orm / make dist）
@@ -72,7 +78,8 @@ cp bin/conf/prod.env.example bin/conf/prod.env
 ./switch-env.sh prod
 ```
 
-- 模板文件：`bin/conf/system.yml.tpl`、`bin/conf/TechHaven.yml.tpl`
+- 模板文件：`bin/conf/system.yml.tpl`（servers/workers/fiber）、`bin/conf/log.yml.tpl`（日志）、`bin/conf/db.yml.tpl`
+  （MySQL/Redis）、`bin/conf/TechHaven.yml.tpl`（业务配置）
 - 环境变量：`bin/conf/dev.env`、`bin/conf/prod.env`（生产密钥不入库）
 - 脚本会根据仓库根目录自动推导 `work_path`，无需按机器修改绝对路径
 
@@ -155,7 +162,8 @@ CI 生产配置由 **GitHub Secrets/Variables** 注入（见 workflow 的 `Prepa
 **Secrets**：`SSH_HOST`、`SSH_USER`、`SSH_PORT`、`SSH_PRIVATE_KEY`（免密私钥）
 **Variables**：`DEPLOY_PATH`（运行目录）、`CONFIG_DIR`（冷启动覆盖用的配置目录）
 
-> 注意：`CONFIG_DIR` 内 `system.yml` 的 `server.work_path`（及日志/字典路径）必须指向 `DEPLOY_PATH`。cold 会清空运行目录（含日志）；hot
+> 注意：`CONFIG_DIR` 内 `TechHaven.yml` 的 `server.work_path` 必须指向 `DEPLOY_PATH`，`log.yml` 的日志路径也要落在部署目录内。cold
+> 会清空运行目录（含日志）；hot
 > 只替换模块和 `config/`，如果改了 `server`、`libchen.so` 或端口/监听地址等启动期配置，必须走 cold。`SIGHUP`
 > 只是在 master 下 fork 新 worker，不会让 master 重新绑定端口。
 

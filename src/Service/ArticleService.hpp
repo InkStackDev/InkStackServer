@@ -113,7 +113,8 @@ public:
      * @brief 软删除当前用户的文章
      * @param[out] deleted 实际删除的文章 ID
      */
-    static DeleteArticlesResult DeleteArticles(int64_t uid,
+    static DeleteArticlesResult DeleteArticles(
+        int64_t uid,
         const std::vector<int64_t>& ids,
         std::vector<int64_t>& deleted);
 };

@@ -37,7 +37,8 @@ public:
 
     static ListResult ListTree(int64_t article_id, int64_t viewer_uid, std::vector<Item>& out, int64_t& total);
 
-    static ListResult ListReplies(int64_t comment_id,
+    static ListResult ListReplies(
+        int64_t comment_id,
         int64_t viewer_uid,
         int64_t offset,
         int64_t size,

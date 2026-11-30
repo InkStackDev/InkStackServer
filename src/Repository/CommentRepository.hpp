@@ -31,7 +31,8 @@ public:
     /**
      * @brief 批量修改评论状态（绕过对象缓存，调用方负责刷新缓存）
      */
-    static bool BatchSetStatus(const std::vector<int64_t>& ids,
+    static bool BatchSetStatus(
+        const std::vector<int64_t>& ids,
         int32_t status,
         int64_t update_time,
         chen::IDB::ptr conn);

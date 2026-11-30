@@ -1,7 +1,6 @@
 #include "BackupDeleteServlet.hpp"
 
 #include "../../Service/RecordService.hpp"
-#include "../../Domain/UserTypes.hpp"
 #include "../../Util/Util.hpp"
 
 BackupDeleteServlet::BackupDeleteServlet()

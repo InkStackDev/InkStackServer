@@ -9,16 +9,14 @@
 #include <Chen/Util/JsonUtil.hpp>
 #include <Chen/Util/TimeUtil.hpp>
 
-#include "../Manager/MessageConfigManager.hpp"
+#include "../I18n/MessageCatalog.hpp"
 #include "../Repository/NotificationQueryRepository.hpp"
 #include "../Repository/NotificationRepository.hpp"
 #include "../Util/Util.hpp"
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
-namespace {
-
-bool UpdateReadState(const std::vector<DB::NotificationInfo::ptr>& infos, int64_t now, chen::IDB::ptr conn)
+static bool UpdateReadState(const std::vector<DB::NotificationInfo::ptr>& infos, int64_t now, chen::IDB::ptr conn)
 {
     for (const auto& info : infos) {
         info->setIsRead(1);
@@ -30,8 +28,6 @@ bool UpdateReadState(const std::vector<DB::NotificationInfo::ptr>& infos, int64_
     }
     return true;
 }
-
-} // namespace
 
 DB::NotificationInfo::ptr NotificationService::AddNotification(const NotificationData& data)
 {
@@ -46,12 +42,12 @@ DB::NotificationInfo::ptr NotificationService::AddNotification(const Notificatio
 
     std::string title = data.title;
     std::string content = data.content;
-    const std::string default_lang = MessageConfigMgr::GetInstance()->DefaultLanguage();
+    const std::string default_lang = MessageCatalogRegistry::GetInstance()->DefaultLanguage();
     if (!data.title_id.empty()) {
-        title = MessageConfigMgr::GetInstance()->render(default_lang, data.title_id, data.params);
+        title = MessageCatalogRegistry::GetInstance()->render(default_lang, data.title_id, data.params);
     }
     if (!data.content_id.empty()) {
-        content = MessageConfigMgr::GetInstance()->render(default_lang, data.content_id, data.params);
+        content = MessageCatalogRegistry::GetInstance()->render(default_lang, data.content_id, data.params);
     }
 
     Json::Value params(Json::objectValue);
@@ -228,7 +224,8 @@ bool NotificationService::CleanupExpiredBroadcasts()
     return true;
 }
 
-bool NotificationService::ListByUser(std::vector<DB::NotificationInfo::ptr>& out,
+bool NotificationService::ListByUser(
+    std::vector<DB::NotificationInfo::ptr>& out,
     int64_t uid,
     int32_t offset,
     int32_t size,

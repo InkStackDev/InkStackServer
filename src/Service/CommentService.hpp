@@ -56,7 +56,8 @@ public:
     /**
      * @brief 作者修改评论内容
      */
-    static UpdateCommentResult UpdateComment(int64_t uid,
+    static UpdateCommentResult UpdateComment(
+        int64_t uid,
         int64_t comment_id,
         const std::string& content,
         DB::CommentInfo::ptr& out);

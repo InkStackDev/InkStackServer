@@ -4,28 +4,40 @@
 #include "./Config/AppConfig.hpp"
 #include "./DB/DBManager.hpp"
 #include "./Event/Events.hpp"
+#include "./I18n/MessageCatalog.hpp"
 #include "./Job/JobRunner.hpp"
 #include "./Logic/BlogMsgFromBot.hpp"
 #include "./Logic/BlogMsgHttp.hpp"
 #include "./Logic/BlogMsgWS.hpp"
-#include "./Manager/MessageConfigManager.hpp"
-#include "./Manager/WSConnectionManager.hpp"
 #include "./Message/MessageRouter.hpp"
+#include "./Message/WSConnectionRegistry.hpp"
 #include "./Metrics/MetricsService.hpp"
 #include "./Search/SearchSync.hpp"
 #include "./Service/ArticleCounterService.hpp"
 #include "./Service/ArticleScheduleService.hpp"
+#include "./Service/DailyRecommendService.hpp"
 #include "./Service/NotificationService.hpp"
 #include "./Service/OrganizationRepoPrService.hpp"
 #include "./Service/OrganizationRepoService.hpp"
+#include "./Service/SystemSettingsService.hpp"
 #include "./Service/UserService.hpp"
 
+#include <functional>
 #include <vector>
 
 #include <Chen/Application.hpp>
 #include <Chen/DB/Redis.hpp>
 #include <Chen/Http/SessionData.hpp>
 #include <Chen/Log/Log.hpp>
+#include <Chen/Util/TimeUtil.hpp>
+
+void RunShutdownStep(const char* stage, const std::function<void()>& step)
+{
+    const auto start_us = chen::TimeUtil::GetCurrentUs();
+    INFO(LOG_ROOT()) << "shutdown: " << stage << " begin";
+    step();
+    INFO(LOG_ROOT()) << "shutdown: " << stage << " done in " << (chen::TimeUtil::GetCurrentUs() - start_us) << "us";
+}
 
 BlogModule::BlogModule()
     : Module("Blog", "1.0.8", "blog_module")
@@ -47,7 +59,7 @@ bool BlogModule::onLoad()
     const std::string work_path = GetServerWorkPath();
 
     const std::string config_path = work_path + "/config";
-    if (!MessageConfigMgr::GetInstance()->load(config_path)) {
+    if (!MessageCatalogRegistry::GetInstance()->load(config_path)) {
         ERROR(LOG_ROOT()) << "failed to load message config: " << config_path;
         return false;
     }
@@ -67,53 +79,56 @@ bool BlogModule::onLoad()
     } else {
         INFO(LOG_ROOT()) << "redis pool ready: " << GetRedisPoolName();
     }
+
+    // 预热系统设置快照，避免首批请求触发同步加载
+    if (!SystemSettingsServiceRegistry::GetInstance()->get()) {
+        ERROR(LOG_ROOT()) << "failed to preload system settings";
+    }
     return true;
 }
 
 bool BlogModule::onUnload()
 {
-    JobRunner::StopAll();
-    ArticleCounterService::FlushDirty();
-    HubClient::Shutdown();
-    SearchSyncMgr::GetInstance()->stop();
-    MessageRouter::Shutdown();
-
-    chen::RedisMgr::GetInstance()->freeAll();
-    chen::FoxThreadMgr::GetInstance()->stop();
+    INFO(LOG_ROOT()) << "shutdown: onUnload begin";
+    RunShutdownStep("JobRunner::StopAll", []() {
+        JobRunner::StopAll();
+    });
+    RunShutdownStep("ArticleCounterService::FlushDirty", []() {
+        ArticleCounterService::FlushDirty();
+    });
+    RunShutdownStep("HubClient::Shutdown", []() {
+        HubClient::Shutdown();
+    });
+    RunShutdownStep("SearchSyncMgr::stop", []() {
+        SearchSyncMgr::GetInstance()->stop();
+    });
+    RunShutdownStep("MessageRouter::Shutdown", []() {
+        MessageRouter::Shutdown();
+    });
+    RunShutdownStep("RedisMgr::freeAll", []() {
+        chen::RedisMgr::GetInstance()->freeAll();
+    });
+    RunShutdownStep("FoxThreadMgr::stop", []() {
+        chen::FoxThreadMgr::GetInstance()->stop();
+    });
+    INFO(LOG_ROOT()) << "shutdown: onUnload done";
     return true;
 }
 
 bool BlogModule::onDeactivate()
 {
+    INFO(LOG_ROOT()) << "shutdown: onDeactivate begin";
     // 停止接受请求后先把内存脏计数落库，再关闭长连接
-    ArticleCounterService::FlushDirty();
+    RunShutdownStep("ArticleCounterService::FlushDirty", []() {
+        ArticleCounterService::FlushDirty();
+    });
     // 热重载/关机：让客户端主动重连到新 worker，避免一直挂到 drain 超时
-    WSMgr::GetInstance()->closeAllConnections(R"({"channel":"system","type":"reloading","reason":"server_reloading"})");
+    RunShutdownStep("WSRegistry::closeAllConnections", []() {
+        WSRegistry::GetInstance()->closeAllConnections(
+            R"({"channel":"system","type":"reloading","reason":"server_reloading"})");
+    });
+    INFO(LOG_ROOT()) << "shutdown: onDeactivate done";
     return true;
-}
-
-void BlogModule::onTick()
-{
-    static uint32_t tick = 0;
-    ++tick;
-
-    // 5s 采样一次路由 QPS
-    if (tick % 50 == 0) {
-        SampleRates();
-        PublishSnapshot();
-    }
-
-    // 60s 清理一次进程内会话缓存，避免长跑内存只增不减
-    if (tick % 600 == 0) {
-        chen::http::SessionDataMgr::GetInstance()->check(3600);
-    }
-
-    HubClient::Tick();
-}
-
-uint64_t BlogModule::getTickIntervalMs()
-{
-    return 100;
 }
 
 bool BlogModule::onServerReady()
@@ -181,68 +196,123 @@ bool BlogModule::onServerUp()
         WARN(LOG_ROOT()) << "SearchSync init failed, search sync disabled";
     }
 
+    // 进程内维护任务：每个 worker 各跑一份，不能加租约
+    JobRunner::Register(
+        JobRunner::Job{
+            .name = "settings:refresh",
+            .interval_ms = 1000,
+            .use_lease = false,
+            .run = []() -> void {
+                SystemSettingsServiceRegistry::GetInstance()->refreshIfStale();
+            },
+        });
+
+    JobRunner::Register(
+        JobRunner::Job{
+            .name = "metrics:snapshot",
+            .interval_ms = 5 * 1000,
+            .use_lease = false,
+            .run = []() -> void {
+                PublishSnapshot();
+            },
+        });
+
+    JobRunner::Register(
+        JobRunner::Job{
+            .name = "session:cleanup",
+            .interval_ms = 60 * 1000,
+            .use_lease = false,
+            .run = []() -> void {
+                chen::http::SessionDataMgr::GetInstance()->check(3600);
+            },
+        });
+
+    JobRunner::Register(
+        JobRunner::Job{
+            .name = "hub:tick",
+            .interval_ms = 1000,
+            .use_lease = false,
+            .run = []() -> void {
+                HubClient::Tick();
+            },
+        });
+
     // 文章定时发布：多实例只需要一个执行者，保留租约
-    JobRunner::Register(JobRunner::Job{
-        .name = "article:publish",
-        .interval_ms = 5000,
-        .lease_ttl_sec = 30,
-        .run_immediately = true,
-        .run =
-            []() {
+    JobRunner::Register(
+        JobRunner::Job{
+            .name = "article:publish",
+            .interval_ms = 5000,
+            .lease_ttl_sec = 30,
+            .run_immediately = true,
+            .run = []() -> void {
                 ArticleScheduleService::PublishDue();
             },
-    });
+        });
 
     // 计数刷盘：每个实例只刷自己进程内的增量，不能用租约（否则其它实例的增量要等抢到租约）
-    JobRunner::Register(JobRunner::Job{
-        .name = "article:flush",
-        .interval_ms = 5000,
-        .run_immediately = true,
-        .use_lease = false,
-        .run =
-            []() {
+    JobRunner::Register(
+        JobRunner::Job{
+            .name = "article:flush",
+            .interval_ms = 5000,
+            .run_immediately = true,
+            .use_lease = false,
+            .run = []() -> void {
                 ArticleCounterService::FlushDirty();
             },
-    });
+        });
 
     // 组织仓库元数据同步：5 分钟检查一次，跨实例/跨重启全局 12 小时最多成功执行一次
-    JobRunner::Register(JobRunner::Job{
-        .name = "org:repo_sync",
-        .interval_ms = 5 * 60 * 1000,
-        .lease_ttl_sec = 20 * 60,
-        .run_immediately = true,
-        .dedup_interval_ms = 12 * 60 * 60 * 1000,
-        .run =
-            []() {
+    JobRunner::Register(
+        JobRunner::Job{
+            .name = "org:repo_sync",
+            .interval_ms = 5 * 60 * 1000,
+            .lease_ttl_sec = 20 * 60,
+            .run_immediately = true,
+            .dedup_interval_ms = 12 * 60 * 60 * 1000,
+            .run = []() -> void {
                 OrganizationRepoService::SyncAll();
             },
-    });
+        });
 
     // 组织 PR 同步（webhook 之外的低频兜底，注意 GitHub API 限流）
     // 1 分钟检查一次，跨实例/跨重启全局 15 分钟最多成功执行一次
-    JobRunner::Register(JobRunner::Job{
-        .name = "org:pr_sync",
-        .interval_ms = 60 * 1000,
-        .lease_ttl_sec = 10 * 60,
-        .run_immediately = true,
-        .dedup_interval_ms = 90 * 60 * 1000,
-        .run =
-            []() {
+    JobRunner::Register(
+        JobRunner::Job{
+            .name = "org:pr_sync",
+            .interval_ms = 60 * 1000,
+            .lease_ttl_sec = 10 * 60,
+            .run_immediately = true,
+            .dedup_interval_ms = 90 * 60 * 1000,
+            .run = []() -> void {
                 OrganizationRepoPrService::SyncAll();
             },
-    });
+        });
+
+    // 每日推荐快照：10 分钟检查一次，跨实例/跨重启全局 3 小时最多生成一次；
+    // 任务体按“当天快照是否已存在”幂等，跨天时第一次检查就会补上当天榜单
+    JobRunner::Register(
+        JobRunner::Job{
+            .name = "article:daily_recommend",
+            .interval_ms = 10 * 60 * 1000,
+            .lease_ttl_sec = 10 * 60,
+            .run_immediately = true,
+            .dedup_interval_ms = 3 * 60 * 60 * 1000,
+            .run = []() -> void {
+                DailyRecommendService::EnsureSnapshot(DailyRecommendService::Today());
+            },
+        });
 
     // 过期广播清理
-    JobRunner::Register(JobRunner::Job{
-        .name = "notify:broadcast_cleanup",
-        .interval_ms = 5 * 60 * 1000,
-        .lease_ttl_sec = 4 * 60,
-        .run_immediately = false,
-        .run =
-            []() {
+    JobRunner::Register(
+        JobRunner::Job{
+            .name = "notify:broadcast_cleanup",
+            .interval_ms = 5 * 60 * 1000,
+            .lease_ttl_sec = 4 * 60,
+            .run_immediately = false,
+            .run = []() -> void {
                 NotificationService::CleanupExpiredBroadcasts();
             },
-    });
+        });
 
     JobRunner::StartAll();
     return true;

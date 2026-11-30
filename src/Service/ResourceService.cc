@@ -14,7 +14,8 @@ bool ResourceService::GetByPath(const std::string& path, DB::ResourceInfo::ptr& 
     return out != nullptr;
 }
 
-bool ResourceService::ListByBizUid(const std::string& biz_type,
+bool ResourceService::ListByBizUid(
+    const std::string& biz_type,
     int64_t biz_id,
     int64_t uid,
     std::vector<DB::ResourceInfo::ptr>& out)

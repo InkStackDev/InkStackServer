@@ -94,19 +94,22 @@ public:
 
     static bool GetRole(int64_t user_id, int32_t& role, bool& deleted);
 
-    static bool ListFollowers(int64_t target_uid,
+    static bool ListFollowers(
+        int64_t target_uid,
         int32_t offset,
         int32_t size,
         std::vector<FollowUser>& out,
         int64_t& total);
 
-    static bool ListFollowing(int64_t target_uid,
+    static bool ListFollowing(
+        int64_t target_uid,
         int32_t offset,
         int32_t size,
         std::vector<FollowUser>& out,
         int64_t& total);
 
-    static bool ListMutual(int64_t uid,
+    static bool ListMutual(
+        int64_t uid,
         const std::string& keyword,
         int32_t offset,
         int32_t size,

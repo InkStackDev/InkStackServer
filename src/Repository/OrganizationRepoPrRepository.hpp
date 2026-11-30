@@ -19,11 +19,13 @@ class OrganizationRepoPrRepository {
 public:
     static DB::OrganizationRepoPrsInfo::ptr Get(int64_t id, chen::IDB::ptr conn);
 
-    static DB::OrganizationRepoPrsInfo::ptr GetByRepoAndPrId(int64_t repo_id,
+    static DB::OrganizationRepoPrsInfo::ptr GetByRepoAndPrId(
+        int64_t repo_id,
         int32_t github_pr_id,
         chen::IDB::ptr conn);
 
-    static int64_t ListByRepoPages(std::vector<DB::OrganizationRepoPrsInfo::ptr>& prs,
+    static int64_t ListByRepoPages(
+        std::vector<DB::OrganizationRepoPrsInfo::ptr>& prs,
         int64_t repo_id,
         const std::string& state,
         uint64_t offset,
@@ -32,14 +34,16 @@ public:
 
     static int64_t CountByRepo(int64_t repo_id, chen::IDB::ptr conn);
 
-    static int64_t ListByOrgPages(std::vector<DB::OrganizationRepoPrsInfo::ptr>& prs,
+    static int64_t ListByOrgPages(
+        std::vector<DB::OrganizationRepoPrsInfo::ptr>& prs,
         int64_t org_id,
         const std::string& state,
         uint64_t offset,
         uint64_t limit,
         chen::IDB::ptr conn);
 
-    static int64_t ListByUserPages(std::vector<DB::OrganizationRepoPrsInfo::ptr>& prs,
+    static int64_t ListByUserPages(
+        std::vector<DB::OrganizationRepoPrsInfo::ptr>& prs,
         int64_t uid,
         const std::string& state,
         uint64_t offset,

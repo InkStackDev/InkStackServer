@@ -18,7 +18,8 @@ DB::UserFeedbackInfo::ptr FeedbackRepository::Get(int64_t id, chen::IDB::ptr con
     return results[0];
 }
 
-bool FeedbackRepository::ListByPages(std::vector<DB::UserFeedbackInfo::ptr>& infos,
+bool FeedbackRepository::ListByPages(
+    std::vector<DB::UserFeedbackInfo::ptr>& infos,
     const std::string& type,
     int32_t page,
     int32_t page_size,
@@ -38,6 +39,24 @@ bool FeedbackRepository::ListByPages(std::vector<DB::UserFeedbackInfo::ptr>& inf
 
     int32_t offset = (page > 0 ? page - 1 : 0) * page_size;
     return DB::UserFeedbackInfoDao::QueryByBuilderPages(infos, total, qb, offset, page_size, conn) == 0;
+}
+
+bool FeedbackRepository::ListRecent(
+    int32_t limit,
+    std::vector<DB::UserFeedbackInfo::ptr>& infos,
+    int64_t& total,
+    chen::IDB::ptr conn)
+{
+    if (!conn || limit <= 0) {
+        return false;
+    }
+    auto qb = DB::UserFeedbackInfoDao::newQuery();
+    if (!qb) {
+        return false;
+    }
+    qb->where("is_deleted", "=", (int64_t)0);
+    qb->orderBy("create_time", "DESC");
+    return DB::UserFeedbackInfoDao::QueryByBuilderPages(infos, total, qb, 0, limit, conn) == 0;
 }
 
 bool FeedbackRepository::Insert(DB::UserFeedbackInfo::ptr info, chen::IDB::ptr conn)

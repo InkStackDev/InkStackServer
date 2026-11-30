@@ -4,12 +4,10 @@
 
 #include <Chen/DB/Redis.hpp>
 
+#include "../Cache/CacheUtil.hpp"
 #include "../Cache/EntityCache.hpp"
-#include "../Manager/CacheUtil.hpp"
 
-namespace {
-
-struct ResourceCodec {
+struct ResourceRepositoryCodec {
     static DB::ResourceInfo::ptr Decode(const Json::Value& v)
     {
         auto info = std::make_shared<DB::ResourceInfo>();
@@ -31,14 +29,12 @@ struct ResourceCodec {
     }
 };
 
-const EntityCache<DB::ResourceInfo, ResourceCodec> g_resource_cache{{"res", 300}};
+const EntityCache<DB::ResourceInfo, ResourceRepositoryCodec> g_resource_cache{{"res", 300}};
 
-std::string PathKey(const std::string& path)
+static std::string PathKey(const std::string& path)
 {
     return "res:path:" + path;
 }
-
-} // namespace
 
 DB::ResourceInfo::ptr ResourceRepository::Get(int64_t id, chen::IDB::ptr conn)
 {
@@ -50,7 +46,8 @@ DB::ResourceInfo::ptr ResourceRepository::Get(int64_t id, chen::IDB::ptr conn)
     });
 }
 
-void ResourceRepository::ListByBizUid(std::vector<DB::ResourceInfo::ptr>& results,
+void ResourceRepository::ListByBizUid(
+    std::vector<DB::ResourceInfo::ptr>& results,
     const std::string& biz_type,
     int64_t biz_id,
     int64_t uid,
@@ -71,7 +68,8 @@ void ResourceRepository::ListByBizUid(std::vector<DB::ResourceInfo::ptr>& result
     DB::ResourceInfoDao::QueryByBuilder(results, qb, conn);
 }
 
-DB::ResourceInfo::ptr ResourceRepository::GetByBizUidName(const std::string& biz_type,
+DB::ResourceInfo::ptr ResourceRepository::GetByBizUidName(
+    const std::string& biz_type,
     int64_t biz_id,
     int64_t uid,
     const std::string& filename,

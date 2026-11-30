@@ -8,7 +8,8 @@ OrganizationSetStatusServlet::OrganizationSetStatusServlet()
 {
 }
 
-int32_t OrganizationSetStatusServlet::handle(chen::http::HttpRequest::ptr request,
+int32_t OrganizationSetStatusServlet::handle(
+    chen::http::HttpRequest::ptr request,
     chen::http::HttpResponse::ptr response,
     chen::http::HttpSession::ptr session,
     Result::ptr result)

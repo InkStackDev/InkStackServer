@@ -2,12 +2,10 @@
 
 #include <memory>
 
+#include "../Cache/CacheUtil.hpp"
 #include "../Cache/EntityCache.hpp"
-#include "../Manager/CacheUtil.hpp"
 
-namespace {
-
-struct CommentCodec {
+struct CommentRepositoryCodec {
     static DB::CommentInfo::ptr Decode(const Json::Value& v)
     {
         auto info = std::make_shared<DB::CommentInfo>();
@@ -29,9 +27,7 @@ struct CommentCodec {
     }
 };
 
-const EntityCache<DB::CommentInfo, CommentCodec> g_comment_cache{{"cmt", 300}};
-
-} // namespace
+const EntityCache<DB::CommentInfo, CommentRepositoryCodec> g_comment_cache{{"cmt", 300}};
 
 DB::CommentInfo::ptr CommentRepository::Get(int64_t id, chen::IDB::ptr conn)
 {
@@ -77,7 +73,8 @@ void CommentRepository::Evict(int64_t id)
     g_comment_cache.Evict(id);
 }
 
-bool CommentRepository::BatchSetStatus(const std::vector<int64_t>& ids,
+bool CommentRepository::BatchSetStatus(
+    const std::vector<int64_t>& ids,
     int32_t status,
     int64_t update_time,
     chen::IDB::ptr conn)

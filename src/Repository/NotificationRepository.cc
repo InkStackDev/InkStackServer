@@ -4,9 +4,7 @@
 
 #include "../Cache/EntityCache.hpp"
 
-namespace {
-
-struct NotificationCodec {
+struct NotificationRepositoryCodec {
     static DB::NotificationInfo::ptr Decode(const Json::Value& v)
     {
         auto info = std::make_shared<DB::NotificationInfo>();
@@ -35,9 +33,7 @@ struct NotificationCodec {
     }
 };
 
-const EntityCache<DB::NotificationInfo, NotificationCodec> g_notification_cache{{"notif", 120}};
-
-} // namespace
+const EntityCache<DB::NotificationInfo, NotificationRepositoryCodec> g_notification_cache{{"notif", 120}};
 
 DB::NotificationInfo::ptr NotificationRepository::Get(int64_t id, chen::IDB::ptr conn)
 {
@@ -75,7 +71,8 @@ void NotificationRepository::Evict(int64_t id)
     g_notification_cache.Evict(id);
 }
 
-bool NotificationRepository::ListUnreadByUser(std::vector<DB::NotificationInfo::ptr>& results,
+bool NotificationRepository::ListUnreadByUser(
+    std::vector<DB::NotificationInfo::ptr>& results,
     int64_t user_id,
     chen::IDB::ptr conn)
 {
@@ -92,7 +89,8 @@ bool NotificationRepository::ListUnreadByUser(std::vector<DB::NotificationInfo::
     return DB::NotificationInfoDao::QueryByBuilder(results, qb, conn) == 0;
 }
 
-bool NotificationRepository::ListUnreadByUserType(std::vector<DB::NotificationInfo::ptr>& results,
+bool NotificationRepository::ListUnreadByUserType(
+    std::vector<DB::NotificationInfo::ptr>& results,
     int64_t user_id,
     const std::string& type,
     chen::IDB::ptr conn)

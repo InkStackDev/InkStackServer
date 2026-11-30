@@ -7,7 +7,8 @@
 
 #include <utility>
 
-bool AdminAssignmentService::List(uint64_t offset,
+bool AdminAssignmentService::List(
+    uint64_t offset,
     uint64_t page_size,
     int32_t state,
     std::vector<Item>& out,

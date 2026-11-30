@@ -39,7 +39,12 @@ public:
      * @param absolute_ttl 绝对过期时间（秒），<=0 表示不限制
      * @return 原始 SESSIONID，失败返回空串
      */
-    static std::string Create(int64_t uid, const std::string& ip, const std::string& user_agent, int64_t idle_ttl, int64_t absolute_ttl);
+    static std::string Create(
+        int64_t uid,
+        const std::string& ip,
+        const std::string& user_agent,
+        int64_t idle_ttl,
+        int64_t absolute_ttl);
 
     /**
      * @brief 查询会话

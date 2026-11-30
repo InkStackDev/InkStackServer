@@ -1,9 +1,8 @@
 #include "RecordRepository.hpp"
 
-namespace {
-
 template <typename Dao, typename Info>
-bool ListRecordsByPages(std::vector<typename Info::ptr>& results,
+static bool ListRecordsByPages(
+    std::vector<typename Info::ptr>& results,
     int64_t& total,
     const std::string& search,
     const std::string& type,
@@ -30,7 +29,7 @@ bool ListRecordsByPages(std::vector<typename Info::ptr>& results,
 }
 
 template <typename Dao, typename Info>
-void ListDeletedBeforeImpl(std::vector<typename Info::ptr>& results, int64_t deadline, chen::IDB::ptr conn)
+static void ListDeletedBeforeImpl(std::vector<typename Info::ptr>& results, int64_t deadline, chen::IDB::ptr conn)
 {
     if (!conn) {
         return;
@@ -44,8 +43,6 @@ void ListDeletedBeforeImpl(std::vector<typename Info::ptr>& results, int64_t dea
     Dao::QueryByBuilder(results, qb, conn);
 }
 
-} // namespace
-
 DB::BackupRecordInfo::ptr BackupRecordRepository::Get(int64_t id, chen::IDB::ptr conn)
 {
     if (!conn || id <= 0) {
@@ -54,7 +51,8 @@ DB::BackupRecordInfo::ptr BackupRecordRepository::Get(int64_t id, chen::IDB::ptr
     return DB::BackupRecordInfoDao::Query(id, conn);
 }
 
-bool BackupRecordRepository::ListByPages(std::vector<DB::BackupRecordInfo::ptr>& results,
+bool BackupRecordRepository::ListByPages(
+    std::vector<DB::BackupRecordInfo::ptr>& results,
     int64_t& total,
     const std::string& search,
     const std::string& type,
@@ -91,7 +89,8 @@ bool BackupRecordRepository::DeleteById(int64_t id, chen::IDB::ptr conn)
     return DB::BackupRecordInfoDao::DeleteById(id, conn) == 0;
 }
 
-void BackupRecordRepository::ListDeletedBefore(std::vector<DB::BackupRecordInfo::ptr>& results,
+void BackupRecordRepository::ListDeletedBefore(
+    std::vector<DB::BackupRecordInfo::ptr>& results,
     int64_t deadline,
     chen::IDB::ptr conn)
 {
@@ -106,7 +105,8 @@ DB::ExportRecordInfo::ptr ExportRecordRepository::Get(int64_t id, chen::IDB::ptr
     return DB::ExportRecordInfoDao::Query(id, conn);
 }
 
-bool ExportRecordRepository::ListByPages(std::vector<DB::ExportRecordInfo::ptr>& results,
+bool ExportRecordRepository::ListByPages(
+    std::vector<DB::ExportRecordInfo::ptr>& results,
     int64_t& total,
     const std::string& search,
     const std::string& type,
@@ -143,7 +143,8 @@ bool ExportRecordRepository::DeleteById(int64_t id, chen::IDB::ptr conn)
     return DB::ExportRecordInfoDao::DeleteById(id, conn) == 0;
 }
 
-void ExportRecordRepository::ListDeletedBefore(std::vector<DB::ExportRecordInfo::ptr>& results,
+void ExportRecordRepository::ListDeletedBefore(
+    std::vector<DB::ExportRecordInfo::ptr>& results,
     int64_t deadline,
     chen::IDB::ptr conn)
 {

@@ -60,7 +60,8 @@ public:
 
     static SaveResult Save(const Viewer& viewer, const RequirementInput& input, DB::RequirementInfo::ptr& out);
 
-    static DeleteResult DeleteMany(const Viewer& viewer,
+    static DeleteResult DeleteMany(
+        const Viewer& viewer,
         int64_t org_id,
         const std::set<int64_t>& ids,
         std::vector<DB::RequirementInfo::ptr>& deleted);

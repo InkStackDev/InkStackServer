@@ -12,6 +12,9 @@
 #include "DB/CategoryInfo.hpp"
 #include "DB/LabelInfo.hpp"
 
+#include "../Domain/ArticleTypes.hpp"
+#include "../Domain/UserTypes.hpp"
+#include "../Event/EventDefine.hpp"
 #include "../Permission.hpp"
 #include "../Repository/ArticleRelRepository.hpp"
 #include "../Repository/ArticleRepository.hpp"
@@ -20,16 +23,12 @@
 #include "../Repository/UserRepository.hpp"
 #include "../Search/SearchSync.hpp"
 #include "../Util/Util.hpp"
-#include "../Event/EventDefine.hpp"
 #include "ArticleScheduleService.hpp"
-#include "../Domain/ArticleTypes.hpp"
-#include "../Domain/UserTypes.hpp"
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
-namespace {
-
-bool SyncCategoryRels(int64_t article_id,
+static bool SyncCategoryRels(
+    int64_t article_id,
     int64_t uid,
     const std::vector<int64_t>& category_ids,
     chen::IDB::ptr db,
@@ -94,7 +93,7 @@ bool SyncCategoryRels(int64_t article_id,
     return true;
 }
 
-bool SyncLabelRels(int64_t article_id, const std::vector<int64_t>& label_ids, chen::IDB::ptr db, int64_t now)
+static bool SyncLabelRels(int64_t article_id, const std::vector<int64_t>& label_ids, chen::IDB::ptr db, int64_t now)
 {
     std::set<int64_t> new_ids(label_ids.begin(), label_ids.end());
     for (auto it = new_ids.begin(); it != new_ids.end();) {
@@ -155,7 +154,8 @@ bool SyncLabelRels(int64_t article_id, const std::vector<int64_t>& label_ids, ch
     return true;
 }
 
-bool SyncArticleRelations(int64_t article_id,
+static bool SyncArticleRelations(
+    int64_t article_id,
     int64_t uid,
     const std::vector<int64_t>& category_ids,
     const std::vector<int64_t>& label_ids,
@@ -165,9 +165,8 @@ bool SyncArticleRelations(int64_t article_id,
     return SyncCategoryRels(article_id, uid, category_ids, db, now) && SyncLabelRels(article_id, label_ids, db, now);
 }
 
-} // namespace
-
-ArticleService::DeleteArticlesResult ArticleService::DeleteArticles(int64_t uid,
+ArticleService::DeleteArticlesResult ArticleService::DeleteArticles(
+    int64_t uid,
     const std::vector<int64_t>& ids,
     std::vector<int64_t>& deleted)
 {
@@ -280,7 +279,8 @@ ArticleService::SwitchStateResult ArticleService::SwitchState(int64_t uid, int64
     return SwitchStateResult::Ok;
 }
 
-ArticleService::CreateArticleResult ArticleService::CreateArticle(const CreateArticleInput& input,
+ArticleService::CreateArticleResult ArticleService::CreateArticle(
+    const CreateArticleInput& input,
     DB::ArticleInfo::ptr& out)
 {
     out.reset();
@@ -326,7 +326,8 @@ ArticleService::CreateArticleResult ArticleService::CreateArticle(const CreateAr
     return CreateArticleResult::Ok;
 }
 
-ArticleService::UpdateArticleResult ArticleService::UpdateArticle(const UpdateArticleInput& input,
+ArticleService::UpdateArticleResult ArticleService::UpdateArticle(
+    const UpdateArticleInput& input,
     DB::ArticleInfo::ptr& out)
 {
     out.reset();
@@ -463,7 +464,8 @@ ArticleService::VerifyArticleResult ArticleService::VerifyArticle(int64_t uid, i
     return VerifyArticleResult::Ok;
 }
 
-ArticleService::PublishArticleResult ArticleService::PublishArticle(int64_t uid,
+ArticleService::PublishArticleResult ArticleService::PublishArticle(
+    int64_t uid,
     int64_t article_id,
     int64_t publish_time)
 {

@@ -1,11 +1,9 @@
 #include "OrganizationUserSwitchRoleServlet.hpp"
 
-#include <json/json.h>
-
+#include "../../Domain/OrganizationTypes.hpp"
 #include "../../Event/EventDefine.hpp"
 #include "../../Service/OrganizationService.hpp"
 #include "../../Util/Util.hpp"
-#include "../../Domain/OrganizationTypes.hpp"
 
 OrganizationUserSwitchRoleServlet::OrganizationUserSwitchRoleServlet()
     : BlogLoginedServlet("OrganizationUserSwitchRoleServlet")

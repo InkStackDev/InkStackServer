@@ -15,19 +15,22 @@
 
 class RdListService {
 public:
-    static bool ListTasks(const Viewer& viewer,
+    static bool ListTasks(
+        const Viewer& viewer,
         int64_t org_id,
         const RdListQueryRepository::Filter& filter,
         std::vector<DB::TaskInfo::ptr>& out,
         int64_t& total);
 
-    static bool ListRequirements(const Viewer& viewer,
+    static bool ListRequirements(
+        const Viewer& viewer,
         int64_t org_id,
         const RdListQueryRepository::Filter& filter,
         std::vector<DB::RequirementInfo::ptr>& out,
         int64_t& total);
 
-    static bool ListBugs(const Viewer& viewer,
+    static bool ListBugs(
+        const Viewer& viewer,
         int64_t org_id,
         const RdListQueryRepository::Filter& filter,
         std::vector<DB::BugInfo::ptr>& out,

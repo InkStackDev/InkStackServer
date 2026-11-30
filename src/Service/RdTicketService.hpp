@@ -42,7 +42,8 @@ public:
         int64_t updated_at = 0;
     };
 
-    static Result ListMine(const Viewer& viewer,
+    static Result ListMine(
+        const Viewer& viewer,
         const std::string& type,
         int64_t org_id,
         int32_t status,

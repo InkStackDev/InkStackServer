@@ -22,7 +22,8 @@
  * @param min_role 可见所需的最低组织角色
  * @note 空 scope 会追加恒假条件，绝不能退化成“查全部组织”
  */
-void ApplyOrgScope(const chen::QueryBuilder::ptr& qb,
+void ApplyOrgScope(
+    const chen::QueryBuilder::ptr& qb,
     const std::string& column,
     const OrgScope& scope,
     int32_t min_role);

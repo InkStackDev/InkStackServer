@@ -25,7 +25,8 @@ public:
         DbError
     };
 
-    static Result Summarize(const Viewer& viewer,
+    static Result Summarize(
+        const Viewer& viewer,
         int64_t article_id,
         const LlmClient::ChunkCallback& on_chunk,
         const LlmClient::ErrorCallback& on_error,

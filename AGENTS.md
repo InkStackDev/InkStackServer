@@ -182,7 +182,7 @@ CreateModule(dlopen)
   → onServerReady      // 注册路由、RPC、EventBus，初始化 Manager
   → server->start()
   → onServerUp         // 启动后台任务
-  → [onTick ...]
+  → [onTick / JobRunner ...]
 ```
 
 **热重载（SIGHUP）：**
@@ -204,9 +204,9 @@ master fork 新 worker
 - EventBus 是 **进程内单例**：新旧 worker 各有一份，旧 worker 的 listener 不会影响新 worker。
 - 模块内的 Manager 单例、LRU、计数器、WebSocket 连接都是 worker 私有的；热重载后全部归零。跨重载状态放 Redis/MySQL，或在
   `onDeactivate` flush。
-- drain 窗口内新旧 worker 会同时运行，旧 worker 的 tick 定时器在 drain 超时后才取消，`onTick` 必须幂等；定时发布、清理、广播等操作建议加
+- drain 窗口内新旧 worker 会同时运行，旧 worker 的 tick / JobRunner 定时器在 drain 超时后才取消，定时任务必须幂等；定时发布、清理、广播等操作建议加
   Redis 锁或做幂等。
-- master 不加载业务模块，也不应访问模块单例（如 `ArticleMgr`、`WSMgr`）。
+- master 不加载业务模块，也不应访问模块单例（如 `ArticleRepository`、`WSRegistry`）。
 
 ### EventBus / 回调清理规则（多进程）
 
@@ -223,29 +223,36 @@ master fork 新 worker
 When adding a new feature:
 
 1. **XML table** (`dbproxy/xml/`) — define table schema, then `make orm`
-2. **Manager** (`src/Manager/`) — singleton + LRU cache + CRUD methods + null checks
+2. **State/Service** — 进程内状态放 `src/Cache`、`src/I18n`、`src/Message`；业务用例放 `src/Service`；不要新增
+   `src/Manager/`
 3. **Servlet** (`src/Servlets/<Domain>/`) — follow handler pattern above
-4. **Includes** — update `src/Include/Managers.hpp`, `src/Servlets/Servlets.hpp`
+4. **Includes** — update `src/Servlets/Servlets.hpp`
 5. **Registration** — `BlogModule.cc`: table create, migrate, servlet route
 6. **Error codes** — `src/ErrorCodes.hpp` + `config/<lang>.json` 的 `errors`
 
 ## 6. Code Style Quick Reference
 
-| Element                                    | Convention                                                    |
-|--------------------------------------------|---------------------------------------------------------------|
-| Files (headers / sources)                  | `PascalCase.hpp` / `PascalCase.cc`                            |
-| Directories (modules)                      | `PascalCase` (`Manager`, `Servlets/Article`, `Auth/WebAuthn`) |
-| Namespaces                                 | none (except `chen` specializations / anonymous namespaces)   |
-| Classes                                    | `PascalCase`                                                  |
-| Member variables (class private/protected) | `snake_case_`                                                 |
-| Member variables (struct public)           | `snake_case`                                                  |
-| Static members / constants                 | `kPascalCase`                                                 |
-| Local variables / parameters               | `snake_case`                                                  |
-| Member functions                           | `camelCase`                                                   |
-| Static functions / global functions        | `PascalCase`                                                  |
-| Macros                                     | `UPPER_SNAKE_CASE`                                            |
-| Brace (class/namespace)                    | same line                                                     |
-| Brace (function)                           | new line                                                      |
-| Brace (if/for/while)                       | same line, never omit                                         |
-| Null pointer                               | `nullptr` (never `NULL` or `0`)                               |
-| Indent                                     | 4 spaces (no tabs)                                            |
+| Element                                    | Convention                                                          |
+|--------------------------------------------|---------------------------------------------------------------------|
+| Files (headers / sources)                  | `PascalCase.hpp` / `PascalCase.cc`                                  |
+| Directories (modules)                      | `PascalCase` (`Service`, `Servlets/Article`, `Auth/WebAuthn`)       |
+| Namespaces                                 | 不允许。仅 `chen` 特化例外，禁止匿名 `namespace {}` 与 `xxx_detail` |
+| Classes                                    | `PascalCase`                                                        |
+| Member variables (class private/protected) | `snake_case_`                                                       |
+| Member variables (struct public)           | `snake_case`                                                        |
+| Static members / constants                 | `kPascalCase`                                                       |
+| Local variables / parameters               | `snake_case`                                                        |
+| Member functions                           | `camelCase`                                                         |
+| Static functions / global functions        | `PascalCase`                                                        |
+| Macros                                     | `UPPER_SNAKE_CASE`                                                  |
+| Brace (class/namespace)                    | same line                                                           |
+| Brace (function)                           | new line                                                            |
+| Brace (if/for/while)                       | same line, never omit                                               |
+| Null pointer                               | `nullptr` (never `NULL` or `0`)                                     |
+| Indent                                     | 4 spaces (no tabs)                                                  |
+
+**命名空间规范（MANDATORY）**：业务代码里不写 `namespace`（包括匿名命名空间、`detail` / `xxx_detail`
+这类辅助命名空间，也不要为了“作用域整洁”再包一层）。文件内的辅助函数一律用 `static` 提供内部链接；辅助类型（struct / class /
+enum / using）直接用全局名字，命名加文件前缀（例如 `src/Message/MessageRouter.cc` 里的 `Registry` 写成
+`struct MessageRouterRegistry`），避免不同编译单元之间同名类型 ODR 冲突。只有 `chen` 命名空间的特化（`LexicalCast` /
+`LogFormatter` 等）可以出现 `namespace chen {}`。

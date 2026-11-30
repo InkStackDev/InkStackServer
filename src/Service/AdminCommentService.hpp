@@ -49,7 +49,8 @@ public:
         int64_t reported = 0;
     };
 
-    static bool List(int64_t page_num,
+    static bool List(
+        int64_t page_num,
         int64_t page_size,
         int32_t status,
         const std::string& keyword,

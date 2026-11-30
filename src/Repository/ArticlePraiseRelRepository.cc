@@ -4,12 +4,10 @@
 
 #include <Chen/DB/Redis.hpp>
 
+#include "../Cache/CacheUtil.hpp"
 #include "../Cache/EntityCache.hpp"
-#include "../Manager/CacheUtil.hpp"
 
-namespace {
-
-struct ArticlePraiseCodec {
+struct ArticlePraiseRelRepositoryCodec {
     static DB::ArticlePraiseRelInfo::ptr Decode(const Json::Value& v)
     {
         auto info = std::make_shared<DB::ArticlePraiseRelInfo>();
@@ -24,14 +22,12 @@ struct ArticlePraiseCodec {
     }
 };
 
-const EntityCache<DB::ArticlePraiseRelInfo, ArticlePraiseCodec> g_article_praise_cache{{"apra", 300}};
+const EntityCache<DB::ArticlePraiseRelInfo, ArticlePraiseRelRepositoryCodec> g_article_praise_cache{{"apra", 300}};
 
-std::string UserArticleKey(int64_t user_id, int64_t article_id)
+static std::string UserArticleKey(int64_t user_id, int64_t article_id)
 {
     return "pra:" + std::to_string(user_id) + ":" + std::to_string(article_id);
 }
-
-} // namespace
 
 DB::ArticlePraiseRelInfo::ptr ArticlePraiseRelRepository::Get(int64_t id, chen::IDB::ptr conn)
 {
@@ -43,7 +39,8 @@ DB::ArticlePraiseRelInfo::ptr ArticlePraiseRelRepository::Get(int64_t id, chen::
     });
 }
 
-DB::ArticlePraiseRelInfo::ptr ArticlePraiseRelRepository::GetByUserAndArticle(int64_t user_id,
+DB::ArticlePraiseRelInfo::ptr ArticlePraiseRelRepository::GetByUserAndArticle(
+    int64_t user_id,
     int64_t article_id,
     chen::IDB::ptr conn)
 {
@@ -102,7 +99,8 @@ void ArticlePraiseRelRepository::Evict(int64_t id)
     g_article_praise_cache.Evict(id);
 }
 
-void ArticlePraiseRelRepository::ListByArticle(std::vector<DB::ArticlePraiseRelInfo::ptr>& results,
+void ArticlePraiseRelRepository::ListByArticle(
+    std::vector<DB::ArticlePraiseRelInfo::ptr>& results,
     int64_t article_id,
     uint64_t offset,
     uint64_t size,
@@ -123,7 +121,8 @@ void ArticlePraiseRelRepository::ListByArticle(std::vector<DB::ArticlePraiseRelI
     DB::ArticlePraiseRelInfoDao::QueryByBuilder(results, qb, conn);
 }
 
-void ArticlePraiseRelRepository::ListByUser(std::vector<DB::ArticlePraiseRelInfo::ptr>& results,
+void ArticlePraiseRelRepository::ListByUser(
+    std::vector<DB::ArticlePraiseRelInfo::ptr>& results,
     int64_t user_id,
     uint64_t offset,
     uint64_t size,

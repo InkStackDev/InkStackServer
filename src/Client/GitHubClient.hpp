@@ -75,7 +75,8 @@ public:
      * @param per_page 每页条数，<=0 使用配置
      * @param max_pages 最大页数，<=0 使用 10
      */
-    static ClientResult<std::vector<GitHubPullRequest>> ListPullRequests(const std::string& token,
+    static ClientResult<std::vector<GitHubPullRequest>> ListPullRequests(
+        const std::string& token,
         const std::string& repo_path,
         int32_t per_page,
         int32_t max_pages);
@@ -83,21 +84,24 @@ public:
     /**
      * @brief 拉取单个 PR 详情（含 additions/deletions/changed_files）
      */
-    static ClientResult<GitHubPullRequest> GetPullRequest(const std::string& token,
+    static ClientResult<GitHubPullRequest> GetPullRequest(
+        const std::string& token,
         const std::string& repo_path,
         int32_t number);
 
     /**
      * @brief 拉取 PR 评审汇总
      */
-    static ClientResult<GitHubReviewSummary> GetReviewSummary(const std::string& token,
+    static ClientResult<GitHubReviewSummary> GetReviewSummary(
+        const std::string& token,
         const std::string& repo_path,
         int32_t number);
 
     /**
      * @brief OAuth 授权码换取 access_token
      */
-    static ClientResult<GitHubOAuthToken> ExchangeOAuthCode(const std::string& client_id,
+    static ClientResult<GitHubOAuthToken> ExchangeOAuthCode(
+        const std::string& client_id,
         const std::string& client_secret,
         const std::string& code,
         const std::string& redirect_uri);

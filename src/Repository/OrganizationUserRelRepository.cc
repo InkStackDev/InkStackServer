@@ -5,10 +5,8 @@
 
 #include <Chen/DB/Redis.hpp>
 
+#include "../Cache/CacheUtil.hpp"
 #include "../Cache/EntityCache.hpp"
-#include "../Manager/CacheUtil.hpp"
-
-namespace {
 
 constexpr int32_t kStatusPending = 0;
 constexpr int32_t kStatusApproved = 1;
@@ -17,7 +15,7 @@ constexpr int32_t kStatusRejected = 2;
 constexpr int32_t kRoleMember = 1;
 constexpr int32_t kRoleOrgAdmin = 5;
 
-struct OrgUserRelCodec {
+struct OrganizationUserRelRepositoryCodec {
     static DB::OrganizationUserRelInfo::ptr Decode(const Json::Value& v)
     {
         auto info = std::make_shared<DB::OrganizationUserRelInfo>();
@@ -34,14 +32,12 @@ struct OrgUserRelCodec {
     }
 };
 
-const EntityCache<DB::OrganizationUserRelInfo, OrgUserRelCodec> g_org_user_cache{{"org_usr", 120}};
+const EntityCache<DB::OrganizationUserRelInfo, OrganizationUserRelRepositoryCodec> g_org_user_cache{{"org_usr", 120}};
 
-std::string OrgUserKey(int64_t org_id, int64_t user_id)
+static std::string OrgUserKey(int64_t org_id, int64_t user_id)
 {
     return "org_usr:" + std::to_string(org_id) + ":" + std::to_string(user_id);
 }
-
-} // namespace
 
 DB::OrganizationUserRelInfo::ptr OrganizationUserRelRepository::Get(int64_t id, chen::IDB::ptr conn)
 {
@@ -53,7 +49,8 @@ DB::OrganizationUserRelInfo::ptr OrganizationUserRelRepository::Get(int64_t id, 
     });
 }
 
-DB::OrganizationUserRelInfo::ptr OrganizationUserRelRepository::GetByOrgAndUser(int64_t org_id,
+DB::OrganizationUserRelInfo::ptr OrganizationUserRelRepository::GetByOrgAndUser(
+    int64_t org_id,
     int64_t user_id,
     chen::IDB::ptr conn)
 {
@@ -108,7 +105,8 @@ void OrganizationUserRelRepository::Evict(int64_t id)
     g_org_user_cache.Evict(id);
 }
 
-int64_t OrganizationUserRelRepository::ListByOrgPages(std::vector<DB::OrganizationUserRelInfo::ptr>& results,
+int64_t OrganizationUserRelRepository::ListByOrgPages(
+    std::vector<DB::OrganizationUserRelInfo::ptr>& results,
     int64_t org_id,
     uint64_t offset,
     uint64_t size,
@@ -135,7 +133,8 @@ int64_t OrganizationUserRelRepository::ListByOrgPages(std::vector<DB::Organizati
     return total;
 }
 
-int64_t OrganizationUserRelRepository::ListByUser(std::vector<DB::OrganizationUserRelInfo::ptr>& results,
+int64_t OrganizationUserRelRepository::ListByUser(
+    std::vector<DB::OrganizationUserRelInfo::ptr>& results,
     int64_t user_id,
     int32_t status,
     bool is_valid,
@@ -161,7 +160,8 @@ int64_t OrganizationUserRelRepository::ListByUser(std::vector<DB::OrganizationUs
     return (int64_t)results.size();
 }
 
-int64_t OrganizationUserRelRepository::ListByOrg(std::vector<DB::OrganizationUserRelInfo::ptr>& results,
+int64_t OrganizationUserRelRepository::ListByOrg(
+    std::vector<DB::OrganizationUserRelInfo::ptr>& results,
     int64_t org_id,
     bool is_valid,
     chen::IDB::ptr conn)

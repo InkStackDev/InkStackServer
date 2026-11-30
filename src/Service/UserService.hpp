@@ -9,10 +9,8 @@
 
 #include "DB/UserInfo.hpp"
 
-#include <cstdint>
 #include <string>
 #include <vector>
-#include "../Domain/UserTypes.hpp"
 
 /**
  * @brief 用户业务服务
@@ -191,7 +189,8 @@ public:
      */
     static SetPasswordResult SetPassword(int64_t uid, const std::string& plain, DB::UserInfo::ptr& out);
 
-    static SetPasswordResult SetPasswordByEmail(const std::string& email,
+    static SetPasswordResult SetPasswordByEmail(
+        const std::string& email,
         const std::string& plain,
         DB::UserInfo::ptr& out);
 
@@ -209,7 +208,8 @@ public:
      * @brief 管理端修改用户资料/角色/状态
      * @param[out] revoke_sessions 是否需要撤销该用户全部会话
      */
-    static AdminUpdateResult AdminUpdate(int64_t uid,
+    static AdminUpdateResult AdminUpdate(
+        int64_t uid,
         const AdminUpdateInput& input,
         DB::UserInfo::ptr& out,
         bool& revoke_sessions);
@@ -227,7 +227,8 @@ public:
     /**
      * @brief 确认启用 2FA，并生成恢复码
      */
-    static Confirm2faResult ConfirmEnable2FA(int64_t uid,
+    static Confirm2faResult ConfirmEnable2FA(
+        int64_t uid,
         const std::string& secret,
         const std::string& code,
         std::vector<std::string>& recovery_codes);
@@ -235,7 +236,8 @@ public:
     /**
      * @brief 使用恢复码关闭 2FA，并生成新的待确认密钥
      */
-    static Reset2faResult Reset2FA(int64_t uid,
+    static Reset2faResult Reset2FA(
+        int64_t uid,
         const std::string& recovery_code,
         std::string& new_secret,
         std::string& new_otp_uri);

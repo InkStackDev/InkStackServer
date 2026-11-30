@@ -1,6 +1,7 @@
 #include "UserOAuthRepository.hpp"
 
-DB::UserOauthInfo::ptr UserOAuthRepository::GetByOpenId(const std::string& provider,
+DB::UserOauthInfo::ptr UserOAuthRepository::GetByOpenId(
+    const std::string& provider,
     const std::string& open_id,
     chen::IDB::ptr conn)
 {

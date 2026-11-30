@@ -35,7 +35,8 @@ public:
         int64_t overdue = 0;
     };
 
-    static bool CountCreated(const OrgScope& scope,
+    static bool CountCreated(
+        const OrgScope& scope,
         int64_t org_id,
         Entity entity,
         time_t start,
@@ -43,7 +44,8 @@ public:
         int64_t& out,
         chen::IDB::ptr conn);
 
-    static bool CountByMinStatus(const OrgScope& scope,
+    static bool CountByMinStatus(
+        const OrgScope& scope,
         int64_t org_id,
         Entity entity,
         int32_t min_status,
@@ -55,7 +57,8 @@ public:
     /**
      * @brief 平均流转周期（天）
      */
-    static bool AvgCycleDays(const OrgScope& scope,
+    static bool AvgCycleDays(
+        const OrgScope& scope,
         int64_t org_id,
         Entity entity,
         int32_t min_status,
@@ -67,7 +70,8 @@ public:
     /**
      * @brief 按创建日期聚合数量（date 为 YYYY-MM-DD）
      */
-    static bool ListCreatedByDay(const OrgScope& scope,
+    static bool ListCreatedByDay(
+        const OrgScope& scope,
         int64_t org_id,
         Entity entity,
         int32_t min_status,
@@ -76,7 +80,8 @@ public:
         std::vector<std::pair<std::string, int64_t>>& out,
         chen::IDB::ptr conn);
 
-    static bool CountCreatedBefore(const OrgScope& scope,
+    static bool CountCreatedBefore(
+        const OrgScope& scope,
         int64_t org_id,
         Entity entity,
         int64_t before,
@@ -87,7 +92,8 @@ public:
      * @brief 全量状态统计（不限制时间范围）
      * @param now 用于判断任务是否逾期
      */
-    static bool GetStatusStats(const OrgScope& scope,
+    static bool GetStatusStats(
+        const OrgScope& scope,
         int64_t org_id,
         Entity entity,
         int64_t now,

@@ -31,6 +31,7 @@
 #include "Article/ArticleAISummaryServlet.hpp"
 #include "Article/ArticleCalendarServlet.hpp"
 #include "Article/ArticleCreateServlet.hpp"
+#include "Article/ArticleDailyRecommendServlet.hpp"
 #include "Article/ArticleDeleteServlet.hpp"
 #include "Article/ArticleDetailServlet.hpp"
 #include "Article/ArticleIsPraisingServlet.hpp"
@@ -93,6 +94,7 @@
 #include "Dashboard/DashboardRecentUsersServlet.hpp"
 #include "Dashboard/DashboardStatsServlet.hpp"
 #include "Dashboard/DashboardTrendServlet.hpp"
+#include "Dashboard/DashboardWorkbenchServlet.hpp"
 
 // 数据备份部分
 #include "Database/BackupCreateServlet.hpp"

@@ -2,23 +2,19 @@
 
 #include <Chen/DB/Redis.hpp>
 
-#include "../Manager/CacheUtil.hpp"
+#include "../Cache/CacheUtil.hpp"
 
-namespace {
-
-std::string CategoryKey(int64_t article_id, int64_t category_id)
+static std::string CategoryKey(int64_t article_id, int64_t category_id)
 {
     return "acr:" + std::to_string(article_id) + ":" + std::to_string(category_id);
 }
 
-std::string LabelKey(int64_t article_id, int64_t label_id)
+static std::string LabelKey(int64_t article_id, int64_t label_id)
 {
     return "alr:" + std::to_string(article_id) + ":" + std::to_string(label_id);
 }
 
 constexpr int32_t kStatePublished = 2;
-
-} // namespace
 
 DB::ArticleCategoryRelInfo::ptr ArticleCategoryRelRepository::Get(int64_t id, chen::IDB::ptr conn)
 {
@@ -28,7 +24,8 @@ DB::ArticleCategoryRelInfo::ptr ArticleCategoryRelRepository::Get(int64_t id, ch
     return DB::ArticleCategoryRelInfoDao::Query(id, conn);
 }
 
-DB::ArticleCategoryRelInfo::ptr ArticleCategoryRelRepository::GetByArticleAndCategory(int64_t article_id,
+DB::ArticleCategoryRelInfo::ptr ArticleCategoryRelRepository::GetByArticleAndCategory(
+    int64_t article_id,
     int64_t category_id,
     chen::IDB::ptr conn)
 {
@@ -72,7 +69,8 @@ bool ArticleCategoryRelRepository::Update(DB::ArticleCategoryRelInfo::ptr info, 
     return DB::ArticleCategoryRelInfoDao::Update(info, conn) == 0;
 }
 
-bool ArticleCategoryRelRepository::ListByArticle(std::vector<DB::ArticleCategoryRelInfo::ptr>& infos,
+bool ArticleCategoryRelRepository::ListByArticle(
+    std::vector<DB::ArticleCategoryRelInfo::ptr>& infos,
     int64_t article_id,
     bool is_valid,
     chen::IDB::ptr conn)
@@ -90,7 +88,8 @@ bool ArticleCategoryRelRepository::ListByArticle(std::vector<DB::ArticleCategory
     return DB::ArticleCategoryRelInfoDao::QueryByBuilder(infos, qb, conn) == 0;
 }
 
-bool ArticleCategoryRelRepository::ListByCategory(std::vector<DB::ArticleCategoryRelInfo::ptr>& infos,
+bool ArticleCategoryRelRepository::ListByCategory(
+    std::vector<DB::ArticleCategoryRelInfo::ptr>& infos,
     int64_t category_id,
     bool is_valid,
     chen::IDB::ptr conn)
@@ -116,7 +115,8 @@ DB::ArticleLabelRelInfo::ptr ArticleLabelRelRepository::Get(int64_t id, chen::ID
     return DB::ArticleLabelRelInfoDao::Query(id, conn);
 }
 
-DB::ArticleLabelRelInfo::ptr ArticleLabelRelRepository::GetByArticleAndLabel(int64_t article_id,
+DB::ArticleLabelRelInfo::ptr ArticleLabelRelRepository::GetByArticleAndLabel(
+    int64_t article_id,
     int64_t label_id,
     chen::IDB::ptr conn)
 {
@@ -160,7 +160,8 @@ bool ArticleLabelRelRepository::Update(DB::ArticleLabelRelInfo::ptr info, chen::
     return DB::ArticleLabelRelInfoDao::Update(info, conn) == 0;
 }
 
-bool ArticleLabelRelRepository::ListByArticle(std::vector<DB::ArticleLabelRelInfo::ptr>& infos,
+bool ArticleLabelRelRepository::ListByArticle(
+    std::vector<DB::ArticleLabelRelInfo::ptr>& infos,
     int64_t article_id,
     bool is_valid,
     chen::IDB::ptr conn)
@@ -178,7 +179,8 @@ bool ArticleLabelRelRepository::ListByArticle(std::vector<DB::ArticleLabelRelInf
     return DB::ArticleLabelRelInfoDao::QueryByBuilder(infos, qb, conn) == 0;
 }
 
-bool ArticleLabelRelRepository::ListByLabel(std::vector<DB::ArticleLabelRelInfo::ptr>& infos,
+bool ArticleLabelRelRepository::ListByLabel(
+    std::vector<DB::ArticleLabelRelInfo::ptr>& infos,
     int64_t label_id,
     bool is_valid,
     chen::IDB::ptr conn)
@@ -196,7 +198,8 @@ bool ArticleLabelRelRepository::ListByLabel(std::vector<DB::ArticleLabelRelInfo:
     return DB::ArticleLabelRelInfoDao::QueryByBuilder(infos, qb, conn) == 0;
 }
 
-void ArticleLabelRelRepository::CountPublishedByLabels(const std::vector<int64_t>& label_ids,
+void ArticleLabelRelRepository::CountPublishedByLabels(
+    const std::vector<int64_t>& label_ids,
     std::vector<std::pair<int64_t, int64_t>>& rows,
     chen::IDB::ptr conn)
 {
@@ -217,7 +220,8 @@ void ArticleLabelRelRepository::CountPublishedByLabels(const std::vector<int64_t
     qb->queryPairs<int64_t, int64_t>(rows, conn);
 }
 
-bool ArticleCategoryRelRepository::ListByArticles(std::vector<DB::ArticleCategoryRelInfo::ptr>& infos,
+bool ArticleCategoryRelRepository::ListByArticles(
+    std::vector<DB::ArticleCategoryRelInfo::ptr>& infos,
     const std::vector<int64_t>& article_ids,
     chen::IDB::ptr conn)
 {
@@ -233,7 +237,8 @@ bool ArticleCategoryRelRepository::ListByArticles(std::vector<DB::ArticleCategor
     return DB::ArticleCategoryRelInfoDao::QueryByBuilder(infos, qb, conn) == 0;
 }
 
-bool ArticleLabelRelRepository::ListByArticles(std::vector<DB::ArticleLabelRelInfo::ptr>& infos,
+bool ArticleLabelRelRepository::ListByArticles(
+    std::vector<DB::ArticleLabelRelInfo::ptr>& infos,
     const std::vector<int64_t>& article_ids,
     chen::IDB::ptr conn)
 {

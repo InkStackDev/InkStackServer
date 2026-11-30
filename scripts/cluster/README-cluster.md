@@ -13,7 +13,7 @@ config/                     # 多语言配置（errors + messages）
 conf/                       # 配置模板 + env 示例（新增实例 / 改配置后重新渲染用）
 scripts/render-instance.sh  # 追加实例或改配置后重新渲染
 scripts/clusterctl.sh       # 启停 / 状态 / 健康检查
-server_1/{conf/system.yml, conf/TechHaven.yml, instance.env}
+server_1/{conf/system.yml, conf/log.yml, conf/db.yml, conf/TechHaven.yml, instance.env}
 server_2/{...}
 server_3/{...}
 nginx/techhaven.conf.example

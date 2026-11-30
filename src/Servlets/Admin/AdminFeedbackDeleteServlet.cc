@@ -1,12 +1,11 @@
 #include "AdminFeedbackDeleteServlet.hpp"
 
-#include "../../Include/Managers.hpp"
 #include "../../Util/Util.hpp"
 
-#include <Chen/Log/Log.hpp>
-#include "../../Service/FeedbackService.hpp"
 #include "../../Repository/UserRepository.hpp"
-#include "../../Domain/UserTypes.hpp"
+#include "../../Service/FeedbackService.hpp"
+
+#include <Chen/Log/Log.hpp>
 
 static chen::Logger::ptr logger = LOG_ROOT();
 

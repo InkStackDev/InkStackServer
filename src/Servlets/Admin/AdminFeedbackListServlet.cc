@@ -1,12 +1,12 @@
 #include "AdminFeedbackListServlet.hpp"
 
-#include "../../Include/Managers.hpp"
+#include <json/json.h>
 
-#include <Chen/Log/Log.hpp>
 #include "../../Service/FeedbackService.hpp"
 #include "../../Service/UserQueryService.hpp"
-#include "../../Domain/UserTypes.hpp"
 #include "../../Util/Util.hpp"
+
+#include <Chen/Log/Log.hpp>
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
@@ -58,8 +58,6 @@ int32_t AdminFeedbackListServlet::handle(
         result->set("list", list);
         result->setErrno(SUCCESS);
     } while (0);
-
-    DEBUG(logger) << "AdminFeedbackListServlet handle result: " << result->toJsonString();
     response->setBody(result->toJsonString());
     return 0;
 }

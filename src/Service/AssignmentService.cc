@@ -14,12 +14,10 @@
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
-namespace {
-
 /**
  * @brief 按 input 填充作业字段；返回是否新建/复活了记录
  */
-bool ApplyInput(const AssignmentInput& input, DB::AssignmentInfo::ptr& info)
+static bool ApplyInput(const AssignmentInput& input, DB::AssignmentInfo::ptr& info)
 {
     bool created = false;
     int64_t now = chen::TimeUtil::GetCurrentSec();
@@ -51,9 +49,8 @@ bool ApplyInput(const AssignmentInput& input, DB::AssignmentInfo::ptr& info)
     return created;
 }
 
-} // namespace
-
-AssignmentService::CreateResult AssignmentService::CreateOrUpdate(const AssignmentInput& input,
+AssignmentService::CreateResult AssignmentService::CreateOrUpdate(
+    const AssignmentInput& input,
     DB::AssignmentInfo::ptr& out)
 {
     out.reset();
@@ -91,7 +88,8 @@ AssignmentService::CreateResult AssignmentService::CreateOrUpdate(const Assignme
     return CreateResult::Ok;
 }
 
-AssignmentService::OrgCreateResult AssignmentService::CreateForOrganization(int64_t org_id,
+AssignmentService::OrgCreateResult AssignmentService::CreateForOrganization(
+    int64_t org_id,
     const std::string& assigned_by,
     const AssignmentInput& input,
     DB::AssignmentInfo::ptr& out,

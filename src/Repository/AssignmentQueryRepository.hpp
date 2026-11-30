@@ -24,7 +24,8 @@ public:
         int64_t draft = 0;
     };
 
-    static uint64_t ListByPages(std::vector<DB::AssignmentInfo::ptr>& infos,
+    static uint64_t ListByPages(
+        std::vector<DB::AssignmentInfo::ptr>& infos,
         uint64_t offset,
         uint64_t size,
         int32_t status,

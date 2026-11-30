@@ -8,7 +8,6 @@
 #include <json/json.h>
 
 #include <sstream>
-#include "../../Domain/UserTypes.hpp"
 
 AdminCommentDeleteServlet::AdminCommentDeleteServlet()
     : BlogAdminServlet("AdminCommentDeleteServlet")

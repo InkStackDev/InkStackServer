@@ -6,7 +6,8 @@
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
-ClientError MailClient::Send(const std::string& host,
+ClientError MailClient::Send(
+    const std::string& host,
     uint16_t port,
     bool ssl,
     const chen::EMail::ptr& email,

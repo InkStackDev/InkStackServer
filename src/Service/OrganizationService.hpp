@@ -200,7 +200,8 @@ public:
      * @brief 按状态分页查询组织成员
      * @details PENDING 列表要求成员身份 + 管理权限；其他状态保持原行为
      */
-    static ListResult ListMemberPage(const Viewer& viewer,
+    static ListResult ListMemberPage(
+        const Viewer& viewer,
         int64_t org_id,
         int32_t status,
         uint64_t offset,
@@ -211,7 +212,8 @@ public:
     /**
      * @brief 组织已布置作业列表（管理员或 DEV_LEAD 及以上）
      */
-    static ListResult ListAssignments(const Viewer& viewer,
+    static ListResult ListAssignments(
+        const Viewer& viewer,
         int64_t org_id,
         int32_t status,
         uint64_t offset,
@@ -219,7 +221,8 @@ public:
         std::vector<OrganizationAssignmentView>& out,
         int64_t& total);
 
-    static bool ListOrganizations(int32_t status,
+    static bool ListOrganizations(
+        int32_t status,
         uint64_t offset,
         uint64_t limit,
         std::vector<OrganizationListItem>& out,
@@ -246,20 +249,23 @@ public:
 
     static bool ListApprovedMemberIds(int64_t org_id, int64_t exclude_uid, std::vector<int64_t>& out);
 
-    static ListResult ListApplies(const Viewer& viewer,
+    static ListResult ListApplies(
+        const Viewer& viewer,
         int32_t status,
         uint64_t offset,
         uint64_t limit,
         std::vector<OrganizationApplyView>& out,
         int64_t& total);
 
-    static ListResult ListMyApplies(int64_t user_id,
+    static ListResult ListMyApplies(
+        int64_t user_id,
         uint64_t offset,
         uint64_t limit,
         std::vector<OrganizationApplyView>& out,
         int64_t& total);
 
-    static Result CreateOrUpdate(const Viewer& viewer,
+    static Result CreateOrUpdate(
+        const Viewer& viewer,
         const OrganizationInput& input,
         DB::OrganizationInfo::ptr& out,
         bool& created);
@@ -267,7 +273,8 @@ public:
     /**
      * @brief 批量软删除组织及其成员关系
      */
-    static DeleteResult DeleteMany(const Viewer& viewer,
+    static DeleteResult DeleteMany(
+        const Viewer& viewer,
         const std::vector<int64_t>& ids,
         std::vector<DB::OrganizationInfo::ptr>& orgs,
         std::vector<DB::OrganizationUserRelInfo::ptr>& rels);
@@ -282,7 +289,8 @@ public:
      */
     static StatusResult SetStatus(const Viewer& viewer, int64_t org_id, int32_t status, DB::OrganizationInfo::ptr& out);
 
-    static Result SubmitApply(int64_t uid,
+    static Result SubmitApply(
+        int64_t uid,
         const std::string& name,
         const std::string& type,
         const std::string& description,
@@ -291,7 +299,8 @@ public:
     /**
      * @brief 审核组织申请；通过时创建组织并把申请人设为组织管理员
      */
-    static Result ReviewApply(const Viewer& viewer,
+    static Result ReviewApply(
+        const Viewer& viewer,
         int64_t apply_id,
         bool approve,
         const std::string& reason,
@@ -303,7 +312,8 @@ public:
     /**
      * @brief 审核成员加入申请（仅 PENDING 可变更）
      */
-    static MemberResult SetMemberState(const Viewer& viewer,
+    static MemberResult SetMemberState(
+        const Viewer& viewer,
         int64_t org_id,
         int64_t uid,
         int32_t state,
@@ -311,7 +321,8 @@ public:
 
     static MemberResult Kick(const Viewer& viewer, int64_t org_id, int64_t uid, DB::OrganizationUserRelInfo::ptr& out);
 
-    static MemberResult SwitchRole(const Viewer& viewer,
+    static MemberResult SwitchRole(
+        const Viewer& viewer,
         int64_t rel_id,
         int64_t org_id,
         int64_t uid,

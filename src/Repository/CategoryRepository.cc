@@ -5,12 +5,10 @@
 #include <set>
 #include <utility>
 
+#include "../Cache/CacheUtil.hpp"
 #include "../Cache/EntityCache.hpp"
-#include "../Manager/CacheUtil.hpp"
 
-namespace {
-
-struct CategoryCodec {
+struct CategoryRepositoryCodec {
     static DB::CategoryInfo::ptr Decode(const Json::Value& v)
     {
         auto info = std::make_shared<DB::CategoryInfo>();
@@ -31,14 +29,14 @@ struct CategoryCodec {
     }
 };
 
-const EntityCache<DB::CategoryInfo, CategoryCodec> g_category_cache{{"cat2", 300}};
+const EntityCache<DB::CategoryInfo, CategoryRepositoryCodec> g_category_cache{{"cat2", 300}};
 
-std::string UserNameKey(int64_t user_id, const std::string& name)
+static std::string UserNameKey(int64_t user_id, const std::string& name)
 {
     return "cat:uid_name:" + std::to_string(user_id) + ":" + name;
 }
 
-std::vector<int64_t> CollectKeywordIds(const std::string& keyword, chen::IDB::ptr conn)
+static std::vector<int64_t> CollectKeywordIds(const std::string& keyword, chen::IDB::ptr conn)
 {
     std::set<int64_t> ids;
     {
@@ -70,7 +68,7 @@ std::vector<int64_t> CollectKeywordIds(const std::string& keyword, chen::IDB::pt
     return {ids.begin(), ids.end()};
 }
 
-std::string SortColumn(const std::string& sort_by)
+static std::string SortColumn(const std::string& sort_by)
 {
     if (sort_by == "created_at") {
         return "c.create_time";
@@ -84,12 +82,10 @@ std::string SortColumn(const std::string& sort_by)
     return "c.name";
 }
 
-std::string SortDirection(const std::string& sort_order)
+static std::string SortDirection(const std::string& sort_order)
 {
     return sort_order == "desc" ? "DESC" : "ASC";
 }
-
-} // namespace
 
 DB::CategoryInfo::ptr CategoryRepository::Get(int64_t id, chen::IDB::ptr conn)
 {
@@ -154,7 +150,8 @@ void CategoryRepository::ListAll(std::vector<DB::CategoryInfo::ptr>& infos, bool
     DB::CategoryInfoDao::QueryByBuilder(infos, qb, conn);
 }
 
-bool CategoryRepository::ListByUserId(std::vector<DB::CategoryInfo::ptr>& infos,
+bool CategoryRepository::ListByUserId(
+    std::vector<DB::CategoryInfo::ptr>& infos,
     int64_t user_id,
     bool is_valid,
     chen::IDB::ptr conn)
@@ -172,7 +169,8 @@ bool CategoryRepository::ListByUserId(std::vector<DB::CategoryInfo::ptr>& infos,
     return DB::CategoryInfoDao::QueryByBuilder(infos, qb, conn) == 0;
 }
 
-int64_t CategoryRepository::ListByPages(std::vector<ListItem>& out,
+int64_t CategoryRepository::ListByPages(
+    std::vector<ListItem>& out,
     uint64_t offset,
     uint64_t limit,
     const ListFilter& filter,
@@ -196,9 +194,10 @@ int64_t CategoryRepository::ListByPages(std::vector<ListItem>& out,
     if (!qb) {
         return 0;
     }
-    qb->select("c.id, c.user_id, c.name, c.url, c.icon, c.color, c.description, c.parent_id, c.status, "
-               "c.create_time, c.update_time, COUNT(a.id) AS article_count, CAST(COALESCE(SUM(a.views), 0) AS SIGNED) "
-               "AS view_count");
+    qb->select(
+        "c.id, c.user_id, c.name, c.url, c.icon, c.color, c.description, c.parent_id, c.status, "
+        "c.create_time, c.update_time, COUNT(a.id) AS article_count, CAST(COALESCE(SUM(a.views), 0) AS SIGNED) "
+        "AS view_count");
     qb->join("LEFT", "article_category_rel acr", "acr.category_id = c.id AND acr.is_deleted = 0");
     qb->join("LEFT", "article a", "a.id = acr.article_id");
     qb->whereIf(is_valid, "c.is_deleted", "=", (int64_t)0);

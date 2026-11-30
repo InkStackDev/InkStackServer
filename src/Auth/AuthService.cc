@@ -8,14 +8,14 @@
 
 #include <json/json.h>
 
-#include "../SessionData.hpp"
-#include "../Message/MessageRouter.hpp"
 #include "../Config/AuthConfig.hpp"
-#include "../Manager/SessionManager.hpp"
+#include "../Domain/UserTypes.hpp"
+#include "../Message/MessageRouter.hpp"
 #include "../Repository/UserRepository.hpp"
+#include "../SessionData.hpp"
 #include "../Util/Util.hpp"
 #include "SessionStore.hpp"
-#include "../Domain/UserTypes.hpp"
+#include "SessionTtl.hpp"
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
@@ -67,7 +67,10 @@ void AuthService::MirrorSessionData(const std::string& session_id, int64_t uid)
     manager->add(data);
 }
 
-AuthContext AuthService::Resolve(chen::http::HttpRequest::ptr request, chen::http::HttpResponse::ptr response, bool touch)
+AuthContext AuthService::Resolve(
+    chen::http::HttpRequest::ptr request,
+    chen::http::HttpResponse::ptr response,
+    bool touch)
 {
     AuthContext ctx;
     if (!request) {
@@ -120,7 +123,7 @@ AuthContext AuthService::Resolve(chen::http::HttpRequest::ptr request, chen::htt
 
     int64_t now = chen::TimeUtil::GetCurrentSec();
     if (touch && now - info.last_seen >= 60) {
-        if (!SessionStore::Touch(session_id, info, GetSessionTTL(), conf.session_absolute_ttl)) {
+        if (!SessionStore::Touch(session_id, info, GetSessionTtlSeconds(), conf.session_absolute_ttl)) {
             CloseWsForSession(session_id, "session_expired");
             chen::http::SessionDataMgr::GetInstance()->del(session_id);
             if (response) {
@@ -153,7 +156,7 @@ int32_t AuthService::IssueSession(
 
     const AuthConf conf = GetAuthConf();
 
-    int64_t idle_ttl = GetSessionTTL();
+    int64_t idle_ttl = GetSessionTtlSeconds();
     int64_t absolute_ttl = conf.session_absolute_ttl;
 
     std::string ip;
@@ -191,11 +194,15 @@ int32_t AuthService::IssueSession(
         }
     }
 
-    INFO(logger) << "session issued user=" << user->getId() << " sid=" << SessionStore::HashId(session_id).substr(0, 12) << " ip=" << ip;
+    INFO(logger) << "session issued user=" << user->getId() << " sid=" << SessionStore::HashId(session_id).substr(0, 12)
+                 << " ip=" << ip;
     return 0;
 }
 
-void AuthService::RevokeSession(chen::http::HttpRequest::ptr request, chen::http::HttpResponse::ptr response, const AuthContext& ctx)
+void AuthService::RevokeSession(
+    chen::http::HttpRequest::ptr request,
+    chen::http::HttpResponse::ptr response,
+    const AuthContext& ctx)
 {
     std::string session_id = ctx.session_id;
     if (session_id.empty() && request) {
@@ -241,7 +248,10 @@ bool AuthService::ResolveWs(chen::http::HttpRequest::ptr request, int64_t& uid, 
     return true;
 }
 
-void AuthService::SetSessionCookie(chen::http::HttpResponse::ptr response, const std::string& session_id, int64_t max_age)
+void AuthService::SetSessionCookie(
+    chen::http::HttpResponse::ptr response,
+    const std::string& session_id,
+    int64_t max_age)
 {
     if (!response) {
         return;

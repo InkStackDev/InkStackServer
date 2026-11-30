@@ -23,11 +23,13 @@
 #
 # 产物:
 #   <root>/NAME/conf/system.yml
+#   <root>/NAME/conf/log.yml
+#   <root>/NAME/conf/db.yml
 #   <root>/NAME/conf/TechHaven.yml
 #   <root>/NAME/instance.env
 #
 # 说明:
-#   - server.work_path 指向部署根目录（config / uploads 共享）
+#   - TechHaven.yml 的 server.work_path 指向部署根目录（config / uploads 共享）
 #   - 每个实例的 pid 文件、日志、data 路径互不影响
 #
 set -euo pipefail
@@ -90,10 +92,12 @@ case "$ARG_INSTANCE_ID" in
     ''|*[!0-9]*) echo "错误: --instance-id 必须是正整数" >&2; exit 2 ;;
 esac
 
-[ -f "$ROOT/conf/system.yml.tpl" ] || {
-    echo "错误: $ROOT/conf/system.yml.tpl 不存在，请在部署根目录执行或指定 --root" >&2
-    exit 2
-}
+for tpl in system.yml.tpl log.yml.tpl db.yml.tpl TechHaven.yml.tpl; do
+    [ -f "$ROOT/conf/$tpl" ] || {
+        echo "错误: $ROOT/conf/$tpl 不存在，请在部署根目录执行或指定 --root" >&2
+        exit 2
+    }
+done
 
 if [ -z "$ENV_FILE" ]; then
     ENV_FILE="$ROOT/conf/$ENV_NAME.env"

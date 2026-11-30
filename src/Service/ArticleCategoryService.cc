@@ -11,7 +11,8 @@
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
-bool ArticleCategoryService::UpdateForArticle(int64_t article_id,
+bool ArticleCategoryService::UpdateForArticle(
+    int64_t article_id,
     int64_t uid,
     const std::vector<int64_t>& add_ids,
     const std::vector<int64_t>& del_ids,

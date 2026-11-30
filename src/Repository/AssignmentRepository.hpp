@@ -18,7 +18,8 @@ class AssignmentRepository {
 public:
     static DB::AssignmentInfo::ptr Get(int64_t id, chen::IDB::ptr conn);
 
-    static DB::AssignmentInfo::ptr GetByName(const std::string& subject_name,
+    static DB::AssignmentInfo::ptr GetByName(
+        const std::string& subject_name,
         const std::string& name,
         chen::IDB::ptr conn);
 

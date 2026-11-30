@@ -16,9 +16,7 @@
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
-namespace {
-
-std::string NormalizeRepoPath(std::string path)
+static std::string NormalizeRepoPath(std::string path)
 {
     while (!path.empty() && path.back() == '/') {
         path.pop_back();
@@ -33,7 +31,7 @@ std::string NormalizeRepoPath(std::string path)
 }
 
 /// 从仓库 URL 提取 owner/repo
-std::string ExtractGithubRepo(const std::string& url)
+static std::string ExtractGithubRepo(const std::string& url)
 {
     auto uri = chen::Uri::Create(url);
     if (uri) {
@@ -56,28 +54,28 @@ std::string ExtractGithubRepo(const std::string& url)
     return NormalizeRepoPath(url.substr(pos + marker.size()));
 }
 
-bool ValidRepoName(const std::string& name)
+static bool ValidRepoName(const std::string& name)
 {
     return !name.empty() && name.size() <= 128;
 }
 
-bool ValidRepoUrl(const std::string& url)
+static bool ValidRepoUrl(const std::string& url)
 {
     return !url.empty() && url.size() <= 512 && url.find("github.com") != std::string::npos
         && !ExtractGithubRepo(url).empty();
 }
 
-bool ValidRepoLanguage(const std::string& language)
+static bool ValidRepoLanguage(const std::string& language)
 {
     return language.size() <= 64;
 }
 
-bool ValidRepoDescription(const std::string& description)
+static bool ValidRepoDescription(const std::string& description)
 {
     return description.size() <= 1024;
 }
 
-void MarkFailed(int64_t repo_id)
+static void MarkFailed(int64_t repo_id)
 {
     auto db = GetDB();
     if (!db) {
@@ -94,9 +92,8 @@ void MarkFailed(int64_t repo_id)
     }
 }
 
-} // namespace
-
-OrganizationRepoService::Result OrganizationRepoService::Add(const Viewer& viewer,
+OrganizationRepoService::Result OrganizationRepoService::Add(
+    const Viewer& viewer,
     const OrganizationRepoInput& input,
     DB::OrganizationReposInfo::ptr& out)
 {
@@ -158,7 +155,8 @@ OrganizationRepoService::Result OrganizationRepoService::Add(const Viewer& viewe
     return Result::Ok;
 }
 
-OrganizationRepoService::Result OrganizationRepoService::Update(const Viewer& viewer,
+OrganizationRepoService::Result OrganizationRepoService::Update(
+    const Viewer& viewer,
     const OrganizationRepoUpdateInput& input,
     DB::OrganizationReposInfo::ptr& out)
 {
@@ -241,7 +239,8 @@ OrganizationRepoService::Result OrganizationRepoService::Remove(const Viewer& vi
     return Result::Ok;
 }
 
-OrganizationRepoService::Result OrganizationRepoService::MarkSyncing(const Viewer& viewer,
+OrganizationRepoService::Result OrganizationRepoService::MarkSyncing(
+    const Viewer& viewer,
     int64_t id,
     DB::OrganizationReposInfo::ptr& out)
 {
@@ -278,7 +277,8 @@ OrganizationRepoService::Result OrganizationRepoService::MarkSyncing(const Viewe
     return Result::Ok;
 }
 
-OrganizationRepoService::Result OrganizationRepoService::List(const Viewer& viewer,
+OrganizationRepoService::Result OrganizationRepoService::List(
+    const Viewer& viewer,
     int64_t org_id,
     uint64_t offset,
     uint64_t limit,
@@ -324,7 +324,8 @@ OrganizationRepoService::Result OrganizationRepoService::CountByOrg(int64_t org_
     return Result::Ok;
 }
 
-OrganizationRepoService::Result OrganizationRepoService::CheckOrgAccess(const Viewer& viewer,
+OrganizationRepoService::Result OrganizationRepoService::CheckOrgAccess(
+    const Viewer& viewer,
     int64_t org_id,
     bool manage)
 {
@@ -352,7 +353,8 @@ OrganizationRepoService::Result OrganizationRepoService::CheckOrgAccess(const Vi
     return Result::Ok;
 }
 
-OrganizationRepoService::Result OrganizationRepoService::CheckRepoAccess(const Viewer& viewer,
+OrganizationRepoService::Result OrganizationRepoService::CheckRepoAccess(
+    const Viewer& viewer,
     int64_t repo_id,
     bool manage,
     DB::OrganizationReposInfo::ptr& out)

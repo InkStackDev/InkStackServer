@@ -17,7 +17,8 @@ class ResourceService {
 public:
     static bool GetByPath(const std::string& path, DB::ResourceInfo::ptr& out);
 
-    static bool ListByBizUid(const std::string& biz_type,
+    static bool ListByBizUid(
+        const std::string& biz_type,
         int64_t biz_id,
         int64_t uid,
         std::vector<DB::ResourceInfo::ptr>& out);

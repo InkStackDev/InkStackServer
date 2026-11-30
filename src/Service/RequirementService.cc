@@ -13,7 +13,8 @@
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
-RequirementService::ViewResult RequirementService::GetDetail(const Viewer& viewer,
+RequirementService::ViewResult RequirementService::GetDetail(
+    const Viewer& viewer,
     int64_t id,
     DB::RequirementInfo::ptr& out)
 {
@@ -40,7 +41,8 @@ RequirementService::ViewResult RequirementService::GetDetail(const Viewer& viewe
     return ViewResult::Ok;
 }
 
-RequirementService::SaveResult RequirementService::Save(const Viewer& viewer,
+RequirementService::SaveResult RequirementService::Save(
+    const Viewer& viewer,
     const RequirementInput& input,
     DB::RequirementInfo::ptr& out)
 {
@@ -120,7 +122,8 @@ RequirementService::SaveResult RequirementService::Save(const Viewer& viewer,
     return SaveResult::Ok;
 }
 
-RequirementService::DeleteResult RequirementService::DeleteMany(const Viewer& viewer,
+RequirementService::DeleteResult RequirementService::DeleteMany(
+    const Viewer& viewer,
     int64_t org_id,
     const std::set<int64_t>& ids,
     std::vector<DB::RequirementInfo::ptr>& deleted)

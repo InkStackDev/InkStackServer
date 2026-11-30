@@ -15,9 +15,7 @@
 
 #include <utility>
 
-namespace {
-
-void FillCategories(std::vector<ArticleQueryService::CategoryBrief>& out, int64_t article_id, chen::IDB::ptr db)
+static void FillCategories(std::vector<ArticleQueryService::CategoryBrief>& out, int64_t article_id, chen::IDB::ptr db)
 {
     out.clear();
     std::vector<DB::ArticleCategoryRelInfo::ptr> rels;
@@ -31,7 +29,7 @@ void FillCategories(std::vector<ArticleQueryService::CategoryBrief>& out, int64_
     }
 }
 
-void FillLabels(std::vector<ArticleQueryService::CategoryBrief>& out, int64_t article_id, chen::IDB::ptr db)
+static void FillLabels(std::vector<ArticleQueryService::CategoryBrief>& out, int64_t article_id, chen::IDB::ptr db)
 {
     out.clear();
     std::vector<DB::ArticleLabelRelInfo::ptr> rels;
@@ -45,7 +43,8 @@ void FillLabels(std::vector<ArticleQueryService::CategoryBrief>& out, int64_t ar
     }
 }
 
-bool FillListItem(ArticleQueryService::ListItem& item,
+static bool FillListItem(
+    ArticleQueryService::ListItem& item,
     const DB::ArticleInfo::ptr& article,
     bool with_details,
     chen::IDB::ptr db)
@@ -73,9 +72,8 @@ bool FillListItem(ArticleQueryService::ListItem& item,
     return true;
 }
 
-} // namespace
-
-bool ArticleQueryService::ListByUser(int64_t user_id,
+bool ArticleQueryService::ListByUser(
+    int64_t user_id,
     int64_t offset,
     int64_t page_size,
     int32_t state,
@@ -99,7 +97,8 @@ bool ArticleQueryService::ListByUser(int64_t user_id,
     return true;
 }
 
-bool ArticleQueryService::ListByCategory(int64_t category_id,
+bool ArticleQueryService::ListByCategory(
+    int64_t category_id,
     int64_t offset,
     int64_t page_size,
     std::vector<ListItem>& out,
@@ -122,7 +121,8 @@ bool ArticleQueryService::ListByCategory(int64_t category_id,
     return true;
 }
 
-bool ArticleQueryService::ListByLabel(int64_t label_id,
+bool ArticleQueryService::ListByLabel(
+    int64_t label_id,
     int64_t offset,
     int64_t page_size,
     std::vector<ListItem>& out,
@@ -145,7 +145,8 @@ bool ArticleQueryService::ListByLabel(int64_t label_id,
     return true;
 }
 
-ArticleQueryService::DetailResult ArticleQueryService::GetDetail(const Viewer& viewer,
+ArticleQueryService::DetailResult ArticleQueryService::GetDetail(
+    const Viewer& viewer,
     int64_t article_id,
     uint32_t type,
     Detail& out)
@@ -217,7 +218,8 @@ bool ArticleQueryService::GetArticle(int64_t article_id, DB::ArticleInfo::ptr& o
     return out != nullptr;
 }
 
-bool ArticleQueryService::ListPraiseUsers(int64_t article_id,
+bool ArticleQueryService::ListPraiseUsers(
+    int64_t article_id,
     uint64_t offset,
     uint64_t size,
     std::vector<PraiseUser>& out,
@@ -248,7 +250,8 @@ bool ArticleQueryService::ListPraiseUsers(int64_t article_id,
     return true;
 }
 
-bool ArticleQueryService::ListPraisedArticles(int64_t user_id,
+bool ArticleQueryService::ListPraisedArticles(
+    int64_t user_id,
     uint64_t offset,
     uint64_t size,
     std::vector<PraiseArticle>& out,

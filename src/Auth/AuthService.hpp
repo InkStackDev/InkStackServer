@@ -17,7 +17,6 @@
 #include "DB/UserInfo.hpp"
 
 #include "AuthContext.hpp"
-#include "../Config/AuthConfig.hpp"
 
 /**
  * @brief 会话签发选项
@@ -35,13 +34,17 @@ public:
      * @param response 用于清理失效 Cookie，可为空
      * @param touch 是否刷新会话活跃时间
      */
-    static AuthContext Resolve(chen::http::HttpRequest::ptr request, chen::http::HttpResponse::ptr response = nullptr, bool touch = true);
+    static AuthContext Resolve(
+        chen::http::HttpRequest::ptr request,
+        chen::http::HttpResponse::ptr response = nullptr,
+        bool touch = true);
 
     /**
      * @brief 登录成功后签发会话
      * @return 0 成功，否则返回业务错误码
      */
-    static int32_t IssueSession(chen::http::HttpRequest::ptr request,
+    static int32_t IssueSession(
+        chen::http::HttpRequest::ptr request,
         chen::http::HttpResponse::ptr response,
         chen::http::HttpSession::ptr session,
         DB::UserInfo::ptr user,
@@ -50,7 +53,10 @@ public:
     /**
      * @brief 撤销当前会话（登出）
      */
-    static void RevokeSession(chen::http::HttpRequest::ptr request, chen::http::HttpResponse::ptr response, const AuthContext& ctx);
+    static void RevokeSession(
+        chen::http::HttpRequest::ptr request,
+        chen::http::HttpResponse::ptr response,
+        const AuthContext& ctx);
 
     /**
      * @brief 撤销用户全部会话（改密、封禁、删除等场景）
@@ -65,7 +71,10 @@ public:
     /**
      * @brief 写入 SESSIONID Cookie（HttpOnly / SameSite）
      */
-    static void SetSessionCookie(chen::http::HttpResponse::ptr response, const std::string& session_id, int64_t max_age);
+    static void SetSessionCookie(
+        chen::http::HttpResponse::ptr response,
+        const std::string& session_id,
+        int64_t max_age);
 
     /**
      * @brief 清除 SESSIONID Cookie

@@ -1,5 +1,6 @@
 #include "AdminCommentApproveServlet.hpp"
 
+#include "../../Domain/CommentTypes.hpp"
 #include "../../Event/EventDefine.hpp"
 #include "../../Service/AdminCommentService.hpp"
 #include "../../Service/CommentService.hpp"
@@ -8,8 +9,6 @@
 #include <json/json.h>
 
 #include <sstream>
-#include "../../Domain/CommentTypes.hpp"
-#include "../../Domain/UserTypes.hpp"
 
 AdminCommentApproveServlet::AdminCommentApproveServlet()
     : BlogAdminServlet("AdminCommentApproveServlet")

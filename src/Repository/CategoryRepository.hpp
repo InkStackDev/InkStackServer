@@ -58,12 +58,14 @@ public:
 
     static void ListAll(std::vector<DB::CategoryInfo::ptr>& infos, bool is_valid, chen::IDB::ptr conn);
 
-    static bool ListByUserId(std::vector<DB::CategoryInfo::ptr>& infos,
+    static bool ListByUserId(
+        std::vector<DB::CategoryInfo::ptr>& infos,
         int64_t user_id,
         bool is_valid,
         chen::IDB::ptr conn);
 
-    static int64_t ListByPages(std::vector<ListItem>& out,
+    static int64_t ListByPages(
+        std::vector<ListItem>& out,
         uint64_t offset,
         uint64_t limit,
         const ListFilter& filter,

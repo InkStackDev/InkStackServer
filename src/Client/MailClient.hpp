@@ -24,7 +24,8 @@ public:
      * @param email 邮件内容与收发件人
      * @param timeout_ms 发送超时
      */
-    static ClientError Send(const std::string& host,
+    static ClientError Send(
+        const std::string& host,
         uint16_t port,
         bool ssl,
         const chen::EMail::ptr& email,

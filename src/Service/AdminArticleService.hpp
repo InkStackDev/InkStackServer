@@ -39,7 +39,8 @@ public:
         int64_t reported = 0;
     };
 
-    static bool List(uint64_t offset,
+    static bool List(
+        uint64_t offset,
         int32_t state,
         int64_t category,
         int32_t role,

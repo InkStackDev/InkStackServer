@@ -2,22 +2,19 @@
 
 #include <memory>
 
-#include <Chen/DB/QueryBuilder.hpp>
 #include <Chen/Log/Log.hpp>
 #include <Chen/Util/TimeUtil.hpp>
 
+#include "../Domain/CommentTypes.hpp"
 #include "../Repository/ArticleRepository.hpp"
 #include "../Repository/CommentPraiseRepository.hpp"
 #include "../Repository/CommentQueryRepository.hpp"
 #include "../Repository/CommentRepository.hpp"
 #include "../Util/Util.hpp"
-#include "../Domain/CommentTypes.hpp"
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
-namespace {
-
-void InvalidateAfterChange(const DB::CommentInfo::ptr& info)
+static void InvalidateAfterChange(const DB::CommentInfo::ptr& info)
 {
     if (!info) {
         return;
@@ -29,9 +26,8 @@ void InvalidateAfterChange(const DB::CommentInfo::ptr& info)
     }
 }
 
-} // namespace
-
-CommentService::CreateCommentResult CommentService::CreateComment(const CreateCommentInput& input,
+CommentService::CreateCommentResult CommentService::CreateComment(
+    const CreateCommentInput& input,
     DB::CommentInfo::ptr& out)
 {
     out.reset();
@@ -77,7 +73,8 @@ CommentService::CreateCommentResult CommentService::CreateComment(const CreateCo
     return CreateCommentResult::Ok;
 }
 
-CommentService::UpdateCommentResult CommentService::UpdateComment(int64_t uid,
+CommentService::UpdateCommentResult CommentService::UpdateComment(
+    int64_t uid,
     int64_t comment_id,
     const std::string& content,
     DB::CommentInfo::ptr& out)
@@ -207,7 +204,8 @@ int64_t CommentService::BatchDelete(const std::vector<int64_t>& ids)
     return (int64_t)infos.size();
 }
 
-CommentService::PraiseResult CommentService::TogglePraise(int64_t uid,
+CommentService::PraiseResult CommentService::TogglePraise(
+    int64_t uid,
     int64_t comment_id,
     bool& is_praising,
     DB::CommentInfo::ptr& out)

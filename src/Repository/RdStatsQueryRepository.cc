@@ -7,8 +7,6 @@
 
 #include <Chen/DB/QueryBuilder.hpp>
 
-namespace {
-
 const char* TableName(RdStatsQueryRepository::Entity entity)
 {
     switch (entity) {
@@ -22,7 +20,8 @@ const char* TableName(RdStatsQueryRepository::Entity entity)
     return "requirement";
 }
 
-chen::QueryBuilder::ptr CreateBase(const OrgScope& scope,
+static chen::QueryBuilder::ptr CreateBase(
+    const OrgScope& scope,
     int64_t org_id,
     RdStatsQueryRepository::Entity entity,
     time_t start,
@@ -44,14 +43,14 @@ chen::QueryBuilder::ptr CreateBase(const OrgScope& scope,
     return qb;
 }
 
-void AddMinStatus(const chen::QueryBuilder::ptr& qb, int32_t min_status)
+static void AddMinStatus(const chen::QueryBuilder::ptr& qb, int32_t min_status)
 {
     if (min_status >= 0) {
         qb->where("status", ">=", (int64_t)min_status);
     }
 }
 
-void AddOpenCond(const chen::QueryBuilder::ptr& qb, RdStatsQueryRepository::Entity entity)
+static void AddOpenCond(const chen::QueryBuilder::ptr& qb, RdStatsQueryRepository::Entity entity)
 {
     switch (entity) {
     case RdStatsQueryRepository::Entity::Requirement:
@@ -66,9 +65,8 @@ void AddOpenCond(const chen::QueryBuilder::ptr& qb, RdStatsQueryRepository::Enti
     }
 }
 
-} // namespace
-
-bool RdStatsQueryRepository::CountCreated(const OrgScope& scope,
+bool RdStatsQueryRepository::CountCreated(
+    const OrgScope& scope,
     int64_t org_id,
     Entity entity,
     time_t start,
@@ -87,7 +85,8 @@ bool RdStatsQueryRepository::CountCreated(const OrgScope& scope,
     return qb->executeCount(out, conn) == 0;
 }
 
-bool RdStatsQueryRepository::CountByMinStatus(const OrgScope& scope,
+bool RdStatsQueryRepository::CountByMinStatus(
+    const OrgScope& scope,
     int64_t org_id,
     Entity entity,
     int32_t min_status,
@@ -108,7 +107,8 @@ bool RdStatsQueryRepository::CountByMinStatus(const OrgScope& scope,
     return qb->executeCount(out, conn) == 0;
 }
 
-bool RdStatsQueryRepository::AvgCycleDays(const OrgScope& scope,
+bool RdStatsQueryRepository::AvgCycleDays(
+    const OrgScope& scope,
     int64_t org_id,
     Entity entity,
     int32_t min_status,
@@ -130,7 +130,8 @@ bool RdStatsQueryRepository::AvgCycleDays(const OrgScope& scope,
     return qb->queryScalarDouble(out, conn) == 0;
 }
 
-bool RdStatsQueryRepository::ListCreatedByDay(const OrgScope& scope,
+bool RdStatsQueryRepository::ListCreatedByDay(
+    const OrgScope& scope,
     int64_t org_id,
     Entity entity,
     int32_t min_status,
@@ -154,7 +155,8 @@ bool RdStatsQueryRepository::ListCreatedByDay(const OrgScope& scope,
     return qb->queryPairs<std::string, int64_t>(out, conn) == 0;
 }
 
-bool RdStatsQueryRepository::CountCreatedBefore(const OrgScope& scope,
+bool RdStatsQueryRepository::CountCreatedBefore(
+    const OrgScope& scope,
     int64_t org_id,
     Entity entity,
     int64_t before,
@@ -173,7 +175,8 @@ bool RdStatsQueryRepository::CountCreatedBefore(const OrgScope& scope,
     return qb->executeCount(out, conn) == 0;
 }
 
-bool RdStatsQueryRepository::GetStatusStats(const OrgScope& scope,
+bool RdStatsQueryRepository::GetStatusStats(
+    const OrgScope& scope,
     int64_t org_id,
     Entity entity,
     int64_t now,

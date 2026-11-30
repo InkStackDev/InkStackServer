@@ -24,7 +24,8 @@ bool BugRepository::Update(DB::BugInfo::ptr info, chen::IDB::ptr conn)
     return DB::BugInfoDao::Update(info, conn) == 0;
 }
 
-uint64_t BugRepository::ListByPages(std::vector<DB::BugInfo::ptr>& infos,
+uint64_t BugRepository::ListByPages(
+    std::vector<DB::BugInfo::ptr>& infos,
     uint64_t offset,
     uint64_t size,
     int32_t status,
@@ -49,7 +50,8 @@ uint64_t BugRepository::ListByPages(std::vector<DB::BugInfo::ptr>& infos,
     return (uint64_t)total;
 }
 
-uint64_t BugRepository::ListByOrg(std::vector<DB::BugInfo::ptr>& infos,
+uint64_t BugRepository::ListByOrg(
+    std::vector<DB::BugInfo::ptr>& infos,
     int64_t org_id,
     uint64_t offset,
     uint64_t size,

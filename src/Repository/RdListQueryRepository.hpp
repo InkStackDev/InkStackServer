@@ -38,7 +38,8 @@ public:
         uint64_t limit = 0;
     };
 
-    static bool ListTasks(std::vector<DB::TaskInfo::ptr>& out,
+    static bool ListTasks(
+        std::vector<DB::TaskInfo::ptr>& out,
         int64_t& total,
         const Viewer& viewer,
         const OrgScope& scope,
@@ -46,14 +47,16 @@ public:
         const Filter& filter,
         chen::IDB::ptr conn);
 
-    static bool ListRequirements(std::vector<DB::RequirementInfo::ptr>& out,
+    static bool ListRequirements(
+        std::vector<DB::RequirementInfo::ptr>& out,
         int64_t& total,
         const OrgScope& scope,
         int64_t org_id,
         const Filter& filter,
         chen::IDB::ptr conn);
 
-    static bool ListBugs(std::vector<DB::BugInfo::ptr>& out,
+    static bool ListBugs(
+        std::vector<DB::BugInfo::ptr>& out,
         int64_t& total,
         const OrgScope& scope,
         int64_t org_id,

@@ -69,7 +69,12 @@ std::string SessionStore::HashId(const std::string& session_id)
     return chen::EncryptorUtil::SHA256(session_id);
 }
 
-std::string SessionStore::Create(int64_t uid, const std::string& ip, const std::string& user_agent, int64_t idle_ttl, int64_t absolute_ttl)
+std::string SessionStore::Create(
+    int64_t uid,
+    const std::string& ip,
+    const std::string& user_agent,
+    int64_t idle_ttl,
+    int64_t absolute_ttl)
 {
     if (!uid) {
         return "";
@@ -99,9 +104,9 @@ std::string SessionStore::Create(int64_t uid, const std::string& ip, const std::
     std::string key = SessionKey(hash);
     std::string user_key = UserSessionKey(uid);
 
-    auto rpy = chen::RedisUtil::Cmd(GetRedisPoolName(),
-        "hmset %s uid %lld ip %s ua %s created_at %lld last_seen %lld expires_at %lld", key.c_str(), uid, ip.c_str(),
-        user_agent.c_str(), now, now, expires_at);
+    auto rpy = chen::RedisUtil::Cmd(
+        GetRedisPoolName(), "hmset %s uid %lld ip %s ua %s created_at %lld last_seen %lld expires_at %lld", key.c_str(),
+        uid, ip.c_str(), user_agent.c_str(), now, now, expires_at);
     if (!rpy) {
         ERROR(logger) << "create session failed uid=" << uid;
         return "";

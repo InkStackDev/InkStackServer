@@ -4,9 +4,9 @@
 #include <Chen/DB/Redis.hpp>
 
 #include "../../Auth/AuthService.hpp"
+#include "../../Config/AppConfig.hpp"
 #include "../../Service/UserService.hpp"
 #include "../../Util/Util.hpp"
-#include "../../Config/AppConfig.hpp"
 #include "DB/UserInfo.hpp"
 
 UserResetPasswdServlet::UserResetPasswdServlet()

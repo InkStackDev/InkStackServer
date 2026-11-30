@@ -3,19 +3,17 @@
 #include <Chen/DB/Redis.hpp>
 #include <Chen/Util/TypeUtil.hpp>
 
+#include "../Cache/CacheUtil.hpp"
 #include "../Config/AppConfig.hpp"
-#include "../Manager/CacheUtil.hpp"
 #include "../Util/Util.hpp"
 #include "NotificationRepository.hpp"
 
-namespace {
-
-std::string VersionKey(int64_t user_id)
+static std::string VersionKey(int64_t user_id)
 {
     return "notif:ver:" + std::to_string(user_id);
 }
 
-int64_t GetVersion(int64_t user_id)
+static int64_t GetVersion(int64_t user_id)
 {
     auto rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "get %s", VersionKey(user_id).c_str());
     if (!rpy || !rpy->str) {
@@ -24,14 +22,13 @@ int64_t GetVersion(int64_t user_id)
     return chen::TypeUtil::Atoi(rpy->str);
 }
 
-std::string TypeKey(const std::string& type)
+static std::string TypeKey(const std::string& type)
 {
     return type.empty() ? "all" : type;
 }
 
-} // namespace
-
-void NotificationQueryRepository::ListByUser(std::vector<DB::NotificationInfo::ptr>& results,
+void NotificationQueryRepository::ListByUser(
+    std::vector<DB::NotificationInfo::ptr>& results,
     int64_t user_id,
     uint64_t offset,
     uint64_t size,
@@ -110,7 +107,8 @@ int64_t NotificationQueryRepository::UnreadCount(int64_t user_id, chen::IDB::ptr
     return ExecuteCountCached(qb, conn, key);
 }
 
-void NotificationQueryRepository::ListBroadcasts(std::vector<DB::NotificationInfo::ptr>& results,
+void NotificationQueryRepository::ListBroadcasts(
+    std::vector<DB::NotificationInfo::ptr>& results,
     uint64_t offset,
     uint64_t size,
     chen::IDB::ptr conn)

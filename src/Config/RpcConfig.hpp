@@ -8,8 +8,8 @@
 #pragma once
 
 #include <Chen/Config/Config.hpp>
-#include <Chen/Util/StringUtil.hpp>
 #include <Chen/Util/Macro.hpp>
+#include <Chen/Util/StringUtil.hpp>
 
 #include <sstream>
 #include <stdexcept>

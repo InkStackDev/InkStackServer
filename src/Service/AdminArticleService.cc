@@ -7,7 +7,8 @@
 
 #include <utility>
 
-bool AdminArticleService::List(uint64_t offset,
+bool AdminArticleService::List(
+    uint64_t offset,
     int32_t state,
     int64_t category,
     int32_t role,

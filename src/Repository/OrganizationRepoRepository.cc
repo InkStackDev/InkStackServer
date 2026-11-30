@@ -5,14 +5,12 @@
 
 #include <Chen/DB/Redis.hpp>
 
+#include "../Cache/CacheUtil.hpp"
 #include "../Cache/EntityCache.hpp"
 #include "../Config/AppConfig.hpp"
-#include "../Manager/CacheUtil.hpp"
 #include "../Util/Util.hpp"
 
-namespace {
-
-struct OrgRepoCodec {
+struct OrganizationRepoRepositoryCodec {
     static DB::OrganizationReposInfo::ptr Decode(const Json::Value& v)
     {
         auto info = std::make_shared<DB::OrganizationReposInfo>();
@@ -36,9 +34,7 @@ struct OrgRepoCodec {
     }
 };
 
-const EntityCache<DB::OrganizationReposInfo, OrgRepoCodec> g_org_repo_cache{{"org_repo", 300}};
-
-} // namespace
+const EntityCache<DB::OrganizationReposInfo, OrganizationRepoRepositoryCodec> g_org_repo_cache{{"org_repo", 300}};
 
 DB::OrganizationReposInfo::ptr OrganizationRepoRepository::Get(int64_t id, chen::IDB::ptr conn)
 {
@@ -50,7 +46,8 @@ DB::OrganizationReposInfo::ptr OrganizationRepoRepository::Get(int64_t id, chen:
     });
 }
 
-DB::OrganizationReposInfo::ptr OrganizationRepoRepository::GetByOrgAndName(int64_t org_id,
+DB::OrganizationReposInfo::ptr OrganizationRepoRepository::GetByOrgAndName(
+    int64_t org_id,
     const std::string& name,
     chen::IDB::ptr conn)
 {
@@ -64,7 +61,8 @@ DB::OrganizationReposInfo::ptr OrganizationRepoRepository::GetByOrgAndName(int64
     return info;
 }
 
-int64_t OrganizationRepoRepository::ListByOrgPages(std::vector<DB::OrganizationReposInfo::ptr>& repos,
+int64_t OrganizationRepoRepository::ListByOrgPages(
+    std::vector<DB::OrganizationReposInfo::ptr>& repos,
     int64_t org_id,
     uint64_t offset,
     uint64_t limit,

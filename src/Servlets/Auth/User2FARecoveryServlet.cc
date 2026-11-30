@@ -4,9 +4,9 @@
 #include <Chen/DB/Redis.hpp>
 
 #include "../../Auth/AuthService.hpp"
+#include "../../Config/AppConfig.hpp"
 #include "../../Service/UserService.hpp"
 #include "../../Util/Util.hpp"
-#include "../../Config/AppConfig.hpp"
 
 /// Redis 2FA 临时凭证 key 前缀（5分钟有效）
 static const char* k2faPendingPrefix = "2fa_pending:";
@@ -16,7 +16,8 @@ User2FARecoveryServlet::User2FARecoveryServlet()
 {
 }
 
-int32_t User2FARecoveryServlet::handle(chen::http::HttpRequest::ptr request,
+int32_t User2FARecoveryServlet::handle(
+    chen::http::HttpRequest::ptr request,
     chen::http::HttpResponse::ptr response,
     chen::http::HttpSession::ptr session,
     Result::ptr result)

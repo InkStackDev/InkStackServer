@@ -1,27 +1,28 @@
 #include "CommentQueryRepository.hpp"
 
+#include <string>
+
 #include <sstream>
 #include <utility>
 
 #include <Chen/DB/Redis.hpp>
 #include <Chen/Util/TypeUtil.hpp>
 
+#include "../Cache/CacheUtil.hpp"
 #include "../Config/AppConfig.hpp"
-#include "../Manager/CacheUtil.hpp"
 #include "../Util/Util.hpp"
 #include "CommentRepository.hpp"
 
-namespace {
 constexpr int32_t kStatusPending = 1;
 constexpr int32_t kStatusApproved = 2;
 constexpr int32_t kStatusSpam = 4;
 
-std::string ArticleVersionKey(int64_t article_id)
+static std::string ArticleVersionKey(int64_t article_id)
 {
     return "cmt:art:ver:" + std::to_string(article_id);
 }
 
-int64_t GetArticleVersion(int64_t article_id)
+static int64_t GetArticleVersion(int64_t article_id)
 {
     auto rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "get %s", ArticleVersionKey(article_id).c_str());
     if (!rpy || !rpy->str) {
@@ -29,9 +30,9 @@ int64_t GetArticleVersion(int64_t article_id)
     }
     return chen::TypeUtil::Atoi(rpy->str);
 }
-} // namespace
 
-void CommentQueryRepository::ListAllByArticle(std::vector<DB::CommentInfo::ptr>& results,
+void CommentQueryRepository::ListAllByArticle(
+    std::vector<DB::CommentInfo::ptr>& results,
     int64_t article_id,
     chen::IDB::ptr conn)
 {
@@ -49,7 +50,8 @@ void CommentQueryRepository::ListAllByArticle(std::vector<DB::CommentInfo::ptr>&
     DB::CommentInfoDao::QueryByBuilder(results, qb, conn);
 }
 
-void CommentQueryRepository::ListByArticle(std::vector<DB::CommentInfo::ptr>& results,
+void CommentQueryRepository::ListByArticle(
+    std::vector<DB::CommentInfo::ptr>& results,
     int64_t article_id,
     uint64_t offset,
     uint64_t size,
@@ -97,7 +99,8 @@ void CommentQueryRepository::ListByArticle(std::vector<DB::CommentInfo::ptr>& re
     }
 }
 
-void CommentQueryRepository::ListReplies(std::vector<DB::CommentInfo::ptr>& results,
+void CommentQueryRepository::ListReplies(
+    std::vector<DB::CommentInfo::ptr>& results,
     int64_t parent_id,
     uint64_t offset,
     uint64_t size,
@@ -150,7 +153,8 @@ int64_t CommentQueryRepository::CountReplies(int64_t parent_id, chen::IDB::ptr c
     return ExecuteCountCached(qb, conn, "cmt:reply:" + std::to_string(parent_id));
 }
 
-int64_t CommentQueryRepository::ListByAdmin(std::vector<DB::CommentInfo::ptr>& results,
+int64_t CommentQueryRepository::ListByAdmin(
+    std::vector<DB::CommentInfo::ptr>& results,
     int64_t page_num,
     int64_t page_size,
     int32_t status,
@@ -179,6 +183,68 @@ int64_t CommentQueryRepository::ListByAdmin(std::vector<DB::CommentInfo::ptr>& r
         return 0;
     }
     return total;
+}
+
+int64_t CommentQueryRepository::ListRecentByStatus(
+    std::vector<DB::CommentInfo::ptr>& results,
+    int32_t status,
+    int32_t limit,
+    chen::IDB::ptr conn)
+{
+    if (!conn || status <= 0 || limit <= 0) {
+        return 0;
+    }
+    auto qb = DB::CommentInfoDao::newQuery();
+    if (!qb) {
+        return 0;
+    }
+    qb->where("is_deleted", "=", (int64_t)0);
+    qb->where("status", "=", (int64_t)status);
+    qb->orderBy("create_time", "DESC");
+    int64_t total = 0;
+    if (DB::CommentInfoDao::QueryByBuilderPages(results, total, qb, 0, limit, conn)) {
+        return 0;
+    }
+    return total;
+}
+
+CommentQueryRepository::ActivityStats CommentQueryRepository::GetActivityStats(
+    int64_t week_ago_start,
+    int64_t two_weeks_ago_start,
+    int64_t today_start,
+    int64_t yesterday_start,
+    chen::IDB::ptr conn)
+{
+    ActivityStats stats;
+    if (!conn || week_ago_start <= 0 || two_weeks_ago_start <= 0 || today_start <= 0 || yesterday_start <= 0) {
+        return stats;
+    }
+    auto qb = DB::CommentInfoDao::newQuery();
+    if (!qb) {
+        return stats;
+    }
+    // 这里拼接的是服务端计算出的 int64 Unix 秒，不含任何请求字符串；
+    // 负值/零值已在上方拒绝，因此不会形成注入面。
+    std::string select = "COALESCE(SUM(CASE WHEN create_time >= FROM_UNIXTIME(" + std::to_string(week_ago_start)
+        + ") THEN 1 ELSE 0 END), 0) AS this_week";
+    select += ", COALESCE(SUM(CASE WHEN create_time >= FROM_UNIXTIME(" + std::to_string(two_weeks_ago_start)
+        + ") AND create_time < FROM_UNIXTIME(" + std::to_string(week_ago_start)
+        + ") THEN 1 ELSE 0 END), 0) AS last_week";
+    select += ", COALESCE(SUM(CASE WHEN create_time >= FROM_UNIXTIME(" + std::to_string(today_start)
+        + ") THEN 1 ELSE 0 END), 0) AS today";
+    select += ", COALESCE(SUM(CASE WHEN create_time >= FROM_UNIXTIME(" + std::to_string(yesterday_start)
+        + ") AND create_time < FROM_UNIXTIME(" + std::to_string(today_start) + ") THEN 1 ELSE 0 END), 0) AS yesterday";
+    qb->select(select);
+    qb->where("is_deleted", "=", (int64_t)0);
+    auto data = qb->executeQuery(conn);
+    if (!data || !data->next()) {
+        return stats;
+    }
+    stats.this_week = data->getInt64(0);
+    stats.last_week = data->getInt64(1);
+    stats.today = data->getInt64(2);
+    stats.yesterday = data->getInt64(3);
+    return stats;
 }
 
 CommentQueryRepository::Stats CommentQueryRepository::GetStats(chen::IDB::ptr conn)
@@ -268,7 +334,8 @@ void CommentQueryRepository::InvalidateStats()
     chen::RedisUtil::Cmd(GetRedisPoolName(), "del cache:str:cmt:stats");
 }
 
-void CommentQueryRepository::CountByUsers(const std::vector<int64_t>& user_ids,
+void CommentQueryRepository::CountByUsers(
+    const std::vector<int64_t>& user_ids,
     std::vector<std::pair<int64_t, int64_t>>& rows,
     chen::IDB::ptr conn)
 {
@@ -304,7 +371,8 @@ int64_t CommentQueryRepository::CountByArticles(const std::vector<int64_t>& arti
     return total;
 }
 
-void CommentQueryRepository::ListByUserId(std::vector<DB::CommentInfo::ptr>& results,
+void CommentQueryRepository::ListByUserId(
+    std::vector<DB::CommentInfo::ptr>& results,
     int64_t user_id,
     chen::IDB::ptr conn)
 {
@@ -314,7 +382,8 @@ void CommentQueryRepository::ListByUserId(std::vector<DB::CommentInfo::ptr>& res
     DB::CommentInfoDao::QueryByUserId(results, user_id, conn);
 }
 
-void CommentQueryRepository::ListCreateTimesByUser(int64_t user_id,
+void CommentQueryRepository::ListCreateTimesByUser(
+    int64_t user_id,
     int64_t cutoff,
     std::vector<int64_t>& timestamps,
     chen::IDB::ptr conn)

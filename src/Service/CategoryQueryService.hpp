@@ -48,7 +48,8 @@ public:
 
     static bool List(int64_t requester_uid, bool admin_route, int64_t owner_uid, std::vector<Item>& out);
 
-    static bool ListAdmin(const Filter& filter,
+    static bool ListAdmin(
+        const Filter& filter,
         uint64_t offset,
         uint64_t limit,
         std::vector<Item>& out,

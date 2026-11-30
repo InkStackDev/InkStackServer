@@ -1,121 +1,82 @@
 #include "DashboardService.hpp"
 
-#include "../Manager/MessageConfigManager.hpp"
+#include "../Domain/CommentTypes.hpp"
+#include "../I18n/MessageCatalog.hpp"
 #include "../Repository/ArticleQueryRepository.hpp"
 #include "../Repository/ArticleRepository.hpp"
 #include "../Repository/CommentQueryRepository.hpp"
+#include "../Repository/FeedbackRepository.hpp"
 #include "../Repository/UserRepository.hpp"
 #include "../Util/Util.hpp"
 
+#include <Chen/Util/TimeUtil.hpp>
+
 #include <algorithm>
+#include <cmath>
 #include <ctime>
 #include <utility>
 
-namespace {
+static constexpr int32_t kShanghaiOffsetSec = 8 * 3600;
 
-int64_t PctChange(int64_t cur, int64_t prev)
+static std::string ShanghaiDate(int64_t day_index)
 {
-    if (prev == 0) {
-        return cur > 0 ? 100 : 0;
-    }
-    return (cur - prev) * 100 / prev;
+    return chen::TimeUtil::Time2StrSec(day_index * 86400 - kShanghaiOffsetSec, "%Y-%m-%d", kShanghaiOffsetSec);
 }
 
-} // namespace
+static double PctChange(int64_t cur, int64_t prev)
+{
+    if (prev == 0) {
+        return cur > 0 ? 100.0 : 0.0;
+    }
+    double value = static_cast<double>(cur - prev) * 100.0 / static_cast<double>(prev);
+    return std::round(value * 10.0) / 10.0;
+}
 
 bool DashboardService::GetStats(Stats& out)
 {
-    out = Stats{};
     auto db = GetDB();
     if (!db) {
         return false;
     }
+    return GetStats(out, db);
+}
 
-    int64_t now = time(0);
+bool DashboardService::GetStats(Stats& out, const chen::IDB::ptr& db)
+{
+    out = Stats{};
+    if (!db) {
+        return false;
+    }
+
+    int64_t now = chen::TimeUtil::GetCurrentSec();
     int64_t today_start = now - (now % 86400);
     int64_t yesterday_start = today_start - 86400;
     int64_t week_ago_start = today_start - 7 * 86400;
     int64_t two_weeks_ago_start = today_start - 14 * 86400;
 
-    std::vector<int64_t> ids;
-    UserRepository::GetAllIds(ids, true, db);
-    out.total_users = (int64_t)ids.size();
-    int64_t this_week_users = 0;
-    int64_t last_week_users = 0;
-    int64_t today_users = 0;
-    int64_t yesterday_users = 0;
-    for (auto id : ids) {
-        auto user = UserRepository::Get(id, db);
-        if (!user) {
-            continue;
-        }
-        auto ct = user->getCreateTime();
-        if (ct >= week_ago_start) {
-            this_week_users++;
-        } else if (ct >= two_weeks_ago_start) {
-            last_week_users++;
-        }
-        if (ct >= today_start) {
-            today_users++;
-        } else if (ct >= yesterday_start) {
-            yesterday_users++;
-        }
-    }
+    auto signup = UserRepository::GetSignupStats(week_ago_start, two_weeks_ago_start, today_start, yesterday_start, db);
+    out.total_users = signup.total;
+    out.new_users_today = signup.today;
 
     auto article_stats = ArticleQueryRepository::GetStats(0, -1, 0, "", db);
     out.total_articles = article_stats.total;
-    std::vector<DB::ArticleInfo::ptr> articles;
-    ArticleQueryRepository::ListByPages(articles, 0, 0, 0, -1, 0, 0x7FFFFFFF, true, db);
-    int64_t this_week_articles = 0;
-    int64_t last_week_articles = 0;
-    int64_t today_articles = 0;
-    int64_t yesterday_articles = 0;
-    for (const auto& article : articles) {
-        auto ct = article->getCreateTime();
-        if (ct >= week_ago_start) {
-            this_week_articles++;
-        } else if (ct >= two_weeks_ago_start) {
-            last_week_articles++;
-        }
-        if (ct >= today_start) {
-            today_articles++;
-        } else if (ct >= yesterday_start) {
-            yesterday_articles++;
-        }
-    }
+    auto article_activity =
+        ArticleQueryRepository::GetActivityStats(week_ago_start, two_weeks_ago_start, today_start, yesterday_start, db);
 
     auto comment_stats = CommentQueryRepository::GetStats(db);
     out.total_comments = comment_stats.total;
-    std::vector<DB::CommentInfo::ptr> comments;
-    CommentQueryRepository::ListByAdmin(comments, 1, 0x7FFFFFFFLL, 0, "", 0, -1, db);
-    int64_t this_week_comments = 0;
-    int64_t last_week_comments = 0;
-    int64_t today_comments = 0;
-    int64_t yesterday_comments = 0;
-    for (const auto& comment : comments) {
-        auto ct = comment->getCreateTime();
-        if (ct >= week_ago_start) {
-            this_week_comments++;
-        } else if (ct >= two_weeks_ago_start) {
-            last_week_comments++;
-        }
-        if (ct >= today_start) {
-            today_comments++;
-        } else if (ct >= yesterday_start) {
-            yesterday_comments++;
-        }
-    }
+    auto comment_activity =
+        CommentQueryRepository::GetActivityStats(week_ago_start, two_weeks_ago_start, today_start, yesterday_start, db);
 
-    int64_t today_visits = today_users + today_articles + today_comments;
-    int64_t yesterday_visits = yesterday_users + yesterday_articles + yesterday_comments;
+    int64_t today_visits = signup.today + article_activity.today + comment_activity.today;
+    int64_t yesterday_visits = signup.yesterday + article_activity.yesterday + comment_activity.yesterday;
 
-    out.total_users_change = PctChange(this_week_users, last_week_users);
-    out.total_articles_change = PctChange(this_week_articles, last_week_articles);
-    out.total_comments_change = PctChange(this_week_comments, last_week_comments);
+    out.total_users_change = PctChange(signup.this_week, signup.last_week);
+    out.total_articles_change = PctChange(article_activity.this_week, article_activity.last_week);
+    out.total_comments_change = PctChange(comment_activity.this_week, comment_activity.last_week);
     out.today_visits = today_visits;
     out.today_visits_change = PctChange(today_visits, yesterday_visits);
-    out.new_users_today = today_users;
-    out.new_users_today_change = PctChange(today_users, yesterday_users);
+    out.new_users_today_change = PctChange(signup.today, signup.yesterday);
     return true;
 }
 
@@ -214,8 +175,8 @@ bool DashboardService::GetActivities(int32_t limit, std::vector<Activity>& out)
         activity.type = "user_register";
         activity.title_id = "dashboard.activity.user_register";
         activity.params["name"] = users[i]->getName();
-        activity.title = MessageConfigMgr::GetInstance()->render(
-            MessageConfigMgr::GetInstance()->DefaultLanguage(), activity.title_id, activity.params);
+        activity.title = MessageCatalogRegistry::GetInstance()->render(
+            MessageCatalogRegistry::GetInstance()->DefaultLanguage(), activity.title_id, activity.params);
         activity.create_time = users[i]->getCreateTime();
         out.push_back(std::move(activity));
     }
@@ -233,8 +194,8 @@ bool DashboardService::GetActivities(int32_t limit, std::vector<Activity>& out)
         activity.title_id = "dashboard.activity.article_publish";
         activity.params["author"] = author_name;
         activity.params["title"] = articles[i]->getTitle();
-        activity.title = MessageConfigMgr::GetInstance()->render(
-            MessageConfigMgr::GetInstance()->DefaultLanguage(), activity.title_id, activity.params);
+        activity.title = MessageCatalogRegistry::GetInstance()->render(
+            MessageCatalogRegistry::GetInstance()->DefaultLanguage(), activity.title_id, activity.params);
         activity.create_time = articles[i]->getCreateTime();
         out.push_back(std::move(activity));
     }
@@ -251,8 +212,8 @@ bool DashboardService::GetActivities(int32_t limit, std::vector<Activity>& out)
         activity.title_id = "dashboard.activity.comment_create";
         activity.params["commenter"] = commenter_name;
         activity.params["title"] = article_title;
-        activity.title = MessageConfigMgr::GetInstance()->render(
-            MessageConfigMgr::GetInstance()->DefaultLanguage(), activity.title_id, activity.params);
+        activity.title = MessageCatalogRegistry::GetInstance()->render(
+            MessageCatalogRegistry::GetInstance()->DefaultLanguage(), activity.title_id, activity.params);
         activity.create_time = comment->getCreateTime();
         out.push_back(std::move(activity));
     }
@@ -301,4 +262,142 @@ bool DashboardService::GetRecentUsers(int32_t limit, std::vector<RecentUser>& ou
         out.push_back(std::move(item));
     }
     return true;
+}
+
+bool DashboardService::GetWorkbench(int32_t weeks, Workbench& out)
+{
+    out = Workbench{};
+    if (weeks < 1 || weeks > 12) {
+        weeks = 5;
+    }
+
+    auto db = GetDB();
+    if (!db) {
+        return false;
+    }
+
+    int64_t now = chen::TimeUtil::GetCurrentSec();
+    int64_t today_index = (now + kShanghaiOffsetSec) / 86400;
+    int64_t weekday = (today_index + 3) % 7; // 1970-01-01 是周四，周一为 0
+    int64_t week_start_index = today_index - weekday;
+    int64_t start_index = week_start_index - (weeks - 1) * 7;
+    int64_t start_ts = start_index * 86400 - kShanghaiOffsetSec;
+    int64_t end_ts = now + 1;
+
+    out.generated_at = now;
+    out.weeks = weeks;
+    out.start_date = ShanghaiDate(start_index);
+    out.end_date = ShanghaiDate(today_index);
+    out.timezone = "Asia/Shanghai";
+
+    std::vector<std::pair<int64_t, int64_t>> rows;
+    if (!ArticleQueryRepository::CountPublishedByDay(start_ts, end_ts, rows, db)) {
+        return false;
+    }
+    std::map<int64_t, int64_t> counts;
+    for (const auto& [day_index, count] : rows) {
+        counts[day_index] = count;
+    }
+
+    int64_t current_streak = 0;
+    for (int64_t day_index = start_index; day_index <= today_index; day_index++) {
+        int64_t count = 0;
+        auto iter = counts.find(day_index);
+        if (iter != counts.end()) {
+            count = iter->second;
+        }
+        WorkbenchDay day;
+        day.date = ShanghaiDate(day_index);
+        day.count = count;
+        out.days.push_back(std::move(day));
+        out.heat_total += count;
+        if (count > out.max_count) {
+            out.max_count = count;
+        }
+        if (count > 0) {
+            current_streak++;
+            if (current_streak > out.longest_streak) {
+                out.longest_streak = current_streak;
+            }
+        } else {
+            current_streak = 0;
+        }
+        if (day_index >= week_start_index) {
+            out.published_this_week += count;
+        }
+    }
+
+    auto article_stats = ArticleQueryRepository::GetStats(0, -1, 0, "", db);
+    out.pending_review = article_stats.pending;
+    out.published = article_stats.published;
+    out.rejected = article_stats.rejected;
+
+    std::vector<DB::ArticleInfo::ptr> articles;
+    if (!ArticleQueryRepository::ListLatestPublished(3, now, articles, db)) {
+        return false;
+    }
+    for (const auto& article : articles) {
+        if (!article) {
+            continue;
+        }
+        WorkbenchArticle item;
+        item.id = article->getId();
+        item.title = article->getTitle();
+        item.publish_time = article->getPublishTime();
+        auto author = UserRepository::Get(article->getUserId(), db);
+        if (author) {
+            item.author = author->getName();
+            item.author_avatar = author->getAvatar();
+        }
+        out.recent_articles.push_back(std::move(item));
+    }
+
+    std::vector<DB::CommentInfo::ptr> comments;
+    out.pending_comment_total = CommentQueryRepository::ListRecentByStatus(comments, CommentStatus::PENDING, 3, db);
+    for (const auto& comment : comments) {
+        if (!comment) {
+            continue;
+        }
+        WorkbenchComment item;
+        item.id = comment->getId();
+        item.content = comment->getContent();
+        item.created_at = comment->getCreateTime();
+        auto author = UserRepository::Get(comment->getUserId(), db);
+        if (author) {
+            item.author_id = author->getId();
+            item.author_name = author->getName();
+            item.author_avatar = author->getAvatar();
+        } else {
+            item.author_name = "匿名用户";
+        }
+        item.article_id = comment->getArticleId();
+        auto article = ArticleRepository::Get(comment->getArticleId(), db);
+        if (article) {
+            item.article_title = article->getTitle();
+        }
+        out.pending_comments.push_back(std::move(item));
+    }
+
+    std::vector<DB::UserFeedbackInfo::ptr> feedbacks;
+    if (!FeedbackRepository::ListRecent(2, feedbacks, out.feedback_total, db)) {
+        return false;
+    }
+    for (const auto& feedback : feedbacks) {
+        if (!feedback) {
+            continue;
+        }
+        WorkbenchFeedback item;
+        item.id = feedback->getId();
+        item.type = feedback->getType();
+        item.content = feedback->getContent();
+        item.created_at = feedback->getCreateTime();
+        auto user = UserRepository::Get(feedback->getUserId(), db);
+        if (user) {
+            item.user_name = user->getName();
+            item.user_avatar = user->getAvatar();
+        }
+        out.latest_feedback.push_back(std::move(item));
+    }
+
+    return GetStats(out.kpis, db);
 }

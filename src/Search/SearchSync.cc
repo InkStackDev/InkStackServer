@@ -17,13 +17,13 @@
 #include "DB/ArticleInfo.hpp"
 #include "DB/ArticleLabelRelInfo.hpp"
 
-#include "../Repository/ArticleQueryRepository.hpp"
-#include "../Repository/ArticleRelRepository.hpp"
-#include "../Job/RedisLease.hpp"
 #include "../Config/AppConfig.hpp"
 #include "../Config/SearchConfig.hpp"
-#include "../Util/Util.hpp"
+#include "../Job/RedisLease.hpp"
+#include "../Repository/ArticleQueryRepository.hpp"
+#include "../Repository/ArticleRelRepository.hpp"
 #include "../Repository/ArticleRepository.hpp"
+#include "../Util/Util.hpp"
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
@@ -143,7 +143,8 @@ void SearchSync::syncLoop()
                     break;
                 }
                 if (!stats.Ready || stats.IndexVersion != SS_SEARCH_INDEX_VERSION) {
-                    INFO(logger) << "search index not ready, ready=" << stats.Ready << " version=" << stats.IndexVersion << ", start snapshot";
+                    INFO(logger) << "search index not ready, ready=" << stats.Ready << " version=" << stats.IndexVersion
+                                 << ", start snapshot";
                     if (!runSnapshot()) {
                         last_stats_ms_.store(0);
                         break;
@@ -212,8 +213,9 @@ void SearchSync::cacheDirty(uint64_t article_id, const DirtyEntry& entry)
                                       "return redis.call('hset', KEYS[1], ARGV[1], ARGV[3])";
     const SearchConf conf = GetSearchConf();
     std::string value = std::to_string(entry.op) + ":" + std::to_string(entry.ts);
-    auto rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "eval %s 1 %s %llu %lld %s", kCacheScript,
-        conf.dirty_key.c_str(), (unsigned long long)article_id, (long long)entry.ts, value.c_str());
+    auto rpy = chen::RedisUtil::Cmd(
+        GetRedisPoolName(), "eval %s 1 %s %llu %lld %s", kCacheScript, conf.dirty_key.c_str(),
+        (unsigned long long)article_id, (long long)entry.ts, value.c_str());
     if (!rpy) {
         WARN(logger) << "cache dirty article to redis failed, article_id=" << article_id;
     }
@@ -259,7 +261,8 @@ void SearchSync::ackDirty(uint64_t article_id, const DirtyEntry& entry)
     static const char* kAckScript = "if redis.call('hget', KEYS[1], ARGV[1]) == ARGV[2] then "
                                     "return redis.call('hdel', KEYS[1], ARGV[1]) end return 0";
     const SearchConf conf = GetSearchConf();
-    chen::RedisUtil::Cmd(GetRedisPoolName(), "eval %s 1 %s %llu %d:%lld", kAckScript, conf.dirty_key.c_str(),
+    chen::RedisUtil::Cmd(
+        GetRedisPoolName(), "eval %s 1 %s %llu %d:%lld", kAckScript, conf.dirty_key.c_str(),
         (unsigned long long)article_id, entry.op, (long long)entry.ts);
 }
 
@@ -492,8 +495,8 @@ bool SearchSync::runSnapshot()
                     doc.LabelIds = lit->second;
                 }
 
-                batch_bytes +=
-                    doc.Title.size() + doc.Content.size() + doc.CategoryIds.size() * sizeof(uint64_t) + doc.LabelIds.size() * sizeof(uint64_t);
+                batch_bytes += doc.Title.size() + doc.Content.size() + doc.CategoryIds.size() * sizeof(uint64_t)
+                    + doc.LabelIds.size() * sizeof(uint64_t);
                 batch.push_back(std::move(doc));
                 last_id = info->getId();
 

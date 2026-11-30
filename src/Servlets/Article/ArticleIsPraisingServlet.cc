@@ -1,7 +1,7 @@
 #include "ArticleIsPraisingServlet.hpp"
 
-#include "../../Util/Util.hpp"
 #include "../../Service/ArticlePraiseRelService.hpp"
+#include "../../Util/Util.hpp"
 
 ArticleIsPraisingServlet::ArticleIsPraisingServlet()
     : BlogLoginedServlet("ArticleIsPraisingServlet")

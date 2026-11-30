@@ -7,6 +7,8 @@
  */
 #include "OrganizationRepoPrsSyncServlet.hpp"
 
+#include <Chen/Util/Async.hpp>
+
 #include "../../Service/OrganizationRepoPrService.hpp"
 #include "../../Service/OrganizationRepoService.hpp"
 #include "../../Util/Util.hpp"
@@ -142,7 +144,7 @@ int32_t OrganizationRepoPrsSyncServlet::handle(
         }
 
         // 异步调度全量同步
-        chen::Scheduler::GetThis()->schedule([repo_id, url, token]() {
+        chen::async::Detach("org-pr-sync", [repo_id, url, token]() -> void {
             OrganizationRepoPrService::SyncFromGitHub(repo_id, url, token);
         });
     } while (0);

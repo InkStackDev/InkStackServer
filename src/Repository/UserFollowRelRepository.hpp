@@ -18,7 +18,8 @@ class UserFollowRelRepository {
 public:
     static DB::UserFollowRelInfo::ptr Get(int64_t id, chen::IDB::ptr conn);
 
-    static DB::UserFollowRelInfo::ptr GetByFollowerAndFollowing(int64_t follower_id,
+    static DB::UserFollowRelInfo::ptr GetByFollowerAndFollowing(
+        int64_t follower_id,
         int64_t following_id,
         chen::IDB::ptr conn);
 
@@ -30,13 +31,15 @@ public:
 
     static void Evict(int64_t id);
 
-    static void ListFollowing(std::vector<DB::UserFollowRelInfo::ptr>& results,
+    static void ListFollowing(
+        std::vector<DB::UserFollowRelInfo::ptr>& results,
         int64_t follower_id,
         uint64_t offset,
         uint64_t size,
         chen::IDB::ptr conn);
 
-    static void ListFollowers(std::vector<DB::UserFollowRelInfo::ptr>& results,
+    static void ListFollowers(
+        std::vector<DB::UserFollowRelInfo::ptr>& results,
         int64_t following_id,
         uint64_t offset,
         uint64_t size,

@@ -9,7 +9,8 @@
 
 #include <utility>
 
-bool AdminCommentService::List(int64_t page_num,
+bool AdminCommentService::List(
+    int64_t page_num,
     int64_t page_size,
     int32_t status,
     const std::string& keyword,

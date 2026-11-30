@@ -10,7 +10,8 @@
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
-DB::BackupRecordInfo::ptr BackupRecordService::Create(int64_t uid,
+DB::BackupRecordInfo::ptr BackupRecordService::Create(
+    int64_t uid,
     const std::string& type,
     const std::string& name,
     const std::string& description)
@@ -95,7 +96,8 @@ DB::BackupRecordInfo::ptr BackupRecordService::Get(int64_t id)
     return BackupRecordRepository::Get(id, db);
 }
 
-bool BackupRecordService::List(std::vector<DB::BackupRecordInfo::ptr>& out,
+bool BackupRecordService::List(
+    std::vector<DB::BackupRecordInfo::ptr>& out,
     int64_t& total,
     const std::string& search,
     const std::string& type,
@@ -121,7 +123,8 @@ DB::ExportRecordInfo::ptr ExportRecordService::Get(int64_t id)
     return ExportRecordRepository::Get(id, db);
 }
 
-bool ExportRecordService::List(std::vector<DB::ExportRecordInfo::ptr>& out,
+bool ExportRecordService::List(
+    std::vector<DB::ExportRecordInfo::ptr>& out,
     int64_t& total,
     const std::string& search,
     const std::string& type,

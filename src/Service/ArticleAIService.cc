@@ -11,7 +11,8 @@ static chen::Logger::ptr logger = LOG_ROOT();
 
 static const char* kSystemPrompt = "You are a professional article summarization assistant.";
 
-ArticleAIService::Result ArticleAIService::Summarize(const Viewer& viewer,
+ArticleAIService::Result ArticleAIService::Summarize(
+    const Viewer& viewer,
     int64_t article_id,
     const LlmClient::ChunkCallback& on_chunk,
     const LlmClient::ErrorCallback& on_error,

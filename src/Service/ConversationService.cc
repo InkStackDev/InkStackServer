@@ -14,10 +14,8 @@
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
-namespace {
 /// 会话读改写锁（未读数、隐藏标志），避免同一 worker 内并发丢更新
-FiberMutex g_conversation_mutex;
-} // namespace
+static FiberMutex g_conversation_mutex;
 
 DB::ConversationInfo::ptr ConversationService::GetOrCreate(int64_t uid_a, int64_t uid_b)
 {
@@ -79,7 +77,8 @@ DB::ConversationInfo::ptr ConversationService::GetOrCreate(int64_t uid_a, int64_
     return conv;
 }
 
-ConversationService::GetResult ConversationService::GetForUser(int64_t conversation_id,
+ConversationService::GetResult ConversationService::GetForUser(
+    int64_t conversation_id,
     int64_t uid,
     DB::ConversationInfo::ptr& out)
 {
@@ -104,7 +103,8 @@ void ConversationService::ListConversations(std::vector<DB::ConversationInfo::pt
     ConversationRepository::ListForUser(results, uid, GetDB());
 }
 
-void ConversationService::ListMessages(std::vector<DB::ConversationMessageInfo::ptr>& results,
+void ConversationService::ListMessages(
+    std::vector<DB::ConversationMessageInfo::ptr>& results,
     int64_t conversation_id,
     int32_t offset,
     int32_t limit)
@@ -112,7 +112,8 @@ void ConversationService::ListMessages(std::vector<DB::ConversationMessageInfo::
     ConversationMessageRepository::ListByConversation(results, conversation_id, offset, limit, GetDB());
 }
 
-DB::ConversationMessageInfo::ptr ConversationService::SendMessage(int64_t conversation_id,
+DB::ConversationMessageInfo::ptr ConversationService::SendMessage(
+    int64_t conversation_id,
     int64_t sender_id,
     const std::string& text)
 {

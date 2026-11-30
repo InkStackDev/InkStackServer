@@ -5,10 +5,10 @@
 #include <Chen/Log/Log.hpp>
 
 #include "../../Auth/AuthService.hpp"
-#include "../../Util/TotpUtil.hpp"
-#include "../../Util/Util.hpp"
 #include "../../Config/AppConfig.hpp"
 #include "../../Service/UserService.hpp"
+#include "../../Util/TotpUtil.hpp"
+#include "../../Util/Util.hpp"
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
@@ -20,7 +20,8 @@ User2FAVerifyServlet::User2FAVerifyServlet()
 {
 }
 
-int32_t User2FAVerifyServlet::handle(chen::http::HttpRequest::ptr request,
+int32_t User2FAVerifyServlet::handle(
+    chen::http::HttpRequest::ptr request,
     chen::http::HttpResponse::ptr response,
     chen::http::HttpSession::ptr session,
     Result::ptr result)

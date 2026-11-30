@@ -11,12 +11,12 @@
 
 #include "DB/UserRecoveryCodeInfo.hpp"
 
+#include "../Config/AppConfig.hpp"
+#include "../Domain/UserTypes.hpp"
 #include "../Repository/UserRecoveryCodeRepository.hpp"
 #include "../Repository/UserRepository.hpp"
 #include "../Util/TotpUtil.hpp"
 #include "../Util/Util.hpp"
-#include "../Config/AppConfig.hpp"
-#include "../Domain/UserTypes.hpp"
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
@@ -25,9 +25,7 @@ std::string UserService::GenerateToken()
     return chen::EncryptorUtil::MD5(chen::RandomUtil::RandString(32));
 }
 
-namespace {
-
-std::string BuildOAuthAccount(chen::IDB::ptr db, const std::string& open_id, const std::string& login)
+static std::string BuildOAuthAccount(chen::IDB::ptr db, const std::string& open_id, const std::string& login)
 {
     if (IsValidAccount(login) && !UserRepository::GetByAccount(login, db)) {
         return login;
@@ -56,7 +54,8 @@ std::string BuildOAuthAccount(chen::IDB::ptr db, const std::string& open_id, con
     return candidate;
 }
 
-std::string BuildOAuthName(chen::IDB::ptr db,
+static std::string BuildOAuthName(
+    chen::IDB::ptr db,
     const std::string& open_id,
     const std::string& uname,
     const std::string& login)
@@ -77,8 +76,6 @@ std::string BuildOAuthName(chen::IDB::ptr db,
     }
     return candidate;
 }
-
-} // namespace
 
 DB::UserInfo::ptr UserService::Get(int64_t uid)
 {
@@ -181,7 +178,8 @@ bool UserService::UpgradePasswordHash(int64_t uid, const std::string& old_hash, 
     return true;
 }
 
-UserService::UpdateProfileResult UserService::UpdateProfile(int64_t uid,
+UserService::UpdateProfileResult UserService::UpdateProfile(
+    int64_t uid,
     const ProfileUpdate& input,
     bool& password_changed)
 {
@@ -328,7 +326,8 @@ UserService::SetPasswordResult UserService::SetPassword(int64_t uid, const std::
     return SetPasswordResult::Ok;
 }
 
-UserService::SetPasswordResult UserService::SetPasswordByEmail(const std::string& email,
+UserService::SetPasswordResult UserService::SetPasswordByEmail(
+    const std::string& email,
     const std::string& plain,
     DB::UserInfo::ptr& out)
 {
@@ -420,7 +419,8 @@ bool UserService::RecoverUsers(const std::vector<int64_t>& ids, std::vector<int6
     return true;
 }
 
-UserService::AdminUpdateResult UserService::AdminUpdate(int64_t uid,
+UserService::AdminUpdateResult UserService::AdminUpdate(
+    int64_t uid,
     const AdminUpdateInput& input,
     DB::UserInfo::ptr& out,
     bool& revoke_sessions)
@@ -570,7 +570,8 @@ UserService::Begin2faResult UserService::BeginEnable2FA(int64_t uid, std::string
     return Begin2faResult::Ok;
 }
 
-UserService::Confirm2faResult UserService::ConfirmEnable2FA(int64_t uid,
+UserService::Confirm2faResult UserService::ConfirmEnable2FA(
+    int64_t uid,
     const std::string& secret,
     const std::string& code,
     std::vector<std::string>& recovery_codes)
@@ -635,7 +636,8 @@ UserService::Confirm2faResult UserService::ConfirmEnable2FA(int64_t uid,
     return Confirm2faResult::Ok;
 }
 
-UserService::Reset2faResult UserService::Reset2FA(int64_t uid,
+UserService::Reset2faResult UserService::Reset2FA(
+    int64_t uid,
     const std::string& recovery_code,
     std::string& new_secret,
     std::string& new_otp_uri)
@@ -728,7 +730,8 @@ UserService::ConsumeRecoveryResult UserService::ConsumeRecoveryCode(int64_t uid,
     return ConsumeRecoveryResult::Ok;
 }
 
-UserService::FindOrCreateOAuthResult UserService::FindOrCreateOAuthUser(const OAuthUserInput& input,
+UserService::FindOrCreateOAuthResult UserService::FindOrCreateOAuthUser(
+    const OAuthUserInput& input,
     DB::UserInfo::ptr& out)
 {
     out.reset();

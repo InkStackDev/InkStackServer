@@ -24,7 +24,8 @@ public:
      * @param rows 日期（YYYY-MM-DD）→ 数量
      * @param merged_only 只统计已合入的 PR
      */
-    static bool CountByDay(std::vector<std::pair<std::string, int64_t>>& rows,
+    static bool CountByDay(
+        std::vector<std::pair<std::string, int64_t>>& rows,
         const OrgScope& scope,
         int64_t org_id,
         time_t start,
@@ -35,7 +36,8 @@ public:
     /**
      * @brief 统计已有人工评审结论的 PR 数（review_status 非空且非 pending）
      */
-    static bool CountReviewed(const OrgScope& scope,
+    static bool CountReviewed(
+        const OrgScope& scope,
         int64_t org_id,
         time_t start,
         time_t end,
@@ -45,7 +47,8 @@ public:
     /**
      * @brief 统计评审通过的 PR 数
      */
-    static bool CountApproved(const OrgScope& scope,
+    static bool CountApproved(
+        const OrgScope& scope,
         int64_t org_id,
         time_t start,
         time_t end,
@@ -55,7 +58,8 @@ public:
     /**
      * @brief 统计时间范围内创建的 PR 数
      */
-    static bool CountCreated(const OrgScope& scope,
+    static bool CountCreated(
+        const OrgScope& scope,
         int64_t org_id,
         time_t start,
         time_t end,

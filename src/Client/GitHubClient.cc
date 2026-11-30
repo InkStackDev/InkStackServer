@@ -19,9 +19,7 @@
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
-namespace {
-
-std::map<std::string, std::string> BuildHeaders(const std::string& token, const GitHubConf& conf)
+static std::map<std::string, std::string> BuildHeaders(const std::string& token, const GitHubConf& conf)
 {
     std::map<std::string, std::string> headers;
     headers["Accept"] = "application/vnd.github.v3+json";
@@ -33,7 +31,7 @@ std::map<std::string, std::string> BuildHeaders(const std::string& token, const 
     return headers;
 }
 
-bool IsRateLimited(const chen::http::HttpResponse::ptr& response)
+static bool IsRateLimited(const chen::http::HttpResponse::ptr& response)
 {
     if (!response) {
         return false;
@@ -48,7 +46,8 @@ bool IsRateLimited(const chen::http::HttpResponse::ptr& response)
     return false;
 }
 
-bool DoRequestWithRetry(chen::http::HttpMethod method,
+static bool DoRequestWithRetry(
+    chen::http::HttpMethod method,
     const std::string& url,
     const std::map<std::string, std::string>& headers,
     const std::string& request_body,
@@ -152,7 +151,8 @@ bool DoRequestWithRetry(chen::http::HttpMethod method,
     return false;
 }
 
-bool DoGetWithRetry(const std::string& url,
+static bool DoGetWithRetry(
+    const std::string& url,
     const std::string& token,
     int64_t timeout_ms,
     ClientError& error,
@@ -164,7 +164,7 @@ bool DoGetWithRetry(const std::string& url,
     return DoRequestWithRetry(chen::http::HttpMethod::GET, url, headers, "", timeout_ms, error, body, link_header);
 }
 
-std::string GetNextPageUrl(const std::string& link_header)
+static std::string GetNextPageUrl(const std::string& link_header)
 {
     size_t pos = 0;
     while (pos < link_header.size()) {
@@ -190,7 +190,7 @@ std::string GetNextPageUrl(const std::string& link_header)
     return "";
 }
 
-std::string JsonStr(const Json::Value& value, const char* key)
+static std::string JsonStr(const Json::Value& value, const char* key)
 {
     if (!value.isMember(key) || !value[key].isString()) {
         return "";
@@ -198,7 +198,7 @@ std::string JsonStr(const Json::Value& value, const char* key)
     return value[key].asString();
 }
 
-int64_t JsonTime(const Json::Value& value, const char* key)
+static int64_t JsonTime(const Json::Value& value, const char* key)
 {
     if (!value.isMember(key) || !value[key].isString()) {
         return 0;
@@ -206,7 +206,7 @@ int64_t JsonTime(const Json::Value& value, const char* key)
     return chen::TimeUtil::Str2Time(value[key].asCString());
 }
 
-void ParsePullRequest(const Json::Value& value, GitHubPullRequest& pr)
+static void ParsePullRequest(const Json::Value& value, GitHubPullRequest& pr)
 {
     if (!value.isObject()) {
         return;
@@ -243,8 +243,6 @@ void ParsePullRequest(const Json::Value& value, GitHubPullRequest& pr)
         pr.changed_files = value["changed_files"].asInt();
     }
 }
-
-} // namespace
 
 ClientResult<GitHubRepoInfo> GitHubClient::GetRepo(const std::string& token, const std::string& repo_path)
 {
@@ -288,7 +286,8 @@ ClientResult<GitHubRepoInfo> GitHubClient::GetRepo(const std::string& token, con
     return result;
 }
 
-ClientResult<std::vector<GitHubPullRequest>> GitHubClient::ListPullRequests(const std::string& token,
+ClientResult<std::vector<GitHubPullRequest>> GitHubClient::ListPullRequests(
+    const std::string& token,
     const std::string& repo_path,
     int32_t per_page,
     int32_t max_pages)
@@ -342,7 +341,8 @@ ClientResult<std::vector<GitHubPullRequest>> GitHubClient::ListPullRequests(cons
     return result;
 }
 
-ClientResult<GitHubPullRequest> GitHubClient::GetPullRequest(const std::string& token,
+ClientResult<GitHubPullRequest> GitHubClient::GetPullRequest(
+    const std::string& token,
     const std::string& repo_path,
     int32_t number)
 {
@@ -373,7 +373,8 @@ ClientResult<GitHubPullRequest> GitHubClient::GetPullRequest(const std::string& 
     return result;
 }
 
-ClientResult<GitHubReviewSummary> GitHubClient::GetReviewSummary(const std::string& token,
+ClientResult<GitHubReviewSummary> GitHubClient::GetReviewSummary(
+    const std::string& token,
     const std::string& repo_path,
     int32_t number)
 {
@@ -432,7 +433,8 @@ ClientResult<GitHubReviewSummary> GitHubClient::GetReviewSummary(const std::stri
     return result;
 }
 
-ClientResult<GitHubOAuthToken> GitHubClient::ExchangeOAuthCode(const std::string& client_id,
+ClientResult<GitHubOAuthToken> GitHubClient::ExchangeOAuthCode(
+    const std::string& client_id,
     const std::string& client_secret,
     const std::string& code,
     const std::string& redirect_uri)
@@ -457,8 +459,9 @@ ClientResult<GitHubOAuthToken> GitHubClient::ExchangeOAuthCode(const std::string
     std::string response_body;
     std::string link_header;
     std::string url = conf.oauth_base + "/login/oauth/access_token";
-    if (!DoRequestWithRetry(chen::http::HttpMethod::POST, url, headers, body, conf.detail_timeout_ms, result.error,
-            response_body, link_header)) {
+    if (!DoRequestWithRetry(
+            chen::http::HttpMethod::POST, url, headers, body, conf.detail_timeout_ms, result.error, response_body,
+            link_header)) {
         result.detail = "oauth token request failed";
         return result;
     }

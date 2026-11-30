@@ -4,9 +4,7 @@
 
 #include "../Cache/EntityCache.hpp"
 
-namespace {
-
-struct OrganizationApplyCodec {
+struct OrganizationApplyRepositoryCodec {
     static DB::OrganizationApplyInfo::ptr Decode(const Json::Value& v)
     {
         auto info = std::make_shared<DB::OrganizationApplyInfo>();
@@ -25,9 +23,7 @@ struct OrganizationApplyCodec {
     }
 };
 
-const EntityCache<DB::OrganizationApplyInfo, OrganizationApplyCodec> g_apply_cache{{"org_apply", 60}};
-
-} // namespace
+const EntityCache<DB::OrganizationApplyInfo, OrganizationApplyRepositoryCodec> g_apply_cache{{"org_apply", 60}};
 
 DB::OrganizationApplyInfo::ptr OrganizationApplyRepository::Get(int64_t id, chen::IDB::ptr conn)
 {
@@ -65,7 +61,8 @@ void OrganizationApplyRepository::Evict(int64_t id)
     g_apply_cache.Evict(id);
 }
 
-int64_t OrganizationApplyRepository::ListByPages(std::vector<DB::OrganizationApplyInfo::ptr>& results,
+int64_t OrganizationApplyRepository::ListByPages(
+    std::vector<DB::OrganizationApplyInfo::ptr>& results,
     uint64_t offset,
     uint64_t limit,
     int32_t status,
@@ -90,7 +87,8 @@ int64_t OrganizationApplyRepository::ListByPages(std::vector<DB::OrganizationApp
     return total;
 }
 
-int64_t OrganizationApplyRepository::ListByUser(std::vector<DB::OrganizationApplyInfo::ptr>& results,
+int64_t OrganizationApplyRepository::ListByUser(
+    std::vector<DB::OrganizationApplyInfo::ptr>& results,
     int64_t user_id,
     uint64_t offset,
     uint64_t limit,

@@ -2,14 +2,14 @@
 
 #include "../../Util/Util.hpp"
 
-#include <Chen/IOManager/IOManager.hpp>
 #include <Chen/Log/Log.hpp>
+#include <Chen/Util/Async.hpp>
 #include <json/json.h>
 
-#include <vector>
-#include "../../Service/UserQueryService.hpp"
-#include "../../Service/NotificationService.hpp"
 #include "../../Message/MessageRouter.hpp"
+#include "../../Service/NotificationService.hpp"
+#include "../../Service/UserQueryService.hpp"
+#include <vector>
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
@@ -107,7 +107,7 @@ int32_t NotificationSendServlet::handle(
             }
 
             // 给每个用户创建普通通知（is_broadcast=0）并 WS 推送
-            chen::IOManager::GetThis()->schedule([ntf, msg, user_ids]() mutable {
+            chen::async::Detach("notify-broadcast", [ntf, msg, user_ids]() mutable -> void {
                 for (auto target_uid : user_ids) {
                     ntf.user_id = target_uid;
                     NotificationService::AddNotification(ntf);
@@ -115,7 +115,8 @@ int32_t NotificationSendServlet::handle(
                 BroadcastNotification(msg);
             });
 
-            INFO(logger) << "[NOTIFY] broadcast scheduled: type=" << type << " title=" << title << " count=" << user_ids.size();
+            INFO(logger) << "[NOTIFY] broadcast scheduled: type=" << type << " title=" << title
+                         << " count=" << user_ids.size();
         } else if (target == "users") {
             std::string user_ids_str = request->getParam("user_ids");
             if (user_ids_str.empty()) {
@@ -147,7 +148,8 @@ int32_t NotificationSendServlet::handle(
                     sent++;
                 }
             }
-            INFO(logger) << "[NOTIFY] send to users: count=" << ids.size() << " sent=" << sent << " type=" << type << " title=" << title;
+            INFO(logger) << "[NOTIFY] send to users: count=" << ids.size() << " sent=" << sent << " type=" << type
+                         << " title=" << title;
         } else {
             result->setErrno(NOTIFICATION_INVALID_TARGET);
             break;

@@ -26,14 +26,16 @@ public:
 
     static void Evict(int64_t id);
 
-    static int64_t ListByPages(std::vector<DB::OrganizationApplyInfo::ptr>& results,
+    static int64_t ListByPages(
+        std::vector<DB::OrganizationApplyInfo::ptr>& results,
         uint64_t offset,
         uint64_t limit,
         int32_t status,
         bool is_valid,
         chen::IDB::ptr conn);
 
-    static int64_t ListByUser(std::vector<DB::OrganizationApplyInfo::ptr>& results,
+    static int64_t ListByUser(
+        std::vector<DB::OrganizationApplyInfo::ptr>& results,
         int64_t user_id,
         uint64_t offset,
         uint64_t limit,

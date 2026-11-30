@@ -28,13 +28,15 @@ public:
 
     static void Evict(int64_t id);
 
-    static void ListByArticle(std::vector<DB::ArticlePraiseRelInfo::ptr>& results,
+    static void ListByArticle(
+        std::vector<DB::ArticlePraiseRelInfo::ptr>& results,
         int64_t article_id,
         uint64_t offset,
         uint64_t size,
         chen::IDB::ptr conn);
 
-    static void ListByUser(std::vector<DB::ArticlePraiseRelInfo::ptr>& results,
+    static void ListByUser(
+        std::vector<DB::ArticlePraiseRelInfo::ptr>& results,
         int64_t user_id,
         uint64_t offset,
         uint64_t size,

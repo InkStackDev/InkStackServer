@@ -19,12 +19,11 @@
 #include <Chen/Util/TypeUtil.hpp>
 
 #include "../Config/AppConfig.hpp"
-#include "../Manager/WSConnectionManager.hpp"
 #include "../Util/FiberMutex.hpp"
+#include "WSConnectionRegistry.hpp"
+#include "WSMessage.hpp"
 
 static chen::Logger::ptr logger = LOG_ROOT();
-
-namespace {
 
 constexpr int kPollIntervalMs = 50;
 constexpr int kMaxPollPerTick = 200;
@@ -34,35 +33,35 @@ constexpr int kDeviceTtlSec = 120;
 constexpr int kInboxTtlSec = 120;
 constexpr int kWorkerDevicesTtlSec = 3600;
 
-const char* kWorkersKey = "ws:workers";
-const char* kOnlineUsersKey = "ws:online:users";
+static const char* kWorkersKey = "ws:workers";
+static const char* kOnlineUsersKey = "ws:online:users";
 
-std::string UserKey(int64_t uid)
+static std::string UserKey(int64_t uid)
 {
     return "ws:user:" + std::to_string(uid);
 }
 
-std::string DeviceKey(const std::string& device_id)
+static std::string DeviceKey(const std::string& device_id)
 {
     return "ws:device:" + device_id;
 }
 
-std::string WorkerDevicesKey(const std::string& worker_id)
+static std::string WorkerDevicesKey(const std::string& worker_id)
 {
     return "ws:worker_devices:" + worker_id;
 }
 
-std::string InboxKey(const std::string& worker_id)
+static std::string InboxKey(const std::string& worker_id)
 {
     return "ws:inbox:" + worker_id;
 }
 
-std::string Member(int64_t uid, const std::string& device_id)
+static std::string Member(int64_t uid, const std::string& device_id)
 {
     return std::to_string(uid) + ":" + device_id;
 }
 
-bool GetString(const std::string& key, std::string& out)
+static bool GetString(const std::string& key, std::string& out)
 {
     auto rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "get %s", key.c_str());
     if (!rpy || rpy->type != REDIS_REPLY_STRING || !rpy->str) {
@@ -72,7 +71,7 @@ bool GetString(const std::string& key, std::string& out)
     return true;
 }
 
-int64_t GetCard(const std::string& key)
+static int64_t GetCard(const std::string& key)
 {
     auto rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "scard %s", key.c_str());
     if (!rpy || rpy->type != REDIS_REPLY_INTEGER) {
@@ -81,7 +80,7 @@ int64_t GetCard(const std::string& key)
     return rpy->integer;
 }
 
-bool DelIfEquals(const std::string& key, const std::string& expected)
+static bool DelIfEquals(const std::string& key, const std::string& expected)
 {
     static const char* kScript = "if redis.call('get', KEYS[1]) == ARGV[1] then "
                                  "return redis.call('del', KEYS[1]) end return 0";
@@ -89,7 +88,11 @@ bool DelIfEquals(const std::string& key, const std::string& expected)
     return rpy && rpy->type == REDIS_REPLY_INTEGER && rpy->integer > 0;
 }
 
-Json::Value MakePayload(const std::string& kind, int64_t uid, const std::string& device_id, const std::string& message)
+static Json::Value MakePayload(
+    const std::string& kind,
+    int64_t uid,
+    const std::string& device_id,
+    const std::string& message)
 {
     Json::Value v;
     v["k"] = kind;
@@ -103,7 +106,7 @@ Json::Value MakePayload(const std::string& kind, int64_t uid, const std::string&
     return v;
 }
 
-bool ParseMember(const std::string& value, int64_t& uid, std::string& device_id)
+static bool ParseMember(const std::string& value, int64_t& uid, std::string& device_id)
 {
     auto pos = value.find(':');
     if (pos == std::string::npos || pos == 0 || pos + 1 >= value.size()) {
@@ -117,9 +120,9 @@ bool ParseMember(const std::string& value, int64_t& uid, std::string& device_id)
     return !device_id.empty();
 }
 
-class RedisMessageRouter : public MessageRouter {
+class MessageRouterRedis : public MessageRouter {
 public:
-    RedisMessageRouter()
+    MessageRouterRedis()
         : worker_id_(std::to_string(GetServerInstanceId()) + ":" + std::to_string(::getpid()))
     {
     }
@@ -165,17 +168,16 @@ public:
             heartbeat_timer_->cancel();
             heartbeat_timer_.reset();
         }
-        CleanupWorker(worker_id_);
         INFO(logger) << "redis message router stopped, worker=" << worker_id_;
     }
 
     int32_t SendToUser(int64_t user_id, const std::string& message) override
     {
         if (!started_.load()) {
-            return WSMgr::GetInstance()->sendToUser(user_id, message);
+            return WSRegistry::GetInstance()->sendToUser(user_id, message);
         }
 
-        int32_t local = WSMgr::GetInstance()->sendToUser(user_id, message);
+        int32_t local = WSRegistry::GetInstance()->sendToUser(user_id, message);
         bool queued = false;
 
         auto rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "smembers %s", UserKey(user_id).c_str());
@@ -208,9 +210,9 @@ public:
     int32_t SendToDevice(const std::string& device_id, const std::string& message) override
     {
         if (!started_.load()) {
-            return WSMgr::GetInstance()->sendToDevice(device_id, message);
+            return WSRegistry::GetInstance()->sendToDevice(device_id, message);
         }
-        if (WSMgr::GetInstance()->sendToDevice(device_id, message) == 0) {
+        if (WSRegistry::GetInstance()->sendToDevice(device_id, message) == 0) {
             return 0;
         }
 
@@ -229,7 +231,7 @@ public:
 
     void CloseDevice(const std::string& device_id, const std::string& message) override
     {
-        if (WSMgr::GetInstance()->closeDevice(device_id, message)) {
+        if (WSRegistry::GetInstance()->closeDevice(device_id, message)) {
             return;
         }
         if (!started_.load()) {
@@ -252,7 +254,7 @@ public:
 
     void CloseUser(int64_t user_id, const std::string& message) override
     {
-        WSMgr::GetInstance()->closeUser(user_id, message);
+        WSRegistry::GetInstance()->closeUser(user_id, message);
         if (!started_.load()) {
             return;
         }
@@ -288,7 +290,7 @@ public:
 
     void Broadcast(const std::string& message) override
     {
-        WSMgr::GetInstance()->broadcast(message);
+        WSRegistry::GetInstance()->broadcast(message);
         if (!started_.load()) {
             return;
         }
@@ -319,7 +321,7 @@ public:
         if (count >= 0) {
             return count;
         }
-        return WSMgr::GetInstance()->onlineUserCount();
+        return WSRegistry::GetInstance()->onlineUserCount();
     }
 
     void BroadcastPresence() override
@@ -333,12 +335,12 @@ public:
 
     bool IsUserOnline(int64_t user_id) override
     {
-        if (!started_.load() || WSMgr::GetInstance()->isUserOnline(user_id)) {
-            return WSMgr::GetInstance()->isUserOnline(user_id);
+        if (!started_.load() || WSRegistry::GetInstance()->isUserOnline(user_id)) {
+            return WSRegistry::GetInstance()->isUserOnline(user_id);
         }
         auto rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "smembers %s", UserKey(user_id).c_str());
         if (!rpy || rpy->type != REDIS_REPLY_ARRAY) {
-            return WSMgr::GetInstance()->isUserOnline(user_id);
+            return WSRegistry::GetInstance()->isUserOnline(user_id);
         }
         for (size_t i = 0; i < rpy->elements; ++i) {
             if (!rpy->element[i] || !rpy->element[i]->str) {
@@ -360,15 +362,15 @@ public:
 
     bool IsDeviceOnline(const std::string& device_id) override
     {
-        if (!started_.load() || WSMgr::GetInstance()->isDeviceOnline(device_id)) {
-            return WSMgr::GetInstance()->isDeviceOnline(device_id);
+        if (!started_.load() || WSRegistry::GetInstance()->isDeviceOnline(device_id)) {
+            return WSRegistry::GetInstance()->isDeviceOnline(device_id);
         }
         std::string owner;
         if (!GetString(DeviceKey(device_id), owner)) {
-            return WSMgr::GetInstance()->isDeviceOnline(device_id);
+            return WSRegistry::GetInstance()->isDeviceOnline(device_id);
         }
         if (owner == worker_id_) {
-            return WSMgr::GetInstance()->isDeviceOnline(device_id);
+            return WSRegistry::GetInstance()->isDeviceOnline(device_id);
         }
         return WorkerAlive(owner);
     }
@@ -380,7 +382,8 @@ public:
         }
         if (added) {
             if (old_user_id > 0 && old_user_id != user_id) {
-                chen::RedisUtil::Cmd(GetRedisPoolName(), "srem %s %s", WorkerDevicesKey(worker_id_).c_str(),
+                chen::RedisUtil::Cmd(
+                    GetRedisPoolName(), "srem %s %s", WorkerDevicesKey(worker_id_).c_str(),
                     Member(old_user_id, device_id).c_str());
                 RemoveUserDevice(old_user_id, device_id);
             }
@@ -419,7 +422,8 @@ private:
 
         chen::RedisUtil::Cmd(GetRedisPoolName(), "srem %s %s", UserKey(user_id).c_str(), device_id.c_str());
         if (!owner_id.empty()) {
-            chen::RedisUtil::Cmd(GetRedisPoolName(), "srem %s %s", WorkerDevicesKey(owner_id).c_str(),
+            chen::RedisUtil::Cmd(
+                GetRedisPoolName(), "srem %s %s", WorkerDevicesKey(owner_id).c_str(),
                 Member(user_id, device_id).c_str());
             DelIfEquals(DeviceKey(device_id), owner_id);
         }
@@ -470,7 +474,7 @@ private:
             GetRedisPoolName(), "zadd %s %lld %s", kWorkersKey, static_cast<long long>(now), worker_id_.c_str());
 
         std::vector<std::pair<int64_t, std::string>> devices;
-        WSMgr::GetInstance()->snapshot(devices);
+        WSRegistry::GetInstance()->snapshot(devices);
         for (const auto& item : devices) {
             AddPresence(item.first, item.second);
         }
@@ -479,8 +483,8 @@ private:
             GetRedisPoolName(), "expire %s %d", WorkerDevicesKey(worker_id_).c_str(), kWorkerDevicesTtlSec);
         chen::RedisUtil::Cmd(GetRedisPoolName(), "expire %s %d", InboxKey(worker_id_).c_str(), kInboxTtlSec);
 
-        auto stale = chen::RedisUtil::Cmd(
-            GetRedisPoolName(), "zrangebyscore %s -inf %lld", kWorkersKey, static_cast<long long>(now - kWorkerTtlSec));
+        auto stale =
+            chen::RedisUtil::Cmd(GetRedisPoolName(), "zrangebyscore %s -inf %lld", kWorkersKey, now - kWorkerTtlSec);
         if (stale && stale->type == REDIS_REPLY_ARRAY) {
             for (size_t i = 0; i < stale->elements; ++i) {
                 if (!stale->element[i] || !stale->element[i]->str) {
@@ -492,8 +496,7 @@ private:
                 }
             }
         }
-        chen::RedisUtil::Cmd(GetRedisPoolName(), "zremrangebyscore %s -inf %lld", kWorkersKey,
-            static_cast<long long>(now - kWorkerTtlSec));
+        chen::RedisUtil::Cmd(GetRedisPoolName(), "zremrangebyscore %s -inf %lld", kWorkersKey, now - kWorkerTtlSec);
     }
 
     bool Enqueue(const std::string& worker_id, const Json::Value& payload)
@@ -525,15 +528,15 @@ private:
             std::string kind = root["k"].asString();
             std::string message = root["msg"].asString();
             if (kind == "user") {
-                WSMgr::GetInstance()->sendToUser(root["uid"].asInt64(), message);
+                WSRegistry::GetInstance()->sendToUser(root["uid"].asInt64(), message);
             } else if (kind == "device") {
-                WSMgr::GetInstance()->sendToDevice(root["device"].asString(), message);
+                WSRegistry::GetInstance()->sendToDevice(root["device"].asString(), message);
             } else if (kind == "broadcast") {
-                WSMgr::GetInstance()->broadcast(message);
+                WSRegistry::GetInstance()->broadcast(message);
             } else if (kind == "close_device") {
-                WSMgr::GetInstance()->closeDevice(root["device"].asString(), message);
+                WSRegistry::GetInstance()->closeDevice(root["device"].asString(), message);
             } else if (kind == "close_user") {
-                WSMgr::GetInstance()->closeUser(root["uid"].asInt64(), message);
+                WSRegistry::GetInstance()->closeUser(root["uid"].asInt64(), message);
             }
         }
     }
@@ -545,27 +548,31 @@ private:
     chen::Timer::ptr heartbeat_timer_;
 };
 
-FiberMutex g_router_mutex;
-MessageRouter::ptr g_router;
+static FiberMutex g_router_mutex;
+static MessageRouter::ptr g_router;
 
-void InstallObserver(const MessageRouter::ptr& router)
+static void InstallObserver(const MessageRouter::ptr& router)
 {
     std::weak_ptr<MessageRouter> weak = router;
-    WSMgr::GetInstance()->setConnectionObserver(
+    auto registry = WSRegistry::GetInstance();
+    registry->setConnectionObserver(
         [weak](bool added, int64_t user_id, const std::string& device_id, int64_t old_user_id) {
             if (auto current = weak.lock()) {
                 current->OnConnection(added, user_id, device_id, old_user_id);
             }
         });
+    registry->setPresenceCallback([weak]() {
+        if (auto current = weak.lock()) {
+            current->BroadcastPresence();
+        }
+    });
 }
-
-} // namespace
 
 MessageRouter::ptr MessageRouter::Get()
 {
     FiberMutex::Lock lock(g_router_mutex);
     if (!g_router) {
-        g_router = std::make_shared<RedisMessageRouter>();
+        g_router = std::make_shared<MessageRouterRedis>();
         g_router->Start();
         InstallObserver(g_router);
     }
@@ -583,7 +590,9 @@ void MessageRouter::Init()
 void MessageRouter::Shutdown()
 {
     FiberMutex::Lock lock(g_router_mutex);
-    WSMgr::GetInstance()->setConnectionObserver(nullptr);
+    auto registry = WSRegistry::GetInstance();
+    registry->setConnectionObserver(nullptr);
+    registry->setPresenceCallback(nullptr);
     if (g_router) {
         g_router->Stop();
         g_router.reset();

@@ -8,10 +8,10 @@
 
 #pragma once
 
-#include "ErrorCodes.hpp"
 #include "DB/UserInfo.hpp"
 #include "Domain/OrganizationTypes.hpp"
 #include "Domain/UserTypes.hpp"
+#include "ErrorCodes.hpp"
 
 // ============================================================================
 // 成员管理权限
@@ -39,7 +39,8 @@ inline bool CanSwitchRole(int32_t system_role, int32_t org_role, int32_t target_
         return true;
     }
     // 研发主管可以将成员设置为: 普通成员、报告者、开发者
-    if (org_role == OrgRole::DEV_LEAD && (target_role == OrgRole::MEMBER || target_role == OrgRole::REPORTER || target_role == OrgRole::DEVELOPER)) {
+    if (org_role == OrgRole::DEV_LEAD
+        && (target_role == OrgRole::MEMBER || target_role == OrgRole::REPORTER || target_role == OrgRole::DEVELOPER)) {
         return true;
     }
     return false;

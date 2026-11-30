@@ -7,9 +7,7 @@
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
-namespace {
-
-bool ResolveScope(const Viewer& viewer, OrgScope& scope, chen::IDB::ptr& db)
+static bool ResolveScope(const Viewer& viewer, OrgScope& scope, chen::IDB::ptr& db)
 {
     if (!viewer.valid()) {
         return false;
@@ -24,9 +22,8 @@ bool ResolveScope(const Viewer& viewer, OrgScope& scope, chen::IDB::ptr& db)
     return true;
 }
 
-} // namespace
-
-bool RdListService::ListTasks(const Viewer& viewer,
+bool RdListService::ListTasks(
+    const Viewer& viewer,
     int64_t org_id,
     const RdListQueryRepository::Filter& filter,
     std::vector<DB::TaskInfo::ptr>& out,
@@ -44,7 +41,8 @@ bool RdListService::ListTasks(const Viewer& viewer,
     return true;
 }
 
-bool RdListService::ListRequirements(const Viewer& viewer,
+bool RdListService::ListRequirements(
+    const Viewer& viewer,
     int64_t org_id,
     const RdListQueryRepository::Filter& filter,
     std::vector<DB::RequirementInfo::ptr>& out,
@@ -62,7 +60,8 @@ bool RdListService::ListRequirements(const Viewer& viewer,
     return true;
 }
 
-bool RdListService::ListBugs(const Viewer& viewer,
+bool RdListService::ListBugs(
+    const Viewer& viewer,
     int64_t org_id,
     const RdListQueryRepository::Filter& filter,
     std::vector<DB::BugInfo::ptr>& out,

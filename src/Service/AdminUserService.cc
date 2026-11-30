@@ -10,7 +10,8 @@
 #include <map>
 #include <utility>
 
-bool AdminUserService::List(uint64_t offset,
+bool AdminUserService::List(
+    uint64_t offset,
     uint64_t page_size,
     int32_t role,
     int32_t state,

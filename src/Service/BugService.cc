@@ -119,7 +119,8 @@ BugService::SaveResult BugService::Save(const Viewer& viewer, const BugInput& in
     return SaveResult::Ok;
 }
 
-BugService::DeleteResult BugService::DeleteMany(const Viewer& viewer,
+BugService::DeleteResult BugService::DeleteMany(
+    const Viewer& viewer,
     int64_t org_id,
     const std::set<int64_t>& ids,
     std::vector<DB::BugInfo::ptr>& deleted)
