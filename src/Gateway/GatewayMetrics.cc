@@ -20,6 +20,8 @@ extern std::string GatewayRedisName();
 extern int64_t GatewayConnectionCount();
 extern int64_t GatewayDeviceCount();
 extern int64_t GatewayOnlineUserCount();
+extern int64_t GatewayWsRxBytes();
+extern int64_t GatewayWsTxBytes();
 
 static chen::ConfigVar<std::string>::ptr g_instance_id =
     chen::Config::Lookup("server.instance_id", std::string("1"), "Gateway instance id");
@@ -77,6 +79,12 @@ void GatewayPublishMetrics()
     append_gauge("gateway_ws_active_connections", "Active WS connections", static_cast<double>(connections));
     append_gauge("gateway_ws_online_devices", "Online WS devices", static_cast<double>(devices));
     append_gauge("gateway_online_users", "Online users (deduplicated)", static_cast<double>(online_users));
+    append_gauge(
+        "gateway_ws_receive_bytes_total", "Gateway WS application receive bytes total",
+        static_cast<double>(GatewayWsRxBytes()));
+    append_gauge(
+        "gateway_ws_transmit_bytes_total", "Gateway WS application transmit bytes total",
+        static_cast<double>(GatewayWsTxBytes()));
 
     const int64_t last_publish = s_last_publish_sec.load(std::memory_order_relaxed);
     const int64_t age = last_publish <= 0 ? 0 : now - last_publish;
