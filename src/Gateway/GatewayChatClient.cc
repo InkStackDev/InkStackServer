@@ -7,6 +7,16 @@
 
 static chen::Logger::ptr logger = LOG_ROOT();
 
+static chen::rpc::RpcRouting BlogRouting(int64_t uid)
+{
+    chen::rpc::RpcRouting routing;
+    routing.method = chen::rpc::RoutingMethod::GROUPID;
+    const uint32_t group = GetRpcConf().bus_id.group;
+    routing.func_id = ((group ? group : 1) << 8) | 2;
+    routing.group_id = static_cast<uint32_t>(uid);
+    return routing;
+}
+
 bool GatewayChatSend(
     int64_t uid,
     int64_t conversation_id,
@@ -27,7 +37,8 @@ bool GatewayChatSend(
     req.Text = text;
 
     try {
-        response = client->callWithTimeout<tagChatSendRsp>(GetRpcConf().timeout_ms, GW_CMD_CHAT_SEND, req);
+        response = client->callRoutedWithTimeout<tagChatSendRsp>(
+            GetRpcConf().timeout_ms, BlogRouting(uid), GW_CMD_CHAT_SEND, req);
         return true;
     } catch (const std::exception& e) {
         WARN(logger) << "GatewayChatSend failed: " << e.what();
@@ -48,7 +59,8 @@ bool GatewayChatRead(int64_t uid, int64_t conversation_id, tagChatReadRsp& respo
     req.ConversationId = conversation_id;
 
     try {
-        response = client->callWithTimeout<tagChatReadRsp>(GetRpcConf().timeout_ms, GW_CMD_CHAT_READ, req);
+        response = client->callRoutedWithTimeout<tagChatReadRsp>(
+            GetRpcConf().timeout_ms, BlogRouting(uid), GW_CMD_CHAT_READ, req);
         return true;
     } catch (const std::exception& e) {
         WARN(logger) << "GatewayChatRead failed: " << e.what();

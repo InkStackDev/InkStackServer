@@ -6,7 +6,7 @@
 #include <Chen/Util/Async.hpp>
 #include <json/json.h>
 
-#include "../../Message/MessageRouter.hpp"
+#include "../../Message/MessagePush.hpp"
 #include "../../Service/NotificationService.hpp"
 #include "../../Service/UserQueryService.hpp"
 #include <vector>

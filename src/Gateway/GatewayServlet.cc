@@ -11,10 +11,13 @@
 #include "../Common/ErrorCodes.hpp"
 #include "GatewayChatClient.hpp"
 
+#include <algorithm>
+#include <cstdlib>
 #include <mutex>
 #include <set>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 static chen::Logger::ptr logger = LOG_ROOT();
@@ -37,6 +40,83 @@ struct GatewayConnection {
  * @brief 网关进程内的连接表
  * @details 目前只用于连接去重、心跳和在线人数；跨实例 presence 后续通过 Redis/Hub 同步。
  */
+static std::string PresenceUserKey(int64_t uid)
+{
+    return "ws:user:" + std::to_string(uid);
+}
+
+static std::string PresenceDeviceKey(const std::string& device_id)
+{
+    return "ws:device:" + device_id;
+}
+
+static void PresenceAdd(int64_t uid, const std::string& device_id)
+{
+    if (uid <= 0 || device_id.empty()) {
+        return;
+    }
+    const std::string member = std::to_string(uid) + ":" + device_id;
+    chen::RedisUtil::Cmd(
+        g_gateway_redis_name->getValue(), "setex %s 120 gateway", PresenceDeviceKey(device_id).c_str());
+    chen::RedisUtil::Cmd(
+        g_gateway_redis_name->getValue(), "sadd ws:user:%lld %s", static_cast<long long>(uid), member.c_str());
+    chen::RedisUtil::Cmd(g_gateway_redis_name->getValue(), "sadd ws:online:users %lld", static_cast<long long>(uid));
+}
+
+static bool PresenceUserOnline(int64_t uid);
+
+static void PresenceRemove(int64_t uid, const std::string& device_id)
+{
+    if (uid <= 0 || device_id.empty()) {
+        return;
+    }
+    const std::string member = std::to_string(uid) + ":" + device_id;
+    chen::RedisUtil::Cmd(
+        g_gateway_redis_name->getValue(), "srem ws:user:%lld %s", static_cast<long long>(uid), member.c_str());
+    chen::RedisUtil::Cmd(g_gateway_redis_name->getValue(), "del %s", PresenceDeviceKey(device_id).c_str());
+
+    if (!PresenceUserOnline(uid)) {
+        chen::RedisUtil::Cmd(
+            g_gateway_redis_name->getValue(), "srem ws:online:users %lld", static_cast<long long>(uid));
+    }
+}
+
+static bool PresenceUserOnline(int64_t uid)
+{
+    if (uid <= 0) {
+        return false;
+    }
+    auto reply =
+        chen::RedisUtil::Cmd(g_gateway_redis_name->getValue(), "smembers ws:user:%lld", static_cast<long long>(uid));
+    if (!reply || reply->type != REDIS_REPLY_ARRAY) {
+        return false;
+    }
+    for (size_t i = 0; i < reply->elements; ++i) {
+        const auto* item = reply->element[i];
+        if (!item || !item->str) {
+            continue;
+        }
+        const std::string member = item->str;
+        const auto pos = member.find(':');
+        if (pos == std::string::npos) {
+            continue;
+        }
+        const std::string device_id = member.substr(pos + 1);
+        auto exists =
+            chen::RedisUtil::Cmd(g_gateway_redis_name->getValue(), "exists %s", PresenceDeviceKey(device_id).c_str());
+        if (exists && exists->type == REDIS_REPLY_INTEGER && exists->integer > 0) {
+            return true;
+        }
+        chen::RedisUtil::Cmd(
+            g_gateway_redis_name->getValue(), "srem ws:user:%lld %s", static_cast<long long>(uid), member.c_str());
+    }
+    return false;
+}
+
+/**
+ * @brief 网关进程内的连接表，并同步 Redis presence
+ * @details 本进程负责实际连接；Redis 只保存跨实例可见的在线状态。
+ */
 class GatewayConnectionRegistry {
 public:
     bool add(
@@ -49,37 +129,50 @@ public:
             return false;
         }
 
-        std::lock_guard<std::mutex> lock(mutex_);
-        const std::string key = std::to_string(uid) + ":" + device_id;
-        auto old = devices_.find(key);
-        if (old != devices_.end() && old->second != session) {
-            replaced = old->second;
-            connections_.erase(replaced.get());
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            const std::string key = std::to_string(uid) + ":" + device_id;
+            auto old = devices_.find(key);
+            if (old != devices_.end() && old->second != session) {
+                replaced = old->second;
+                connections_.erase(replaced.get());
+            }
+
+            devices_[key] = session;
+            connections_[session.get()] = GatewayConnection{uid, device_id, session};
         }
 
-        devices_[key] = session;
-        connections_[session.get()] = GatewayConnection{uid, device_id, session};
+        PresenceAdd(uid, device_id);
         return true;
     }
 
-    void remove(const chen::http::WSSession::ptr& session)
+    bool remove(const chen::http::WSSession::ptr& session)
     {
         if (!session) {
-            return;
+            return false;
         }
 
-        std::lock_guard<std::mutex> lock(mutex_);
-        auto it = connections_.find(session.get());
-        if (it == connections_.end()) {
-            return;
+        int64_t uid = 0;
+        std::string device_id;
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            auto it = connections_.find(session.get());
+            if (it == connections_.end()) {
+                return false;
+            }
+
+            uid = it->second.uid;
+            device_id = it->second.device_id;
+            const std::string key = std::to_string(uid) + ":" + device_id;
+            auto dev = devices_.find(key);
+            if (dev != devices_.end() && dev->second == session) {
+                devices_.erase(dev);
+            }
+            connections_.erase(it);
         }
 
-        const std::string key = std::to_string(it->second.uid) + ":" + it->second.device_id;
-        auto dev = devices_.find(key);
-        if (dev != devices_.end() && dev->second == session) {
-            devices_.erase(dev);
-        }
-        connections_.erase(it);
+        PresenceRemove(uid, device_id);
+        return true;
     }
 
     bool get(const chen::http::WSSession::ptr& session, int64_t& uid, std::string& device_id) const
@@ -98,6 +191,12 @@ public:
         return true;
     }
 
+    size_t connectionCount() const
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return connections_.size();
+    }
+
     size_t onlineUsers() const
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -106,6 +205,22 @@ public:
             users.insert(item.second.uid);
         }
         return users.size();
+    }
+
+    size_t refreshPresence()
+    {
+        std::vector<std::pair<int64_t, std::string>> targets;
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            targets.reserve(connections_.size());
+            for (const auto& item : connections_) {
+                targets.emplace_back(item.second.uid, item.second.device_id);
+            }
+        }
+        for (const auto& item : targets) {
+            PresenceAdd(item.first, item.second);
+        }
+        return targets.size();
     }
 
     bool isUserOnline(int64_t uid) const
@@ -120,6 +235,17 @@ public:
             }
         }
         return false;
+    }
+
+    bool isDeviceOnline(const std::string& device_id) const
+    {
+        if (device_id.empty()) {
+            return false;
+        }
+        std::lock_guard<std::mutex> lock(mutex_);
+        return std::any_of(connections_.begin(), connections_.end(), [&device_id](const auto& item) {
+            return item.second.device_id == device_id;
+        });
     }
 
     size_t sendToUser(int64_t uid, const std::string& message)
@@ -148,13 +274,220 @@ public:
         return sent;
     }
 
+    size_t sendToDevice(const std::string& device_id, const std::string& message)
+    {
+        if (device_id.empty()) {
+            return 0;
+        }
+
+        chen::http::WSSession::ptr target;
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            for (const auto& item : connections_) {
+                if (item.second.device_id == device_id) {
+                    target = item.second.session;
+                    break;
+                }
+            }
+        }
+
+        if (target && target->isConnected()) {
+            target->sendMessage(message);
+            return 1;
+        }
+        return 0;
+    }
+
+    size_t broadcast(const std::string& message)
+    {
+        std::vector<chen::http::WSSession::ptr> targets;
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            targets.reserve(connections_.size());
+            for (const auto& item : connections_) {
+                targets.push_back(item.second.session);
+            }
+        }
+
+        size_t sent = 0;
+        for (const auto& session : targets) {
+            if (session && session->isConnected()) {
+                session->sendMessage(message);
+                ++sent;
+            }
+        }
+        return sent;
+    }
+
+    size_t closeUser(int64_t uid, const std::string& message)
+    {
+        if (uid <= 0) {
+            return 0;
+        }
+
+        std::vector<GatewayConnection> targets;
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            for (auto it = connections_.begin(); it != connections_.end();) {
+                if (it->second.uid != uid) {
+                    ++it;
+                    continue;
+                }
+                targets.push_back(it->second);
+                const std::string key = std::to_string(it->second.uid) + ":" + it->second.device_id;
+                devices_.erase(key);
+                it = connections_.erase(it);
+            }
+        }
+
+        for (const auto& conn : targets) {
+            CloseConnection(conn.session, message);
+            PresenceRemove(conn.uid, conn.device_id);
+        }
+        return targets.size();
+    }
+
+    size_t closeDevice(const std::string& device_id, const std::string& message)
+    {
+        if (device_id.empty()) {
+            return 0;
+        }
+
+        std::vector<GatewayConnection> targets;
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            for (auto it = connections_.begin(); it != connections_.end();) {
+                if (it->second.device_id != device_id) {
+                    ++it;
+                    continue;
+                }
+                targets.push_back(it->second);
+                const std::string key = std::to_string(it->second.uid) + ":" + it->second.device_id;
+                devices_.erase(key);
+                it = connections_.erase(it);
+            }
+        }
+
+        for (const auto& conn : targets) {
+            CloseConnection(conn.session, message);
+            PresenceRemove(conn.uid, conn.device_id);
+        }
+        return targets.size();
+    }
+
+    size_t closeAll(const std::string& message)
+    {
+        std::vector<GatewayConnection> targets;
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            targets.reserve(connections_.size());
+            for (const auto& item : connections_) {
+                targets.push_back(item.second);
+            }
+            connections_.clear();
+            devices_.clear();
+        }
+
+        for (const auto& conn : targets) {
+            CloseConnection(conn.session, message);
+            PresenceRemove(conn.uid, conn.device_id);
+        }
+        return targets.size();
+    }
+
 private:
+    static void CloseConnection(const chen::http::WSSession::ptr& session, const std::string& message)
+    {
+        if (!session) {
+            return;
+        }
+        if (!message.empty() && session->isConnected()) {
+            session->sendMessage(message);
+        }
+        session->close();
+    }
+
     mutable std::mutex mutex_;
     std::unordered_map<chen::http::WSSession*, GatewayConnection> connections_;
     std::unordered_map<std::string, chen::http::WSSession::ptr> devices_;
 };
 
 static GatewayConnectionRegistry g_connections;
+
+int64_t GatewayOnlineUserCount()
+{
+    auto reply = chen::RedisUtil::Cmd(g_gateway_redis_name->getValue(), "smembers ws:online:users");
+    if (reply && reply->type == REDIS_REPLY_ARRAY) {
+        int64_t count = 0;
+        for (size_t i = 0; i < reply->elements; ++i) {
+            const auto* item = reply->element[i];
+            if (!item || !item->str) {
+                continue;
+            }
+            const int64_t uid = std::strtoll(item->str, nullptr, 10);
+            if (PresenceUserOnline(uid)) {
+                ++count;
+            } else {
+                chen::RedisUtil::Cmd(
+                    g_gateway_redis_name->getValue(), "srem ws:online:users %lld", static_cast<long long>(uid));
+            }
+        }
+        return count;
+    }
+    return static_cast<int64_t>(g_connections.onlineUsers());
+}
+
+bool GatewayIsUserOnline(int64_t uid)
+{
+    if (PresenceUserOnline(uid)) {
+        return true;
+    }
+    return g_connections.isUserOnline(uid);
+}
+
+size_t GatewaySendToUser(int64_t uid, const std::string& message)
+{
+    return g_connections.sendToUser(uid, message);
+}
+
+size_t GatewaySendToDevice(const std::string& device_id, const std::string& message)
+{
+    return g_connections.sendToDevice(device_id, message);
+}
+
+size_t GatewayBroadcast(const std::string& message)
+{
+    return g_connections.broadcast(message);
+}
+
+size_t GatewayCloseUser(int64_t uid, const std::string& message)
+{
+    return g_connections.closeUser(uid, message);
+}
+
+size_t GatewayCloseDevice(const std::string& device_id, const std::string& message)
+{
+    return g_connections.closeDevice(device_id, message);
+}
+
+void GatewayCloseAll(const std::string& message)
+{
+    g_connections.closeAll(message);
+}
+
+void GatewayBroadcastPresence()
+{
+    Json::Value presence;
+    presence["channel"] = "presence";
+    presence["type"] = "online_count";
+    presence["count"] = static_cast<Json::Int64>(GatewayOnlineUserCount());
+    g_connections.broadcast(chen::JsonUtil::ToString(presence));
+}
+
+void GatewayRefreshPresence()
+{
+    g_connections.refreshPresence();
+}
 
 static bool ResolveSession(const std::string& session_id, int64_t& uid)
 {
@@ -262,6 +595,7 @@ public:
             frame["type"] = "replaced";
             frame["reason"] = "connected_elsewhere";
             SendFrame(replaced, chen::JsonUtil::ToString(frame));
+            replaced->close();
         }
 
         Json::Value connected;
@@ -269,16 +603,19 @@ public:
         connected["type"] = "connected";
         connected["uid"] = uid;
         connected["device_id"] = device_id;
-        connected["online_users"] = static_cast<Json::Int64>(g_connections.onlineUsers());
+        connected["online_users"] = static_cast<Json::Int64>(GatewayOnlineUserCount());
         SendFrame(session, chen::JsonUtil::ToString(connected));
 
+        GatewayBroadcastPresence();
         INFO(logger) << "[GatewayWS] onConnect OK: uid=" << uid << " device=" << device_id.substr(0, 12);
         return 0;
     }
 
     int32_t onClose(chen::http::HttpRequest::ptr, chen::http::WSSession::ptr session) override
     {
-        g_connections.remove(session);
+        if (g_connections.remove(session)) {
+            GatewayBroadcastPresence();
+        }
         return 0;
     }
 
@@ -333,7 +670,7 @@ public:
                 return 0;
             }
 
-            const bool recipient_online = rsp.RecipientOnline || g_connections.isUserOnline(rsp.PeerId);
+            const bool recipient_online = rsp.RecipientOnline || GatewayIsUserOnline(rsp.PeerId);
 
             Json::Value message;
             message["id"] = static_cast<Json::Int64>(rsp.MessageId);
@@ -350,17 +687,6 @@ public:
             ack["recipient_online"] = recipient_online;
             SendFrame(session, chen::JsonUtil::ToString(ack));
 
-            if (rsp.PeerId > 0) {
-                Json::Value push_msg = message;
-                push_msg["from_me"] = false;
-
-                Json::Value push;
-                push["channel"] = "chat";
-                push["type"] = "message";
-                push["conversation_id"] = static_cast<Json::Int64>(rsp.ConversationId);
-                push["message"] = push_msg;
-                g_connections.sendToUser(rsp.PeerId, chen::JsonUtil::ToString(push));
-            }
             return 0;
         }
 
@@ -378,15 +704,6 @@ public:
                 return 0;
             }
 
-            const bool recipient_online = rsp.RecipientOnline || g_connections.isUserOnline(rsp.PeerId);
-            if (rsp.PeerId > 0 && recipient_online) {
-                Json::Value push;
-                push["channel"] = "chat";
-                push["type"] = "read";
-                push["conversation_id"] = static_cast<Json::Int64>(rsp.ConversationId);
-                push["unread"] = 0;
-                g_connections.sendToUser(rsp.PeerId, chen::JsonUtil::ToString(push));
-            }
             return 0;
         }
 

@@ -1,6 +1,6 @@
 #include "GatewayChatRpc.hpp"
 
-#include "MessageRouter.hpp"
+#include "MessagePush.hpp"
 
 #include "../Domain/UserTypes.hpp"
 #include "../../Common/ErrorCodes.hpp"
@@ -83,8 +83,7 @@ static tagChatSendRsp HandleSend(const tagChatSendReq& req)
     }
 
     const int64_t peer_id = conv->getUserAId() == req.Uid ? conv->getUserBId() : conv->getUserAId();
-    auto router = MessageRouter::Get();
-    const bool recipient_online = router && router->IsUserOnline(peer_id);
+    const bool recipient_online = IsUserOnline(peer_id);
 
     tagChatSendRsp rsp{};
     rsp.ConversationId = req.ConversationId;
@@ -95,7 +94,7 @@ static tagChatSendRsp HandleSend(const tagChatSendReq& req)
     rsp.MessageText = msg->getContent();
     rsp.MessageCreateTime = msg->getCreateTime();
 
-    if (recipient_online) {
+    {
         Json::Value push;
         push["type"] = "message";
         push["conversation_id"] = static_cast<Json::Int64>(req.ConversationId);
@@ -136,15 +135,14 @@ static tagChatReadRsp HandleRead(const tagChatReadReq& req)
     }
 
     const int64_t peer_id = conv->getUserAId() == req.Uid ? conv->getUserBId() : conv->getUserAId();
-    auto router = MessageRouter::Get();
-    const bool recipient_online = router && router->IsUserOnline(peer_id);
+    const bool recipient_online = IsUserOnline(peer_id);
 
     tagChatReadRsp rsp{};
     rsp.ConversationId = req.ConversationId;
     rsp.PeerId = peer_id;
     rsp.RecipientOnline = recipient_online;
 
-    if (recipient_online) {
+    {
         Json::Value push;
         push["type"] = "read";
         push["conversation_id"] = static_cast<Json::Int64>(req.ConversationId);

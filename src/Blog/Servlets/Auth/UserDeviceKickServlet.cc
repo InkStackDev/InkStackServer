@@ -1,7 +1,7 @@
 #include "UserDeviceKickServlet.hpp"
 
 #include "../../Auth/SessionStore.hpp"
-#include "../../Message/MessageRouter.hpp"
+#include "../../Message/MessagePush.hpp"
 #include "../../Util/Util.hpp"
 
 #include <Chen/Util/JsonUtil.hpp>
@@ -37,7 +37,7 @@ int32_t UserDeviceKickServlet::handle(
         Json::Value msg;
         msg["channel"] = "system";
         msg["type"] = "device_kicked";
-        MessageRouter::Get()->CloseDevice(device_id, chen::JsonUtil::ToString(msg));
+        CloseDeviceConnection(device_id, chen::JsonUtil::ToString(msg));
 
         result->setErrno(SUCCESS);
     } while (0);

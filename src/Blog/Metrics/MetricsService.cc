@@ -18,8 +18,7 @@
 #include <unistd.h>
 
 #include "../Config/AppConfig.hpp"
-#include "../Message/MessageRouter.hpp"
-#include "../Message/WSConnectionRegistry.hpp"
+#include "../Message/MessagePush.hpp"
 #include "../Util/Util.hpp"
 
 static chen::Logger::ptr logger = LOG_ROOT();
@@ -126,15 +125,7 @@ void Init(
     });
 
     registry->getGaugeFunc("blog_online_users", "Online users (deduplicated)", {}, []() -> int64_t {
-        return MessageRouter::Get() ? MessageRouter::Get()->OnlineUserCount() : 0;
-    });
-
-    registry->getGaugeFunc("blog_ws_online_devices", "Online WebSocket devices", {}, []() -> int64_t {
-        auto* manager = WSRegistry::GetInstance();
-        if (!manager) {
-            return 0;
-        }
-        return manager->connectionCount();
+        return OnlineUserCount();
     });
 
     registry->getGaugeFunc(

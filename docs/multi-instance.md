@@ -5,17 +5,17 @@
 
 ## 1. 已经具备的多实例能力
 
-| 能力                | 实现位置                                       | 说明                                                                                |
-|---------------------|------------------------------------------------|-------------------------------------------------------------------------------------|
-| 会话共享            | `src/Blog/Auth/SessionStore.cc`                | 会话存 Redis `auth:sess:*`，Cookie 只保存随机 session id，任意实例都能校验          |
-| 跨实例 WS 下行      | `src/Blog/Message/MessageRouter.cc`            | Redis presence（`ws:device:*` / `ws:user:*`）+ 每 worker 收件箱 + 心跳 + 死实例清理 |
-| 跨实例踢人 / 广播   | `src/Blog/Message/MessageRouter.cc`            | `CloseDevice` / `CloseUser` / `Broadcast` 均通过收件箱投递                          |
-| 实体缓存            | `src/Blog/Cache/EntityCache.hpp`               | 全部走 Redis `cache:obj:*`，不使用进程内 LRU，实例间天然一致                        |
-| 列表 / 计数缓存     | `src/Blog/Cache/CacheUtil.cc`                  | `cache:count:*` / `cache:list:*`，配合 Redis 版本号失效                             |
-| 定时任务互斥        | `src/Blog/Job/RedisLease.cc`                   | `SET NX EX` + token 校验删除，默认任务全局只跑一份                                  |
-| 浏览去重 / 点赞关系 | `src/Blog/Service/ArticleCounterService.cc`    | Redis `art:view:*`、`pra_*` / `fav_*` 哈希                                          |
-| 系统设置 / 通知版本 | `src/Blog/Service/SystemSettingsService.cc` 等 | Redis 版本号做跨实例失效                                                            |
-| 滚动发布            | `src/Blog/BlogModule.cc`                       | SIGQUIT → 停止 accept → drain → 关闭 WS，旧 worker 不会被硬断连                     |
+| 能力                | 实现位置                                                            | 说明                                                                            |
+|---------------------|---------------------------------------------------------------------|---------------------------------------------------------------------------------|
+| 会话共享            | `src/Blog/Auth/SessionStore.cc`                                     | 会话存 Redis `auth:sess:*`，Cookie 只保存随机 session id，任意实例都能校验      |
+| 跨实例 WS 下行      | `src/Gateway/GatewayServlet.cc` + `src/Blog/Message/MessagePush.cc` | Redis presence（`ws:device:*` / `ws:user:*`）+ Hub BROADCAST 到 Gateway func_id |
+| 跨实例踢人 / 广播   | `src/Blog/Message/MessagePush.cc`                                   | `CloseDevice` / `CloseUser` / `Broadcast` 经 Hub 广播到全部 Gateway 实例        |
+| 实体缓存            | `src/Blog/Cache/EntityCache.hpp`                                    | 全部走 Redis `cache:obj:*`，不使用进程内 LRU，实例间天然一致                    |
+| 列表 / 计数缓存     | `src/Blog/Cache/CacheUtil.cc`                                       | `cache:count:*` / `cache:list:*`，配合 Redis 版本号失效                         |
+| 定时任务互斥        | `src/Blog/Job/RedisLease.cc`                                        | `SET NX EX` + token 校验删除，默认任务全局只跑一份                              |
+| 浏览去重 / 点赞关系 | `src/Blog/Service/ArticleCounterService.cc`                         | Redis `art:view:*`、`pra_*` / `fav_*` 哈希                                      |
+| 系统设置 / 通知版本 | `src/Blog/Service/SystemSettingsService.cc` 等                      | Redis 版本号做跨实例失效                                                        |
+| 滚动发布            | `src/Gateway/GatewayModule.cc`                                      | SIGQUIT → 停止 accept → drain → Gateway 主动下发 reloading 并关闭连接           |
 
 ## 2. 部署前必须保证
 
@@ -26,8 +26,8 @@ INSTANCE_ID=1          # 每个实例不同
 RPC_BUS_ID=1.1.2.1     # 第 4 段与 INSTANCE_ID 保持一致，每个实例不同
 ```
 
-- WS worker id 使用 `instance:pid`，`INSTANCE_ID` 相同也不会互相顶掉在线状态；
-- 但 RPC hub 的 `bus_id` 必须唯一，否则不同实例的 RPC 消息可能串线。
+- Gateway 的 `rpc.bus_id` 必须全局唯一（service 段固定 4），否则不同 Gateway 实例的 RPC 消息可能串线；
+- Blog 与 Gateway 使用不同的 `bus_id`，Gateway 的 func_id 为 `group<<8 | 4`。
 
 ### 2.2 Redis 是强依赖
 
@@ -85,11 +85,11 @@ make cluster ENV=prod INSTANCES=3
 产物根目录下已经生成好 `server_1/`、`server_2/`、`server_3/`（实例目录直接位于部署根目录），
 每个实例的 `conf/`、`instance.env`、端口、`instance_id`、`RPC_BUS_ID`、日志目录、pid 文件互相独立：
 
-| 实例     | 进程标题                             | HTTP | WS   | pid                   | 日志                       |
-|----------|--------------------------------------|------|------|-----------------------|----------------------------|
-| server_1 | `techhaven-server_1: master process` | 8090 | 8091 | `server_1/server.pid` | `/data/apps/server_1/logs` |
-| server_2 | `techhaven-server_2: master process` | 8190 | 8191 | `server_2/server.pid` | `/data/apps/server_2/logs` |
-| server_3 | `techhaven-server_3: master process` | 8290 | 8291 | `server_3/server.pid` | `/data/apps/server_3/logs` |
+| 实例     | 进程标题                             | HTTP | WS              | pid                   | 日志                       |
+|----------|--------------------------------------|------|-----------------|-----------------------|----------------------------|
+| server_1 | `techhaven-server_1: master process` | 8090 | 8091（Gateway） | `server_1/server.pid` | `/data/apps/server_1/logs` |
+| server_2 | `techhaven-server_2: master process` | 8190 | 8191（Gateway） | `server_2/server.pid` | `/data/apps/server_2/logs` |
+| server_3 | `techhaven-server_3: master process` | 8290 | 8291（Gateway） | `server_3/server.pid` | `/data/apps/server_3/logs` |
 
 ```bash
 # 部署机上
@@ -189,18 +189,18 @@ UPDATE article SET views = views + ?, praise = praise + ?, favorites = favorites
 ## 5. 上线验证清单
 
 1. 在实例 A 登录，把后续请求打到实例 B，确认会话有效。
-2. 在 A 建立 WS 连接，从 B 触发通知/私信，确认能收到。
+2. 在 A 的 Gateway 建立 WS 连接，从 B 触发通知/私信，确认能收到。
 3. 两个实例同时浏览/点赞同一篇文章，对比 DB 计数是否等于两边之和。
 4. `kill -9` 一个实例，确认在线人数与 presence 被清理。
 5. 滚动重启（SIGHUP / SIGTERM）期间无 5xx，旧 worker 正常 drain 退出。
 6. 停掉 Redis，确认业务接口返回明确错误、后台任务不再重复执行；恢复 Redis 后任务自动继续。
-7. `ss -lntp` 只看到 HTTP / WebSocket 端口（不再有 rpc 端口），启动日志为 `2 server type(s)`。
+7. Blog 进程只监听 HTTP；Gateway 进程只监听 WS；两者都不再监听 rpc 端口。
 
 ## 6. 已知限制
 
 - 设备从实例 A 重连到实例 B 的短暂窗口内，A 上的旧连接可能仍会收到一份下行消息；客户端按消息 id 去重即可。
-- WebSocket 连接本身仍绑定在接入的 worker 上，跨实例只传下行消息，不做连接迁移。
-- `metrics` 与 `WSConnectionRegistry` 的计数都是进程内状态，不做跨实例汇总。
+- WebSocket 连接本身仍绑定在接入的 Gateway worker 上，跨实例只传下行消息，不做连接迁移。
+- `metrics` 仍是进程内状态；在线人数/设备数由 Gateway 写 Redis presence，Blog 只读汇总。
 
 ## 7. 关闭卡死（graceful shutdown exceeded）排查
 
@@ -225,7 +225,7 @@ UPDATE article SET views = views + ?, praise = praise + ?, favorites = favorites
 ```
 shutdown: onDeactivate begin
 shutdown: ArticleCounterService::FlushDirty done in 3ms
-shutdown: WSRegistry::closeAllConnections done in 12ms
+GatewayModule::onDeactivate (close all WS sessions)
 shutdown: onDeactivate done
 shutdown: onUnload begin
 shutdown: JobRunner::StopAll done in 0ms

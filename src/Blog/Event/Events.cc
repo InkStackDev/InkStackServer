@@ -11,7 +11,7 @@
 #include "../Domain/ArticleTypes.hpp"
 #include "../Domain/OrganizationTypes.hpp"
 #include "../Domain/UserTypes.hpp"
-#include "../Message/MessageRouter.hpp"
+#include "../Message/MessagePush.hpp"
 #include "../Repository/CommentRepository.hpp"
 #include "../Repository/OrganizationUserRelRepository.hpp"
 #include "../Repository/RecordRepository.hpp"

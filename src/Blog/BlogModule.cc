@@ -8,10 +8,7 @@
 #include "Job/JobRunner.hpp"
 #include "Logic/BlogMsgFromBot.hpp"
 #include "Logic/BlogMsgHttp.hpp"
-#include "Logic/BlogMsgWS.hpp"
 #include "Message/GatewayChatRpc.hpp"
-#include "Message/MessageRouter.hpp"
-#include "Message/WSConnectionRegistry.hpp"
 #include "Metrics/MetricsService.hpp"
 #include "Search/SearchSync.hpp"
 #include "Service/ArticleCounterService.hpp"
@@ -29,6 +26,7 @@
 #include <Chen/Application.hpp>
 #include <Chen/DB/Redis.hpp>
 #include <Chen/Http/SessionData.hpp>
+#include <Chen/Http/WSServer.hpp>
 #include <Chen/Log/Log.hpp>
 #include <Chen/Util/TimeUtil.hpp>
 
@@ -103,9 +101,6 @@ bool BlogModule::onUnload()
     RunShutdownStep("SearchSyncMgr::stop", []() {
         SearchSyncMgr::GetInstance()->stop();
     });
-    RunShutdownStep("MessageRouter::Shutdown", []() {
-        MessageRouter::Shutdown();
-    });
     RunShutdownStep("RedisMgr::freeAll", []() {
         chen::RedisMgr::GetInstance()->freeAll();
     });
@@ -123,11 +118,6 @@ bool BlogModule::onDeactivate()
     RunShutdownStep("ArticleCounterService::FlushDirty", []() {
         ArticleCounterService::FlushDirty();
     });
-    // 热重载/关机：让客户端主动重连到新 worker，避免一直挂到 drain 超时
-    RunShutdownStep("WSRegistry::closeAllConnections", []() {
-        WSRegistry::GetInstance()->closeAllConnections(
-            R"({"channel":"system","type":"reloading","reason":"server_reloading"})");
-    });
     INFO(LOG_ROOT()) << "shutdown: onDeactivate done";
     return true;
 }
@@ -138,24 +128,15 @@ bool BlogModule::onServerReady()
     chen::Application::GetInstance()->getAllServers(all_servers);
 
     std::vector<chen::http::HttpServer::ptr> http_servers;
-    std::vector<chen::http::WSServer::ptr> ws_servers;
     for (auto& server : all_servers) {
         if (auto hs = std::dynamic_pointer_cast<chen::http::HttpServer>(server)) {
             http_servers.push_back(hs);
             continue;
         }
-        if (auto ws = std::dynamic_pointer_cast<chen::http::WSServer>(server)) {
-            ws_servers.push_back(ws);
-        }
     }
 
     if (http_servers.empty()) {
         ERROR(LOG_ROOT()) << "No HTTP server found";
-        return false;
-    }
-
-    if (ws_servers.empty()) {
-        ERROR(LOG_ROOT()) << "No WS server found";
         return false;
     }
 
@@ -166,14 +147,7 @@ bool BlogModule::onServerReady()
         }
     }
 
-    for (auto& ws : ws_servers) {
-        if (!BlogMsgWSInit(ws)) {
-            ERROR(LOG_ROOT()) << "BlogMsgWSInit failed";
-            return false;
-        }
-    }
-
-    Init(getName(), getVersion(), http_servers, ws_servers);
+    Init(getName(), getVersion(), http_servers, std::vector<chen::http::WSServer::ptr>{});
     PublishSnapshot();
 
     // 全进程只维护一条 hub 连接；重连成功后重新注册本地 handler
@@ -194,8 +168,6 @@ bool BlogModule::onServerReady()
 
 bool BlogModule::onServerUp()
 {
-    MessageRouter::Init();
-
     if (!SearchSyncMgr::GetInstance()->init()) {
         WARN(LOG_ROOT()) << "SearchSync init failed, search sync disabled";
     }

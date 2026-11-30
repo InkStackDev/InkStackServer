@@ -212,7 +212,7 @@ master fork 新 worker
   `onDeactivate` flush。
 - drain 窗口内新旧 worker 会同时运行，旧 worker 的 tick / JobRunner 定时器在 drain 超时后才取消，定时任务必须幂等；定时发布、清理、广播等操作建议加
   Redis 锁或做幂等。
-- master 不加载业务模块，也不应访问模块单例（如 `ArticleRepository`、`WSRegistry`）。
+- master 不加载业务模块，也不应访问模块单例（如 `ArticleRepository`、`GatewayConnectionRegistry`）。
 
 ### EventBus / 回调清理规则（多进程）
 
@@ -260,6 +260,6 @@ When adding a new feature:
 
 **命名空间规范（MANDATORY）**：业务代码里不写 `namespace`（包括匿名命名空间、`detail` / `xxx_detail`
 这类辅助命名空间，也不要为了“作用域整洁”再包一层）。文件内的辅助函数一律用 `static` 提供内部链接；辅助类型（struct / class /
-enum / using）直接用全局名字，命名加文件前缀（例如 `src/Blog/Message/MessageRouter.cc` 里的 `Registry` 写成
-`struct MessageRouterRegistry`），避免不同编译单元之间同名类型 ODR 冲突。只有 `chen` 命名空间的特化（`LexicalCast` /
+enum / using）直接用全局名字，命名加文件前缀（例如 `src/Gateway/GatewayServlet.cc` 里的 `GatewayConnectionRegistry`
+），避免不同编译单元之间同名类型 ODR 冲突。只有 `chen` 命名空间的特化（`LexicalCast` /
 `LogFormatter` 等）可以出现 `namespace chen {}`。

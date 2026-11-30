@@ -135,8 +135,6 @@
 #include "Notify/NotificationSendServlet.hpp"
 #include "Notify/NotificationUnreadCountServlet.hpp"
 
-// WebSocket 统一入口
-#include "Ws/WsGatewayServlet.hpp"
 
 // 组织部分
 #include "Organization/OrganizationApplyCreateServlet.hpp"

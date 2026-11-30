@@ -1,7 +1,7 @@
 #include "MessageJson.hpp"
 
 #include "../../Domain/UserTypes.hpp"
-#include "../../Message/MessageRouter.hpp"
+#include "../../Message/MessagePush.hpp"
 #include "../../Service/UserQueryService.hpp"
 #include "../../Util/Util.hpp"
 
@@ -20,7 +20,7 @@ void BuildConversationJson(Json::Value& json, DB::ConversationInfo::ptr conv, in
 
     json["id"] = conv->getId();
     json["peer_id"] = peer_id;
-    json["online"] = MessageRouter::Get()->IsUserOnline(peer_id);
+    json["online"] = IsUserOnline(peer_id);
 
     UserQueryService::Brief peer;
     UserQueryService::GetUserBrief(peer_id, peer);

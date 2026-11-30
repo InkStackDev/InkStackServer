@@ -1,6 +1,6 @@
 #include "StatsServlet.hpp"
 
-#include "../../Message/MessageRouter.hpp"
+#include "../../Message/MessagePush.hpp"
 #include "../../Service/ArticleCounterService.hpp"
 #include <Chen/Log/Log.hpp>
 
@@ -18,7 +18,7 @@ int32_t StatsServlet::handle(
     Result::ptr result)
 {
     do {
-        int64_t online_users = MessageRouter::Get()->OnlineUserCount();
+        int64_t online_users = OnlineUserCount();
 
         int64_t today_visits = ArticleCounterService::GetTodayViews();
         int64_t total_visits = ArticleCounterService::GetTotalViews();

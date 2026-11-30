@@ -107,7 +107,8 @@ include Repository；`Cache` / `I18n` / `Message` / `Auth` 中的进程内组件
 - **`src/Manager/` 已删除，不再新增 Manager**。纯数据库 facade 直接调用 Service / Repository；
   进程内状态按用途放到 `Cache` / `I18n` / `Message` / `Auth`。
 - 当前保留的进程内组件只允许非数据库能力：
-    - `WSConnectionRegistry`（`src/Blog/Message/`）：进程内 WS 连接状态；presence 通过回调交给 `MessageRouter`
+    - `GatewayConnectionRegistry`（`src/Gateway/GatewayServlet.cc`）：独立网关进程内的 WS 连接状态；presence 写 Redis
+    - `MessagePush`（`src/Blog/Message/`）：Blog 下行统一入口，经 Hub 广播到 Gateway
     - `SystemSettingsStore`（`src/Blog/Cache/`）+ `SystemSettingsService`（`src/Blog/Service/`）：只读快照与 DB/版本校验分离
     - `MessageCatalog`（`src/Blog/I18n/`）：`config/<lang>.json` 内存表、错误码与消息模板
     - `SessionTtl`（`src/Blog/Auth/`）：session TTL 计算
@@ -139,7 +140,8 @@ include Repository；`Cache` / `I18n` / `Message` / `Auth` 中的进程内组件
     - 不要依赖进程内单例保存可变业务状态；需要共享的放 Redis/MySQL。
     - 系统设置通过 `settings:version` 做秒级校验，`SystemSettingsService` 由 `settings:refresh` 任务每 1s 触发刷新快照。
     - 后台任务用 `JobRunner` + `RedisLease`，保证多 worker 只跑一份。
-- 长连接只留在接入 worker，跨 worker 投递走 `MessageRouter`，不要把 WS 连接代理成 RPC。
+- 长连接只留在独立 Gateway 模块；Blog 通过 `MessagePush` 发 `GW_CMD_PUSH/BROADCAST/CLOSE_*` 到 Gateway func_id，不再维护
+  worker 收件箱。
 
 ## 7. 新增功能检查清单
 
@@ -151,7 +153,7 @@ include Repository；`Cache` / `I18n` / `Message` / `Auth` 中的进程内组件
 6. `src/Blog/Servlets/` 只做参数/粗粒度路由鉴权/响应/事件
 7. 新增 Servlet 时更新 `src/Blog/Servlets/Servlets.hpp`
 8. 新错误码同时更新 `src/Common/ErrorCodes.hpp` 与 `config/zh-CN.json`、`config/en-US.json` 的 `errors`
-9. 涉及跨 worker 状态时，确认已使用 Redis/JobRunner/MessageRouter
+9. 涉及跨实例状态时，确认已使用 Redis/JobRunner/MessagePush
 10. 多实例部署前过一遍 [`multi-instance.md`](multi-instance.md)：Redis 高可用、共享存储、实例标识、`use_lease` 选择
 
 ## 8. 静态检查清单

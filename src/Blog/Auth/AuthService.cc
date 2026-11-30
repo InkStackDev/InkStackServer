@@ -10,7 +10,7 @@
 
 #include "../Config/AuthConfig.hpp"
 #include "../Domain/UserTypes.hpp"
-#include "../Message/MessageRouter.hpp"
+#include "../Message/MessagePush.hpp"
 #include "../Repository/UserRepository.hpp"
 #include "../SessionData.hpp"
 #include "../Util/Util.hpp"
@@ -47,7 +47,7 @@ static void CloseWsForSession(const std::string& session_id, const char* reason)
     Json::Value msg;
     msg["channel"] = "system";
     msg["type"] = reason;
-    MessageRouter::Get()->CloseDevice(device_id, chen::JsonUtil::ToString(msg));
+    CloseDeviceConnection(device_id, chen::JsonUtil::ToString(msg));
 }
 
 void AuthService::MirrorSessionData(const std::string& session_id, int64_t uid)
@@ -228,7 +228,7 @@ void AuthService::RevokeAllSessions(int64_t uid)
     Json::Value msg;
     msg["channel"] = "system";
     msg["type"] = "session_revoked";
-    MessageRouter::Get()->CloseUser(uid, chen::JsonUtil::ToString(msg));
+    CloseUserConnections(uid, chen::JsonUtil::ToString(msg));
     INFO(logger) << "revoked all sessions uid=" << uid;
 }
 

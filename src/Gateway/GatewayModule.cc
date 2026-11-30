@@ -11,11 +11,15 @@
 #include <vector>
 
 #include "../Common/HubClient.hpp"
+#include "GatewayPushRpc.hpp"
 
 void InstallGatewayWsServlet(chen::http::WSServer::ptr server);
+void GatewayCloseAll(const std::string& message);
+void GatewayRefreshPresence();
 std::string GatewayRedisName();
 
 static chen::Timer::ptr g_hub_timer;
+static chen::Timer::ptr g_presence_timer;
 
 /**
  * @brief 独立 WS 接入模块
@@ -54,6 +58,10 @@ public:
             g_hub_timer->cancel();
             g_hub_timer.reset();
         }
+        if (g_presence_timer) {
+            g_presence_timer->cancel();
+            g_presence_timer.reset();
+        }
         HubClient::Shutdown();
         chen::RedisMgr::GetInstance()->freeAll();
         chen::FoxThreadMgr::GetInstance()->stop();
@@ -81,6 +89,11 @@ public:
             return false;
         }
 
+        HubClient::SetConnectedCallback([](const chen::rpc::RpcClient::ptr& client) {
+            if (!GatewayPushRpcInit(client)) {
+                ERROR(LOG_ROOT()) << "GatewayPushRpcInit failed";
+            }
+        });
         HubClient::Init();
         INFO(LOG_ROOT()) << "GatewayModule::onServerReady, ws_servers=" << ws_count;
         return true;
@@ -100,12 +113,19 @@ public:
                 HubClient::Tick();
             },
             true);
+        g_presence_timer = iom->addTimer(
+            30000,
+            []() {
+                GatewayRefreshPresence();
+            },
+            true);
         return true;
     }
 
     bool onDeactivate() override
     {
         INFO(LOG_ROOT()) << "GatewayModule::onDeactivate";
+        GatewayCloseAll(R"({"channel":"system","type":"reloading","reason":"gateway_reloading"})");
         return true;
     }
 };
