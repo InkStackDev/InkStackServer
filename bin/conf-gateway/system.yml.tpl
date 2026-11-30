@@ -23,6 +23,6 @@ fiber:
 
 workers:
   io:
-    thread_num: 4
+    thread_num: 1
   accept:
     thread_num: 1

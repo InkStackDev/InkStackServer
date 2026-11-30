@@ -66,6 +66,8 @@ function(force_redefine_file_macro_for_sources targetname)
         # Get the relative path of the source file in project directory
         get_filename_component(filepath "${sourcefile}" ABSOLUTE)
         string(REPLACE ${PROJECT_SOURCE_DIR}/ "" relpath ${filepath})
+        # 同一文件可能因 target_sources 追加而再次处理，先移除旧定义避免重复宏
+        list(FILTER defs EXCLUDE REGEX "^__FILE__=")
         list(APPEND defs "__FILE__=\"${relpath}\"")
         # Set the updated compile definitions on the source file.
         set_property(
@@ -139,8 +141,9 @@ function(create_server_module module_name source_dir module_output_dir server_ou
     )
 #    message(STATUS "[DEBUG] create_server_module libs=${libs}")
     set(${MODULE_UPPER}_LIBS ${libs} PARENT_SCOPE)
-    
-    force_redefine_file_macro_for_sources(${module_name})
+
+    # __FILE__ 重写由调用方在 target_sources 追加完源文件后执行：
+    #   force_redefine_file_macro_for_sources(<target>)
     chen_set_target_output_dir(${module_name} "${module_output_dir}")
 
     # 服务器程序
