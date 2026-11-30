@@ -18,10 +18,12 @@ Redis / Hub 地址，再用同样方式渲染。
 
 - WS 端口：`WS_PORT=8092`（业务进程仍用 8091）
 - RPC `bus_id`：`1.1.4.1`（service 段 4 表示 Gateway）
+- 当前只提供 WS 接入、Redis 会话校验、连接去重与心跳；`chat` 帧明确返回
+  `Gateway chat is not enabled yet`，避免被误认为已处理
 - 网关不加载 MySQL，不 include 业务 `Service` / `Repository`
 - 日志文件：`gateway.log`、`gateway-system.log`
 
 ## 部署
 
 将 `bin/server`、`bin/module/libgateway.so`、`libchen.so` 与渲染后的 `conf/` 放到同一部署目录，
-用 `server` 的 `work_path` 指向该目录启动。具体 systemd / nginx 配置在接入 WS 业务时补齐。
+`server.work_path` 指向该部署根目录（`conf/` 的上一级）启动。具体 systemd / nginx 配置在接入 WS 业务时补齐。
