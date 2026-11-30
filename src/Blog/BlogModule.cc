@@ -26,7 +26,6 @@
 #include <Chen/Application.hpp>
 #include <Chen/DB/Redis.hpp>
 #include <Chen/Http/SessionData.hpp>
-#include <Chen/Http/WSServer.hpp>
 #include <Chen/Log/Log.hpp>
 #include <Chen/Util/TimeUtil.hpp>
 
@@ -190,6 +189,17 @@ bool BlogModule::onServerUp()
             .use_lease = false,
             .run = []() -> void {
                 PublishSnapshot();
+            },
+        });
+
+    JobRunner::Register(
+        JobRunner::Job{
+            .name = "metrics:history",
+            .interval_ms = 60 * 1000,
+            .lease_ttl_sec = 30,
+            .run_immediately = true,
+            .run = []() -> void {
+                SampleMetricsHistory();
             },
         });
 

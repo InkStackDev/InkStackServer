@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "../Common/HubClient.hpp"
+#include "GatewayMetrics.hpp"
 #include "GatewayPushRpc.hpp"
 
 void InstallGatewayWsServlet(chen::http::WSServer::ptr server);
@@ -20,6 +21,7 @@ std::string GatewayRedisName();
 
 static chen::Timer::ptr g_hub_timer;
 static chen::Timer::ptr g_presence_timer;
+static chen::Timer::ptr g_metrics_timer;
 
 /**
  * @brief 独立 WS 接入模块
@@ -61,6 +63,10 @@ public:
         if (g_presence_timer) {
             g_presence_timer->cancel();
             g_presence_timer.reset();
+        }
+        if (g_metrics_timer) {
+            g_metrics_timer->cancel();
+            g_metrics_timer.reset();
         }
         HubClient::Shutdown();
         chen::RedisMgr::GetInstance()->freeAll();
@@ -119,6 +125,13 @@ public:
                 GatewayRefreshPresence();
             },
             true);
+        g_metrics_timer = iom->addTimer(
+            5000,
+            []() {
+                GatewayPublishMetrics();
+            },
+            true);
+        GatewayPublishMetrics();
         return true;
     }
 

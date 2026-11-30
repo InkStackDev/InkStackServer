@@ -216,6 +216,12 @@ public:
         return connections_.size();
     }
 
+    size_t deviceCount() const
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return devices_.size();
+    }
+
     size_t onlineUsers() const
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -432,6 +438,16 @@ private:
 };
 
 static GatewayConnectionRegistry g_connections;
+
+int64_t GatewayConnectionCount()
+{
+    return static_cast<int64_t>(g_connections.connectionCount());
+}
+
+int64_t GatewayDeviceCount()
+{
+    return static_cast<int64_t>(g_connections.deviceCount());
+}
 
 int64_t GatewayOnlineUserCount()
 {

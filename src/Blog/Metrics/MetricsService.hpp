@@ -58,6 +58,25 @@ void PublishSnapshot();
 bool CollectClusterMetrics(Json::Value& out);
 
 /**
+ * @brief 汇总集群内每个存活实例的摘要
+ * @param[out] out { "instances": [ { instance, role, version, pid, uptime_seconds, ... } ], "degraded": bool }
+ */
+bool CollectInstanceMetrics(Json::Value& out);
+
+/**
+ * @brief 采集一次聚合历史点（每分钟由 JobRunner 调用）
+ * @details QPS 用相邻两次 requests 差值计算；首点回退到启动以来平均 QPS。
+ *          写入 Redis list `metrics:history`，保留 24 小时（1440 点）。
+ */
+void SampleMetricsHistory();
+
+/**
+ * @brief 读取历史点（按时间升序）
+ * @param[out] out { "history": [ { ts, qps, ... } ], "degraded": bool }
+ */
+bool CollectMetricsHistory(Json::Value& out);
+
+/**
  * @brief 记录一次 WebSocket 握手结果
  * @param ok true 表示成功；false 表示失败
  * @param reason 失败原因（no_cookie / not_logged_in / invalid_session / internal）
@@ -84,4 +103,9 @@ RouteMetrics GetRouteMetrics(const std::string& route, const std::string& method
  * @param used_us 请求耗时（微秒）
  * @param err 业务错误码，0 表示成功
  */
-void RecordRequest(const RouteMetrics& route_metrics, uint64_t used_us, int32_t err);
+void RecordRequest(
+    const RouteMetrics& route_metrics,
+    uint64_t used_us,
+    int32_t err,
+    uint64_t rx_bytes = 0,
+    uint64_t tx_bytes = 0);

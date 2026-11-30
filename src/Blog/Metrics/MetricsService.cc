@@ -36,6 +36,8 @@ bool s_inited = false;
 std::atomic<int64_t> s_last_publish_sec{0};
 chen::metrics::Counter* s_ws_connect_total = nullptr;
 chen::metrics::Counter* s_ws_disconnect_total = nullptr;
+chen::metrics::Counter* s_http_rx_bytes = nullptr;
+chen::metrics::Counter* s_http_tx_bytes = nullptr;
 std::map<std::string, chen::metrics::Counter*> s_ws_connect_fail;
 
 /// 路由指标 key：路径与方法用不可见分隔符拼接，避免与真实路径冲突
@@ -100,6 +102,11 @@ void Init(
     registry->getGaugeFunc("blog_fibers", "Current fiber count", {}, []() -> int64_t {
         return chen::Fiber::TotalFibers();
     });
+
+    s_http_rx_bytes = registry->getCounter(
+        "blog_http_network_receive_bytes_total", "Blog HTTP application receive bytes total", {});
+    s_http_tx_bytes = registry->getCounter(
+        "blog_http_network_transmit_bytes_total", "Blog HTTP application transmit bytes total", {});
 
     registry->getGaugeFunc("blog_http_active_connections", "Active HTTP connections", {}, []() -> int64_t {
         int64_t total = 0;
@@ -171,8 +178,15 @@ RouteMetrics GetRouteMetrics(const std::string& route, const std::string& method
     return metrics;
 }
 
-void RecordRequest(const RouteMetrics& route_metrics, uint64_t used_us, int32_t err)
+void RecordRequest(
+    const RouteMetrics& route_metrics, uint64_t used_us, int32_t err, uint64_t rx_bytes, uint64_t tx_bytes)
 {
+    if (s_http_rx_bytes && rx_bytes > 0) {
+        s_http_rx_bytes->inc(rx_bytes);
+    }
+    if (s_http_tx_bytes && tx_bytes > 0) {
+        s_http_tx_bytes->inc(tx_bytes);
+    }
     if (route_metrics.requests) {
         route_metrics.requests->inc();
     }
@@ -364,18 +378,20 @@ void PublishSnapshot()
     chen::RedisUtil::Cmd(GetRedisPoolName(), RedisArgs{"zremrangebyscore", kSnapshotIndexKey, "-inf", cleanup_before});
 }
 
-bool CollectClusterMetrics(Json::Value& out)
+struct MetricsSnapshotEntry {
+    std::string key;
+    Json::Value value;
+};
+
+/**
+ * @brief 读取本进程与其它存活实例的快照
+ */
+static bool LoadMetricSnapshots(std::vector<MetricsSnapshotEntry>& snapshots, bool& degraded)
 {
     auto* registry = chen::metrics::RegistryMgr::GetInstance();
     if (!registry) {
         return false;
     }
-
-    struct Snapshot {
-        std::string key;
-        Json::Value value;
-    };
-    std::vector<Snapshot> snapshots;
 
     Json::Value own;
     if (!BuildSnapshot(own)) {
@@ -383,7 +399,7 @@ bool CollectClusterMetrics(Json::Value& out)
     }
     snapshots.push_back({SnapshotKey(), std::move(own)});
 
-    bool degraded = false;
+    degraded = false;
     const std::string min_score = std::to_string(chen::TimeUtil::GetCurrentSec() - kSnapshotTtlSec);
     using RedisArgs = std::vector<std::string>;
     auto index =
@@ -420,10 +436,127 @@ bool CollectClusterMetrics(Json::Value& out)
         }
     }
 
-    // 按快照 key 排序，保证 blog_info 等 pick 类指标的选择是确定性的
-    std::sort(snapshots.begin(), snapshots.end(), [](const Snapshot& lhs, const Snapshot& rhs) {
+    std::sort(snapshots.begin(), snapshots.end(), [](const MetricsSnapshotEntry& lhs, const MetricsSnapshotEntry& rhs) {
         return lhs.key < rhs.key;
     });
+    return true;
+}
+
+/**
+ * @brief 从快照 key `metrics:inst:<instance>:<pid>` 拆出实例号与 PID
+ */
+static void ParseSnapshotKey(const std::string& key, std::string& instance_id, std::string& pid)
+{
+    const std::string prefix = kSnapshotPrefix;
+    std::string rest = key.rfind(prefix, 0) == 0 ? key.substr(prefix.size()) : key;
+    const size_t pos = rest.rfind(':');
+    if (pos == std::string::npos) {
+        instance_id = rest;
+        pid = "-";
+        return;
+    }
+    instance_id = rest.substr(0, pos);
+    pid = rest.substr(pos + 1);
+}
+
+static bool HasMetric(const Json::Value& metrics, const std::string& name)
+{
+    for (const auto& item : metrics) {
+        if (item.isObject() && item["name"].asString() == name) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * @brief 读取一个 gauge 的值；同名多条时取最大值
+ */
+static double MetricGauge(const Json::Value& metrics, const std::string& name, double fallback = 0)
+{
+    bool found = false;
+    double result = fallback;
+    for (const auto& item : metrics) {
+        if (!item.isObject() || item["name"].asString() != name) {
+            continue;
+        }
+        if (!item.isMember("value")) {
+            continue;
+        }
+        const double value = item["value"].asDouble();
+        result = found ? std::max(result, value) : value;
+        found = true;
+    }
+    return result;
+}
+
+static double MetricSum(const Json::Value& metrics, const std::string& name, double fallback = 0)
+{
+    double result = fallback;
+    for (const auto& item : metrics) {
+        if (item.isObject() && item["name"].asString() == name && item.isMember("value")) {
+            result += item["value"].asDouble();
+        }
+    }
+    return result;
+}
+
+static std::string MetricLabel(const Json::Value& metrics, const std::string& name, const std::string& label)
+{
+    for (const auto& item : metrics) {
+        if (item.isObject() && item["name"].asString() == name && item["labels"].isObject()) {
+            return item["labels"][label].asString();
+        }
+    }
+    return {};
+}
+
+struct MetricsHistogram {
+    std::map<double, uint64_t> buckets;
+    uint64_t count = 0;
+    double sum = 0;
+};
+
+static void MergeRouteHistograms(const Json::Value& metrics, MetricsHistogram& out)
+{
+    for (const auto& item : metrics) {
+        if (!item.isObject() || item["name"].asString() != "blog_http_request_duration_seconds") {
+            continue;
+        }
+        if (item["buckets"].isArray()) {
+            for (const auto& bucket : item["buckets"]) {
+                if (!bucket.isMember("le")) {
+                    continue;
+                }
+                out.buckets[bucket["le"].asDouble()] += bucket["cumulative"].asUInt64();
+            }
+        }
+        out.count += item["count"].asUInt64();
+        out.sum += item["sum"].asDouble();
+    }
+}
+
+static double HistogramPercentileMs(const MetricsHistogram& histogram, double ratio)
+{
+    if (histogram.count == 0 || histogram.buckets.empty()) {
+        return 0;
+    }
+    const double target = static_cast<double>(histogram.count) * ratio;
+    for (const auto& [le, cumulative] : histogram.buckets) {
+        if (static_cast<double>(cumulative) >= target) {
+            return le * 1000.0;
+        }
+    }
+    return histogram.buckets.rbegin()->first * 1000.0;
+}
+
+bool CollectClusterMetrics(Json::Value& out)
+{
+    std::vector<MetricsSnapshotEntry> snapshots;
+    bool degraded = false;
+    if (!LoadMetricSnapshots(snapshots, degraded)) {
+        return false;
+    }
 
     std::map<std::string, Json::Value> merged;
     for (const auto& snapshot : snapshots) {
@@ -452,6 +585,167 @@ bool CollectClusterMetrics(Json::Value& out)
     out["helps"] = std::move(helps);
     out["instance_count"] = snapshots.size();
     out["degraded"] = degraded;
+    return true;
+}
+
+bool CollectInstanceMetrics(Json::Value& out)
+{
+    std::vector<MetricsSnapshotEntry> snapshots;
+    bool degraded = false;
+    if (!LoadMetricSnapshots(snapshots, degraded)) {
+        return false;
+    }
+
+    Json::Value instances(Json::arrayValue);
+    for (const auto& snapshot : snapshots) {
+        if (!snapshot.value.isMember("metrics") || !snapshot.value["metrics"].isArray()) {
+            continue;
+        }
+        const Json::Value& metrics = snapshot.value["metrics"];
+        const bool gateway = HasMetric(metrics, "gateway_info");
+        const std::string info = gateway ? "gateway_info" : "blog_info";
+        const std::string prefix = gateway ? "gateway_" : "blog_";
+
+        std::string instance_id;
+        std::string pid;
+        ParseSnapshotKey(snapshot.key, instance_id, pid);
+
+        Json::Value item(Json::objectValue);
+        item["instance"] = instance_id;
+        item["role"] = gateway ? "gateway" : "blog";
+        item["pid"] = MetricLabel(metrics, info, "pid").empty() ? pid : MetricLabel(metrics, info, "pid");
+        item["name"] = MetricLabel(metrics, info, "name");
+        item["version"] = MetricLabel(metrics, info, "version");
+        item["uptime_seconds"] = MetricGauge(metrics, prefix + "process_uptime_seconds");
+        item["rss_kb"] = MetricGauge(metrics, prefix + "process_resident_memory_kb");
+        item["threads"] = MetricGauge(metrics, prefix + "process_threads");
+        item["fibers"] = MetricGauge(metrics, prefix + "fibers");
+        item["http_connections"] = gateway ? 0 : MetricGauge(metrics, "blog_http_active_connections");
+        item["ws_connections"] = gateway ? MetricGauge(metrics, "gateway_ws_active_connections") : 0;
+        item["online_users"] = MetricGauge(metrics, prefix + "online_users");
+        item["snapshot_age_seconds"] = MetricGauge(metrics, prefix + "metrics_snapshot_age_seconds");
+        item["rx_bytes"] = gateway
+            ? MetricGauge(metrics, "gateway_ws_receive_bytes_total")
+            : MetricGauge(metrics, "blog_http_network_receive_bytes_total");
+        item["tx_bytes"] = gateway
+            ? MetricGauge(metrics, "gateway_ws_transmit_bytes_total")
+            : MetricGauge(metrics, "blog_http_network_transmit_bytes_total");
+        instances.append(std::move(item));
+    }
+
+    out = Json::Value(Json::objectValue);
+    out["instances"] = std::move(instances);
+    out["degraded"] = degraded;
+    return true;
+}
+
+static std::mutex s_history_mutex;
+static uint64_t s_history_last_requests = 0;
+static uint64_t s_history_last_errors = 0;
+static uint64_t s_history_last_rx_bytes = 0;
+static uint64_t s_history_last_tx_bytes = 0;
+static int64_t s_history_last_sec = 0;
+
+void SampleMetricsHistory()
+{
+    Json::Value cluster;
+    if (!CollectClusterMetrics(cluster) || !cluster["metrics"].isArray()) {
+        return;
+    }
+    const Json::Value& metrics = cluster["metrics"];
+
+    const int64_t now = chen::TimeUtil::GetCurrentSec();
+    const uint64_t requests = static_cast<uint64_t>(MetricSum(metrics, "blog_http_requests_total"));
+    const uint64_t errors = static_cast<uint64_t>(MetricSum(metrics, "blog_http_errors_total"));
+    const uint64_t rx_bytes = static_cast<uint64_t>(
+        MetricSum(metrics, "blog_http_network_receive_bytes_total")
+        + MetricSum(metrics, "gateway_ws_receive_bytes_total"));
+    const uint64_t tx_bytes = static_cast<uint64_t>(
+        MetricSum(metrics, "blog_http_network_transmit_bytes_total")
+        + MetricSum(metrics, "gateway_ws_transmit_bytes_total"));
+    const double uptime = MetricGauge(metrics, "blog_process_uptime_seconds");
+    const int64_t instance_count = cluster["instance_count"].asInt64();
+
+    MetricsHistogram histogram;
+    MergeRouteHistograms(metrics, histogram);
+
+    double qps = 0;
+    uint64_t interval_errors = 0;
+    uint64_t interval_rx_bytes = 0;
+    uint64_t interval_tx_bytes = 0;
+    double interval_error_rate = 0;
+    {
+        std::lock_guard lock(s_history_mutex);
+        if (s_history_last_sec > 0 && now > s_history_last_sec && requests >= s_history_last_requests) {
+            const uint64_t request_delta = requests - s_history_last_requests;
+            interval_errors = errors >= s_history_last_errors ? errors - s_history_last_errors : 0;
+            interval_rx_bytes = rx_bytes >= s_history_last_rx_bytes ? rx_bytes - s_history_last_rx_bytes : 0;
+            interval_tx_bytes = tx_bytes >= s_history_last_tx_bytes ? tx_bytes - s_history_last_tx_bytes : 0;
+            qps = static_cast<double>(request_delta) / static_cast<double>(now - s_history_last_sec);
+            interval_error_rate = request_delta > 0
+                ? static_cast<double>(interval_errors) / static_cast<double>(request_delta) * 100.0
+                : 0.0;
+        } else if (uptime > 0) {
+            qps = static_cast<double>(requests) / uptime;
+        }
+        s_history_last_sec = now;
+        s_history_last_requests = requests;
+        s_history_last_errors = errors;
+        s_history_last_rx_bytes = rx_bytes;
+        s_history_last_tx_bytes = tx_bytes;
+    }
+
+    Json::Value point(Json::objectValue);
+    point["ts"] = Json::Value::Int64(now);
+    point["qps"] = qps;
+    point["errors"] = Json::Value::UInt64(interval_errors);
+    point["error_rate"] = interval_error_rate;
+    point["rx_bytes"] = Json::Value::UInt64(interval_rx_bytes);
+    point["tx_bytes"] = Json::Value::UInt64(interval_tx_bytes);
+    point["p95_ms"] = HistogramPercentileMs(histogram, 0.95);
+    point["p99_ms"] = HistogramPercentileMs(histogram, 0.99);
+    point["http_connections"] = MetricGauge(metrics, "blog_http_active_connections");
+    const double gateway_ws = MetricSum(metrics, "gateway_ws_active_connections");
+    point["ws_connections"] = gateway_ws > 0 ? gateway_ws : MetricGauge(metrics, "blog_ws_active_connections");
+    point["online_users"] = MetricGauge(metrics, "blog_online_users");
+    point["instances"] = Json::Value::Int64(instance_count);
+
+    using RedisArgs = std::vector<std::string>;
+    const std::string json = chen::JsonUtil::ToString(point);
+    chen::RedisUtil::Cmd(GetRedisPoolName(), RedisArgs{"lpush", "metrics:history", json});
+    chen::RedisUtil::Cmd(GetRedisPoolName(), RedisArgs{"ltrim", "metrics:history", "0", "1439"});
+}
+
+bool CollectMetricsHistory(Json::Value& out)
+{
+    using RedisArgs = std::vector<std::string>;
+    auto rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), RedisArgs{"lrange", "metrics:history", "0", "-1"});
+    if (!rpy || rpy->type != REDIS_REPLY_ARRAY) {
+        return false;
+    }
+
+    Json::Value history(Json::arrayValue);
+    for (size_t i = 0; i < rpy->elements; ++i) {
+        const auto* element = rpy->element[i];
+        if (!element || !element->str) {
+            continue;
+        }
+        Json::Value point;
+        if (!chen::JsonUtil::FromString(point, std::string(element->str, element->len))) {
+            continue;
+        }
+        history.append(std::move(point));
+    }
+
+    // LPUSH 写入，读取后按时间升序返回，便于前端直接绘图
+    Json::Value ordered(Json::arrayValue);
+    for (auto it = history.end(); it != history.begin();) {
+        --it;
+        ordered.append(*it);
+    }
+    out = Json::Value(Json::objectValue);
+    out["history"] = std::move(ordered);
+    out["degraded"] = false;
     return true;
 }
 
