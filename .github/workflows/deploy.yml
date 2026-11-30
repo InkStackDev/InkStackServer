@@ -202,6 +202,19 @@ jobs:
                 if [ -x "$DEPLOY_PATH/scripts/clusterctl.sh" ]; then
                   ( cd "$DEPLOY_PATH" && ./scripts/clusterctl.sh stop all ) || true
                 fi
+                # 冷部署按包内实例清单精确对齐：缩容时删除旧包遗留的 server_N/gateway_N
+                valid_instances="$(tar tzf /tmp/techhaven-cluster.tar.gz \
+                  | sed -nE 's#^\./((server|gateway)_[0-9]+)/.*#\1#p' \
+                  | sort -u)"
+                for dir in "$DEPLOY_PATH"/server_* "$DEPLOY_PATH"/gateway_*; do
+                  [ -d "$dir" ] || continue
+                  [ -f "$dir/instance.env" ] || continue
+                  name="$(basename "$dir")"
+                  if ! printf '%s\n' "$valid_instances" | grep -qx "$name"; then
+                    echo "==> 冷部署移除旧实例: $name"
+                    rm -rf "$dir"
+                  fi
+                done
                 mkdir -p "$DEPLOY_PATH"
                 tar xzf /tmp/techhaven-cluster.tar.gz -C "$DEPLOY_PATH"
                 chmod +x "$DEPLOY_PATH/server" "$DEPLOY_PATH"/scripts/*.sh
@@ -219,6 +232,18 @@ jobs:
                   base="$(basename "$so")"
                   cp -f "$so" "$DEPLOY_PATH/module/$base.new"
                   mv -f "$DEPLOY_PATH/module/$base.new" "$DEPLOY_PATH/module/$base"
+                done
+                # Gateway 模块按实例目录更新；旧包没有 gateway_N 时跳过
+                for gw in "$tmp"/gateway_*/; do
+                  [ -d "$gw" ] || continue
+                  gw_name="$(basename "$gw")"
+                  [ -d "$DEPLOY_PATH/$gw_name/module" ] || continue
+                  for so in "$gw"/module/*.so; do
+                    [ -f "$so" ] || continue
+                    base="$(basename "$so")"
+                    cp -f "$so" "$DEPLOY_PATH/$gw_name/module/$base.new"
+                    mv -f "$DEPLOY_PATH/$gw_name/module/$base.new" "$DEPLOY_PATH/$gw_name/module/$base"
+                  done
                 done
                 if [ -d "$tmp/config" ]; then
                   rm -rf "$DEPLOY_PATH/config"
@@ -245,6 +270,21 @@ jobs:
                   mv -f "$DEPLOY_PATH/module/$base.new" "$DEPLOY_PATH/module/$base"
                   echo "==> 已替换 module/$base（旧文件备份为 $base.prev）"
                 done
+                for gw in "$tmp"/gateway_*/; do
+                  [ -d "$gw" ] || continue
+                  gw_name="$(basename "$gw")"
+                  [ -d "$DEPLOY_PATH/$gw_name/module" ] || continue
+                  for so in "$gw"/module/*.so; do
+                    [ -f "$so" ] || continue
+                    base="$(basename "$so")"
+                    if [ -f "$DEPLOY_PATH/$gw_name/module/$base" ]; then
+                      cp -f "$DEPLOY_PATH/$gw_name/module/$base" "$DEPLOY_PATH/$gw_name/module/$base.prev"
+                    fi
+                    cp -f "$so" "$DEPLOY_PATH/$gw_name/module/$base.new"
+                    mv -f "$DEPLOY_PATH/$gw_name/module/$base.new" "$DEPLOY_PATH/$gw_name/module/$base"
+                    echo "==> 已替换 $gw_name/module/$base（旧文件备份为 $base.prev）"
+                  done
+                done
                 rm -rf "$tmp"
                 trap - EXIT
                 echo "==> 模块已替换，未重启任何实例"
@@ -254,8 +294,8 @@ jobs:
                 echo "    全量:"
                 echo "      cd $DEPLOY_PATH && ./scripts/clusterctl.sh rolling-restart all"
                 echo "    回滚:"
-                echo "      cd $DEPLOY_PATH/module"
-                echo '      for f in *.so.prev; do mv "$f" "${f%.prev}"; done'
+                echo '      cd '"$DEPLOY_PATH"'/module && for f in *.so.prev; do mv "$f" "${f%.prev}"; done'
+                echo '      cd '"$DEPLOY_PATH"' && for d in gateway_*/module; do (cd "$d" && for f in *.so.prev; do mv "$f" "${f%.prev}"; done); done'
                 echo "      cd $DEPLOY_PATH && ./scripts/clusterctl.sh rolling-restart all"
                 ;;
               stop)

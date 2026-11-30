@@ -108,7 +108,7 @@ include Repository；`Cache` / `I18n` / `Message` / `Auth` 中的进程内组件
   进程内状态按用途放到 `Cache` / `I18n` / `Message` / `Auth`。
 - 当前保留的进程内组件只允许非数据库能力：
     - `GatewayConnectionRegistry`（`src/Gateway/GatewayServlet.cc`）：独立网关进程内的 WS 连接状态；presence 写 Redis
-    - `MessagePush`（`src/Blog/Message/`）：Blog 下行统一入口，经 Hub 广播到 Gateway
+    - `MessagePush`（`src/Blog/Message/`）：Blog 下行统一入口，按 Redis owner 经 Hub 定向到 Gateway，缺失时回退广播
     - `SystemSettingsStore`（`src/Blog/Cache/`）+ `SystemSettingsService`（`src/Blog/Service/`）：只读快照与 DB/版本校验分离
     - `MessageCatalog`（`src/Blog/I18n/`）：`config/<lang>.json` 内存表、错误码与消息模板
     - `SessionTtl`（`src/Blog/Auth/`）：session TTL 计算
@@ -140,8 +140,8 @@ include Repository；`Cache` / `I18n` / `Message` / `Auth` 中的进程内组件
     - 不要依赖进程内单例保存可变业务状态；需要共享的放 Redis/MySQL。
     - 系统设置通过 `settings:version` 做秒级校验，`SystemSettingsService` 由 `settings:refresh` 任务每 1s 触发刷新快照。
     - 后台任务用 `JobRunner` + `RedisLease`，保证多 worker 只跑一份。
-- 长连接只留在独立 Gateway 模块；Blog 通过 `MessagePush` 发 `GW_CMD_PUSH/BROADCAST/CLOSE_*` 到 Gateway func_id，不再维护
-  worker 收件箱。
+- 长连接只留在独立 Gateway 模块；Blog 通过 `MessagePush` 发 `GW_CMD_PUSH/BROADCAST/CLOSE_*`。单用户下行优先按 Redis
+  `ws:owner:<uid>` 定向到持有连接的 Gateway，owner 缺失/过期时回退广播；不再维护 worker 收件箱。
 
 ## 7. 新增功能检查清单
 

@@ -14,7 +14,7 @@
 # 说明:
 #   - 每个实例目录结构: <name>/{conf/,server.pid,instance.env}（直接位于部署根目录）
 #   - 所有命令都带同一个 -c，保证 pid 文件与配置对应
-#   - 健康检查: GET /api/v1/site/status，要求 errno=0；无 curl 时退化为 TCP 探测
+#   - 健康检查: Blog 用 GET /api/v1/site/status（errno=0）；Gateway 用 WS 端口 TCP 探测
 #
 # 可用环境变量:
 #   SERVER_BIN        server 二进制路径（默认 <root>/server）
@@ -81,6 +81,12 @@ instance_env_field() {
     sed -n "s/^${key}=//p" "$(instance_dir "$name")/instance.env" 2>/dev/null | head -n1
 }
 
+instance_role() {
+    local role
+    role="$(instance_env_field "$1" ROLE)"
+    printf '%s' "${role:-blog}"
+}
+
 pid_of() {
     local pf; pf="$(pid_file "$1")"
     [ -f "$pf" ] || return 1
@@ -109,7 +115,18 @@ http_ok() {
 }
 
 wait_health() {
-    local name="$1" port deadline
+    local name="$1" port deadline role
+    role="$(instance_role "$name")"
+    if [ "$role" = "gateway" ]; then
+        port="$(instance_env_field "$name" WS_PORT)"
+        [ -n "$port" ] || return 1
+        deadline=$(( $(date +%s) + HEALTH_TIMEOUT ))
+        while [ "$(date +%s)" -lt "$deadline" ]; do
+            tcp_alive "$port" && return 0
+            sleep 1
+        done
+        return 1
+    fi
     port="$(instance_env_field "$name" HTTP_PORT)"
     [ -n "$port" ] || return 1
     deadline=$(( $(date +%s) + HEALTH_TIMEOUT ))
@@ -130,7 +147,7 @@ start_one() {
     mkdir -p "$(instance_env_field "$name" LOG_DIR)" 2>/dev/null || true
     local data_dir; data_dir="$(instance_env_field "$name" DATA_PATH)"
     [ -n "$data_dir" ] && mkdir -p "$data_dir"
-    log "启动 $name (conf=$dir/conf)"
+    log "启动 $name [$(instance_role "$name")] (conf=$dir/conf)"
     ( cd "$ROOT" && "$SERVER" -c "$dir/conf" -d ) || die "$name 启动命令失败"
 
     local deadline=$(( $(date +%s) + START_TIMEOUT ))
@@ -141,9 +158,16 @@ start_one() {
     pid_alive "$name" || die "$name 在 ${START_TIMEOUT}s 内未写出 pid 文件"
 
     if ! wait_health "$name"; then
+        if [ "$(instance_role "$name")" = "gateway" ]; then
+            die "$name 已启动但健康检查失败（ws_port=$(instance_env_field "$name" WS_PORT)）"
+        fi
         die "$name 已启动但健康检查失败（http_port=$(instance_env_field "$name" HTTP_PORT)）"
     fi
-    log "$name 启动完成 (pid=$(pid_of "$name"), http_port=$(instance_env_field "$name" HTTP_PORT))"
+    if [ "$(instance_role "$name")" = "gateway" ]; then
+        log "$name 启动完成 (pid=$(pid_of "$name"), ws_port=$(instance_env_field "$name" WS_PORT))"
+    else
+        log "$name 启动完成 (pid=$(pid_of "$name"), http_port=$(instance_env_field "$name" HTTP_PORT))"
+    fi
 }
 
 stop_one() {
@@ -197,15 +221,25 @@ status_one() {
     else
         pid="-"; state="stopped"
     fi
-    printf '%-10s %-8s pid=%-8s http=%-6s ws=%-6s bus=%s\n' \
-        "$name" "$state" "$pid" \
+    printf '%-12s %-8s %-8s pid=%-8s http=%-6s ws=%-6s bus=%s\n' \
+        "$name" "$state" "$(instance_role "$name")" "$pid" \
         "$(instance_env_field "$name" HTTP_PORT)" \
         "$(instance_env_field "$name" WS_PORT)" \
         "$(instance_env_field "$name" RPC_BUS_ID)"
 }
 
 health_one() {
-    local name="$1" port
+    local name="$1" port role
+    role="$(instance_role "$name")"
+    if [ "$role" = "gateway" ]; then
+        port="$(instance_env_field "$name" WS_PORT)"
+        if wait_health "$name"; then
+            log "$name 健康 (ws_port=$port)"
+            return 0
+        fi
+        echo "[cluster][ERROR] $name 健康检查失败 (ws_port=$port)" >&2
+        return 1
+    fi
     port="$(instance_env_field "$name" HTTP_PORT)"
     if wait_health "$name"; then
         log "$name 健康 (http_port=$port)"

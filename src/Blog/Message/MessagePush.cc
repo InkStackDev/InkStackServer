@@ -11,8 +11,10 @@
 
 #include <json/json.h>
 
+#include <algorithm>
 #include <cstdlib>
 #include <exception>
+#include <vector>
 
 #include "protocol_gw_chat.h" // IWYU pragma: keep
 
@@ -56,6 +58,63 @@ static bool NotifyGateway(uint32_t cmd, const T& request)
         WARN(logger) << "gateway push failed: cmd=" << cmd << " err=" << e.what();
         return false;
     }
+}
+
+static std::vector<uint32_t> GatewayOwners(int64_t user_id)
+{
+    std::vector<uint32_t> owners;
+    auto reply = chen::RedisUtil::Cmd(GetRedisPoolName(), "smembers ws:owner:%lld", static_cast<long long>(user_id));
+    if (!reply || reply->type != REDIS_REPLY_ARRAY) {
+        return owners;
+    }
+    for (size_t i = 0; i < reply->elements; ++i) {
+        const auto* item = reply->element[i];
+        if (!item || !item->str) {
+            continue;
+        }
+        const uint32_t peer_id = static_cast<uint32_t>(std::strtoul(item->str, nullptr, 10));
+        if (peer_id == 0) {
+            continue;
+        }
+        auto alive = chen::RedisUtil::Cmd(GetRedisPoolName(), "exists ws:gateway:%u", peer_id);
+        if (!alive || alive->type != REDIS_REPLY_INTEGER || alive->integer <= 0) {
+            chen::RedisUtil::Cmd(GetRedisPoolName(), "srem ws:owner:%lld %u", static_cast<long long>(user_id), peer_id);
+            continue;
+        }
+        if (std::find(owners.begin(), owners.end(), peer_id) == owners.end()) {
+            owners.push_back(peer_id);
+        }
+    }
+    return owners;
+}
+
+template <typename T>
+static bool NotifyGatewayToUser(int64_t user_id, uint32_t cmd, const T& request)
+{
+    const auto owners = GatewayOwners(user_id);
+    if (owners.empty()) {
+        // 兼容没有 owner 记录的旧连接/首次上线，广播后由各 Gateway 本地过滤。
+        return NotifyGateway(cmd, request);
+    }
+
+    auto client = HubClient::Get();
+    if (!client || !client->isConnected()) {
+        WARN(logger) << "gateway push skipped: hub not connected, cmd=" << cmd;
+        return false;
+    }
+
+    bool delivered = false;
+    for (const uint32_t peer_id : owners) {
+        chen::rpc::RpcRouting routing;
+        routing.method = chen::rpc::RoutingMethod::DIRECT;
+        routing.dst_peer_id = peer_id;
+        try {
+            delivered = client->notifyRouted(routing, cmd, request) || delivered;
+        } catch (const std::exception& e) {
+            WARN(logger) << "gateway push failed: peer=" << peer_id << " cmd=" << cmd << " err=" << e.what();
+        }
+    }
+    return delivered;
 }
 
 static bool PresenceUserOnline(int64_t user_id)
@@ -123,7 +182,7 @@ int32_t SendNotificationToUser(int64_t user_id, const std::string& message)
     tagPushReq req{};
     req.Uid = user_id;
     req.Message = BuildChannelMessage(message, "notification");
-    return NotifyGateway(GW_CMD_PUSH, req) ? 0 : -1;
+    return NotifyGatewayToUser(user_id, GW_CMD_PUSH, req) ? 0 : -1;
 }
 
 void BroadcastNotification(const std::string& message)
@@ -141,7 +200,7 @@ int32_t SendChatToUser(int64_t user_id, const std::string& message)
     tagPushReq req{};
     req.Uid = user_id;
     req.Message = BuildChannelMessage(message, "chat");
-    return NotifyGateway(GW_CMD_PUSH, req) ? 0 : -1;
+    return NotifyGatewayToUser(user_id, GW_CMD_PUSH, req) ? 0 : -1;
 }
 
 void CloseUserConnections(int64_t user_id, const std::string& message)
@@ -152,7 +211,7 @@ void CloseUserConnections(int64_t user_id, const std::string& message)
     tagCloseUserReq req{};
     req.Uid = user_id;
     req.Message = message;
-    NotifyGateway(GW_CMD_CLOSE_USER, req);
+    NotifyGatewayToUser(user_id, GW_CMD_CLOSE_USER, req);
 }
 
 void CloseDeviceConnection(const std::string& device_id, const std::string& message)

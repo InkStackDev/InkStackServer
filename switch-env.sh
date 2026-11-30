@@ -55,6 +55,7 @@ export WORK_PATH="${WORK_PATH:-$ROOT_DIR}"
 export LOG_DIR="${LOG_DIR:-$WORK_PATH/logs}"
 export PID_FILE="${PID_FILE:-server.pid}"
 export PROCESS_NAME="${PROCESS_NAME:-techhaven}"
+export MODULE_PATH="${MODULE_PATH:-$WORK_PATH/module}"
 
 # 渲染单个模板文件
 render() {

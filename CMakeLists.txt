@@ -23,7 +23,7 @@ target_sources(blog PRIVATE
 # 独立 WS 接入模块：单独部署、单独配置，不链接业务 Service/Repository
 create_server_module(gateway
         ${PROJECT_SOURCE_DIR}/src/Gateway
-        ${PROJECT_SOURCE_DIR}/bin/module
+        ${PROJECT_SOURCE_DIR}/bin/module-gateway
         ${PROJECT_SOURCE_DIR}/bin
         ""
 )

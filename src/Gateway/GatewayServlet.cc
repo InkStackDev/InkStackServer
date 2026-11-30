@@ -9,6 +9,7 @@
 #include <Chen/Util/TypeUtil.hpp>
 
 #include "../Common/ErrorCodes.hpp"
+#include "../Common/RpcConfig.hpp"
 #include "GatewayChatClient.hpp"
 
 #include <algorithm>
@@ -50,22 +51,31 @@ static std::string PresenceDeviceKey(const std::string& device_id)
     return "ws:device:" + device_id;
 }
 
+static uint32_t PresenceGatewayPeerId()
+{
+    return GetRpcConf().bus_id.peerId();
+}
+
 static void PresenceAdd(int64_t uid, const std::string& device_id)
 {
     if (uid <= 0 || device_id.empty()) {
         return;
     }
     const std::string member = std::to_string(uid) + ":" + device_id;
+    const uint32_t peer_id = PresenceGatewayPeerId();
     chen::RedisUtil::Cmd(
         g_gateway_redis_name->getValue(), "setex %s 120 gateway", PresenceDeviceKey(device_id).c_str());
+    chen::RedisUtil::Cmd(g_gateway_redis_name->getValue(), "setex ws:gateway:%u 120 1", peer_id);
     chen::RedisUtil::Cmd(
         g_gateway_redis_name->getValue(), "sadd ws:user:%lld %s", static_cast<long long>(uid), member.c_str());
     chen::RedisUtil::Cmd(g_gateway_redis_name->getValue(), "sadd ws:online:users %lld", static_cast<long long>(uid));
+    chen::RedisUtil::Cmd(
+        g_gateway_redis_name->getValue(), "sadd ws:owner:%lld %u", static_cast<long long>(uid), peer_id);
 }
 
 static bool PresenceUserOnline(int64_t uid);
 
-static void PresenceRemove(int64_t uid, const std::string& device_id)
+static void PresenceRemove(int64_t uid, const std::string& device_id, bool remove_owner)
 {
     if (uid <= 0 || device_id.empty()) {
         return;
@@ -78,6 +88,11 @@ static void PresenceRemove(int64_t uid, const std::string& device_id)
     if (!PresenceUserOnline(uid)) {
         chen::RedisUtil::Cmd(
             g_gateway_redis_name->getValue(), "srem ws:online:users %lld", static_cast<long long>(uid));
+    }
+    if (remove_owner) {
+        chen::RedisUtil::Cmd(
+            g_gateway_redis_name->getValue(), "srem ws:owner:%lld %u", static_cast<long long>(uid),
+            PresenceGatewayPeerId());
     }
 }
 
@@ -171,7 +186,7 @@ public:
             connections_.erase(it);
         }
 
-        PresenceRemove(uid, device_id);
+        PresenceRemove(uid, device_id, !isUserOnline(uid));
         return true;
     }
 
@@ -342,7 +357,7 @@ public:
 
         for (const auto& conn : targets) {
             CloseConnection(conn.session, message);
-            PresenceRemove(conn.uid, conn.device_id);
+            PresenceRemove(conn.uid, conn.device_id, true);
         }
         return targets.size();
     }
@@ -370,7 +385,7 @@ public:
 
         for (const auto& conn : targets) {
             CloseConnection(conn.session, message);
-            PresenceRemove(conn.uid, conn.device_id);
+            PresenceRemove(conn.uid, conn.device_id, !isUserOnline(conn.uid));
         }
         return targets.size();
     }
@@ -390,7 +405,7 @@ public:
 
         for (const auto& conn : targets) {
             CloseConnection(conn.session, message);
-            PresenceRemove(conn.uid, conn.device_id);
+            PresenceRemove(conn.uid, conn.device_id, true);
         }
         return targets.size();
     }

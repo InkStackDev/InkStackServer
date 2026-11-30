@@ -138,6 +138,7 @@ export DATA_PATH
 export INSTANCE_ID="$ARG_INSTANCE_ID"
 export RPC_BUS_ID="$BUS_ID"
 export PROCESS_NAME
+export MODULE_PATH="${MODULE_PATH:-$WORK_PATH/module}"
 export HTTP_PORT
 export WS_PORT
 
@@ -170,6 +171,7 @@ for tpl in "$ROOT"/conf/*.yml.tpl; do
 done
 
 cat > "$ROOT/$NAME/instance.env" <<EOF
+ROLE=blog
 NAME=$NAME
 PROCESS_NAME=$PROCESS_NAME
 INSTANCE_ID=$INSTANCE_ID

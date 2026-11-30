@@ -122,7 +122,8 @@ make dist ENV=prod      # 架构按当前机器自动识别（dependencies.json 
 
 等价于：`make deps`（`deps.py sync`）→ `make apply`（SDK `apply.sh`）→ `make orm` → `make build` → `make collect`。
 
-**CI**：`.github/workflows/build.yml` 在 `ubuntu-24.04`(amd64) 与 `ubuntu-24.04-arm`(arm64) 矩阵上执行同样的流程，产出 `techhaven-server-*.tar.gz`：
+**CI**：`.github/workflows/build.yml` 在 `ubuntu-24.04`(amd64) 与 `ubuntu-24.04-arm`(arm64) 矩阵上执行同样的流程，产出
+`techhaven-cluster-*.tar.gz`（含 Blog 与 Gateway 实例）：
 
 - 手动 `workflow_dispatch`（可选 `prod`/`dev`）→ 上传为 Actions artifact；
 - 推送 `v*` tag → 创建 **draft GitHub Release**，notes 自动从 `CHANGELOG.md` 中对应的
@@ -134,14 +135,15 @@ make dist ENV=prod      # 架构按当前机器自动识别（dependencies.json 
 
 CI 生产配置由 **GitHub Secrets/Variables** 注入（见 workflow 的 `Prepare prod.env`），未配置时使用占位值，可在部署机再改。涉及的 Secrets/Variables：
 
-| 名称                                                                                  | 类型     | 说明                               |
-|---------------------------------------------------------------------------------------|----------|------------------------------------|
-| `MYSQL_HOST` / `MYSQL_PORT` / `MYSQL_USER` / `MYSQL_PASSWD` / `MYSQL_DBNAME`          | Secret   | MySQL 连接                         |
-| `REDIS_HOST` / `REDIS_DBNAME`                                                         | Secret   | Redis 连接                         |
-| `OAUTH_GITHUB_CLIENT_ID` / `OAUTH_GITHUB_CLIENT_SECRET` / `OAUTH_GITHUB_CALLBACK_URL` | Secret   | GitHub OAuth                       |
-| `WEBAUTHN_RP_ID` / `WEBAUTHN_RP_NAME` / `WEBAUTHN_ORIGIN`                             | Variable | Passkey RP ID / 名称 / 前端 origin |
-| `WEBAUTHN_USER_HANDLE_SECRET`                                                         | Secret   | Passkey user handle HMAC 密钥      |
-| `WORK_PATH` / `LOG_LEVEL` / `FRONTEND_BASE`                                           | Variable | 部署路径 / 日志级别 / 前端地址     |
+| 名称                                                                                  | 类型     | 说明                                                 |
+|---------------------------------------------------------------------------------------|----------|------------------------------------------------------|
+| `MYSQL_HOST` / `MYSQL_PORT` / `MYSQL_USER` / `MYSQL_PASSWD` / `MYSQL_DBNAME`          | Secret   | MySQL 连接                                           |
+| `REDIS_HOST` / `REDIS_DBNAME`                                                         | Secret   | Redis 连接                                           |
+| `OAUTH_GITHUB_CLIENT_ID` / `OAUTH_GITHUB_CLIENT_SECRET` / `OAUTH_GITHUB_CALLBACK_URL` | Secret   | GitHub OAuth                                         |
+| `WEBAUTHN_RP_ID` / `WEBAUTHN_RP_NAME` / `WEBAUTHN_ORIGIN`                             | Variable | Passkey RP ID / 名称 / 前端 origin                   |
+| `WEBAUTHN_USER_HANDLE_SECRET`                                                         | Secret   | Passkey user handle HMAC 密钥                        |
+| `WORK_PATH` / `LOG_LEVEL` / `FRONTEND_BASE`                                           | Variable | 部署路径 / 日志级别 / 前端地址                       |
+| `CLUSTER_INSTANCES` / `CLUSTER_GATEWAYS`                                              | Variable | 可选；API 实例数 / Gateway 实例数（默认等于 API 数） |
 
 > 升级 SDK/依赖：改 `dependencies.json` 的 `chen-sdk.version`（或 `arch`）后推代码即可触发流水线。
 
@@ -156,8 +158,9 @@ CI 生产配置由 **GitHub Secrets/Variables** 注入（见 workflow 的 `Prepa
 | `stop`（停服）   | 进入运行目录执行 `./server -s stop`（SIGTERM 优雅关闭）                                                                                                    |
 
 产物来源按所选 ref 自动判定：
-- **tag** → 取该 tag 的 GitHub Release 资产 `techhaven-server-<tag>-amd64.tar.gz`；
-- **分支** → 取该分支**最近一次成功的 `Build & Package`** 的 Actions artifact `techhaven-server-amd64`（所以分支须先跑过构建）。
+
+- **tag** → 取该 tag 的 GitHub Release 资产 `techhaven-cluster-<tag>-amd64.tar.gz`；
+- **分支** → 取该分支**最近一次成功的 `Build & Package`** 的 Actions artifact `techhaven-cluster-amd64`（所以分支须先跑过构建）。
 
 服务器端逻辑在 `scripts/deploy.sh`（随每次部署 scp 到服务器执行）。
 

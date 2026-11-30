@@ -1,5 +1,9 @@
 # InkStack WS 网关业务配置（由 switch-env.sh 渲染）
 
+# 模块目录：部署包为 <root>/gateway_N/module
+module:
+  path: ${MODULE_PATH}
+
 # 运行目录、pid 文件与实例编号
 server:
   work_path: ${WORK_PATH}

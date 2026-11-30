@@ -16,15 +16,17 @@ Redis / Hub 地址，再用同样方式渲染。
 
 ## 当前约定
 
-- WS 端口：`WS_PORT=8092`（业务进程只监听 HTTP，不再监听 8091）
-- RPC `bus_id`：`1.1.4.1`（service 段 4 表示 Gateway）
+- WS 端口：独立部署默认 `WS_PORT=8092`；集群包中按实例为 `gateway_N` 分配 8091、8191…
+- RPC `bus_id`：`1.1.4.<N>`（service 段 4 表示 Gateway，末段与实例编号一致）
 - 提供 WS 接入、Redis 会话校验、连接去重、presence（`ws:user:*` / `ws:device:*` / `ws:online:users`）与心跳
-- `send` / `read` 帧通过 Hub RPC 300/301 转给 Blog；通知/私信/踢人由 Blog 通过 310–313 广播到全部 Gateway，
-  由本地连接表投递，多实例只做扇出、不做定向 owner 路由
+- 每个 Gateway 在 Redis 维护 `ws:gateway:<peer_id>`（TTL 120s）和 `ws:owner:<uid>`（持有该用户连接的 Gateway
+  peer 集合）；Blog 的 `MessagePush` 优先按 owner 发 Hub DIRECT，owner 过期时回退广播
+- `send` / `read` 帧通过 Hub RPC 300/301 转给 Blog；通知/私信/踢人由 Blog 通过 310–313 下发
 - 网关不加载 MySQL，不 include 业务 `Service` / `Repository`
 - 日志文件：`gateway.log`、`gateway-system.log`
 
 ## 部署
 
 将 `bin/server`、`bin/module/libgateway.so`、`libchen.so` 与渲染后的 `conf/` 放到同一部署目录，
-`server.work_path` 指向该部署根目录（`conf/` 的上一级）启动。具体 systemd / nginx 配置在接入 WS 业务时补齐。
+`server.work_path` 指向该部署根目录（`conf/` 的上一级）启动。`module.path` 指向只包含 `libgateway.so`
+的模块目录（集群包为 `gateway_N/module`），否则会同时加载 Blog 模块。
