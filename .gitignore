@@ -5,8 +5,11 @@
 lib*.so         
 /bin/*
 !/bin/conf/
+!/bin/conf-gateway/
 bin/conf/prod.env
 bin/conf/*.yml
+bin/conf-gateway/prod.env
+bin/conf-gateway/*.yml
 *.log
 /backups
 /dist

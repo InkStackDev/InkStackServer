@@ -5,17 +5,17 @@
 
 ## 1. 已经具备的多实例能力
 
-| 能力                | 实现位置                                  | 说明                                                                                |
-|---------------------|-------------------------------------------|-------------------------------------------------------------------------------------|
-| 会话共享            | `src/Auth/SessionStore.cc`                | 会话存 Redis `auth:sess:*`，Cookie 只保存随机 session id，任意实例都能校验          |
-| 跨实例 WS 下行      | `src/Message/MessageRouter.cc`            | Redis presence（`ws:device:*` / `ws:user:*`）+ 每 worker 收件箱 + 心跳 + 死实例清理 |
-| 跨实例踢人 / 广播   | `src/Message/MessageRouter.cc`            | `CloseDevice` / `CloseUser` / `Broadcast` 均通过收件箱投递                          |
-| 实体缓存            | `src/Cache/EntityCache.hpp`               | 全部走 Redis `cache:obj:*`，不使用进程内 LRU，实例间天然一致                        |
-| 列表 / 计数缓存     | `src/Cache/CacheUtil.cc`                  | `cache:count:*` / `cache:list:*`，配合 Redis 版本号失效                             |
-| 定时任务互斥        | `src/Job/RedisLease.cc`                   | `SET NX EX` + token 校验删除，默认任务全局只跑一份                                  |
-| 浏览去重 / 点赞关系 | `src/Service/ArticleCounterService.cc`    | Redis `art:view:*`、`pra_*` / `fav_*` 哈希                                          |
-| 系统设置 / 通知版本 | `src/Service/SystemSettingsService.cc` 等 | Redis 版本号做跨实例失效                                                            |
-| 滚动发布            | `src/BlogModule.cc`                       | SIGQUIT → 停止 accept → drain → 关闭 WS，旧 worker 不会被硬断连                     |
+| 能力                | 实现位置                                                            | 说明                                                                         |
+|---------------------|---------------------------------------------------------------------|------------------------------------------------------------------------------|
+| 会话共享            | `src/Blog/Auth/SessionStore.cc`                                     | 会话存 Redis `auth:sess:*`，Cookie 只保存随机 session id，任意实例都能校验   |
+| 跨实例 WS 下行      | `src/Gateway/GatewayServlet.cc` + `src/Blog/Message/MessagePush.cc` | `ws:owner:<uid>` 记录网关 peer，Hub DIRECT 定向；无 owner 时回退 BROADCAST   |
+| 跨实例踢人 / 广播   | `src/Blog/Message/MessagePush.cc`                                   | `CloseUser` 按 owner 定向，`CloseDevice`/`Broadcast` 广播到全部 Gateway 实例 |
+| 实体缓存            | `src/Blog/Cache/EntityCache.hpp`                                    | 全部走 Redis `cache:obj:*`，不使用进程内 LRU，实例间天然一致                 |
+| 列表 / 计数缓存     | `src/Blog/Cache/CacheUtil.cc`                                       | `cache:count:*` / `cache:list:*`，配合 Redis 版本号失效                      |
+| 定时任务互斥        | `src/Blog/Job/RedisLease.cc`                                        | `SET NX EX` + token 校验删除，默认任务全局只跑一份                           |
+| 浏览去重 / 点赞关系 | `src/Blog/Service/ArticleCounterService.cc`                         | Redis `art:view:*`、`pra_*` / `fav_*` 哈希                                   |
+| 系统设置 / 通知版本 | `src/Blog/Service/SystemSettingsService.cc` 等                      | Redis 版本号做跨实例失效                                                     |
+| 滚动发布            | `src/Gateway/GatewayModule.cc`                                      | SIGQUIT → 停止 accept → drain → Gateway 主动下发 reloading 并关闭连接        |
 
 ## 2. 部署前必须保证
 
@@ -26,10 +26,16 @@ INSTANCE_ID=1          # 每个实例不同
 RPC_BUS_ID=1.1.2.1     # 第 4 段与 INSTANCE_ID 保持一致，每个实例不同
 ```
 
-- WS worker id 使用 `instance:pid`，`INSTANCE_ID` 相同也不会互相顶掉在线状态；
-- 但 RPC hub 的 `bus_id` 必须唯一，否则不同实例的 RPC 消息可能串线。
+- Gateway 的 `rpc.bus_id` 必须全局唯一（service 段固定 4），否则不同 Gateway 实例的 RPC 消息可能串线；
+- Blog 与 Gateway 使用不同的 `bus_id`，Gateway 的 func_id 为 `group<<8 | 4`。
 
-### 2.2 Redis 是强依赖
+### 2.2 Redis owner 键
+
+- `ws:owner:<uid>`：该用户当前所在 Gateway 的 peer id 集合，每个 Gateway 只写自己的 peer；
+- `ws:gateway:<peer>`：Gateway peer 存活标记，TTL 120s，Gateway 每 30s 续期；
+- Blog 发送私信/通知/踢人前先读 owner，逐个校验 `ws:gateway:<peer>`；命中则 Hub `DIRECT` 到对应 Gateway，全部失效才回退广播。
+
+### 2.3 Redis 是强依赖
 
 会话、缓存、WS 路由、分布式租约全部在 Redis 上。单点 Redis 故障等于全站登录失败，生产环境至少需要：
 
@@ -41,7 +47,7 @@ RPC_BUS_ID=1.1.2.1     # 第 4 段与 INSTANCE_ID 保持一致，每个实例不
 > `REDIS_DBNAME` 是**逻辑池名**（`GetRedisPoolName()` 的返回值），不是 Redis 的 DB 序号。多个环境共用一台 Redis 时，
 > 必须用不同的池名指向不同的 Redis 实例，否则 key 会互相覆盖。
 
-### 2.3 文件必须共享
+### 2.4 文件必须共享
 
 以下路径必须是所有实例可见的共享存储（NFS / 云盘 / 对象存储挂载）：
 
@@ -56,7 +62,7 @@ RPC_BUS_ID=1.1.2.1     # 第 4 段与 INSTANCE_ID 保持一致，每个实例不
 > `BackupCreateServlet` 调用的是**本机** `mysqldump`。多实例部署时建议只让一个实例承担备份/导出职责（例如单独部署一个
 > `backup` 实例），或改为共享存储 + 统一调度。
 
-### 2.4 MySQL 连接数
+### 2.5 MySQL 连接数
 
 每个实例各自持有 `mysql.dbs.<name>.pool` 条连接，`max_connections` 至少按：
 
@@ -66,14 +72,14 @@ RPC_BUS_ID=1.1.2.1     # 第 4 段与 INSTANCE_ID 保持一致，每个实例不
 
 估算。
 
-### 2.5 初始化数据
+### 2.6 初始化数据
 
 - 表结构需要在建库阶段准备好（`dbproxy/xml/` + `make orm` 生成的建表/迁移逻辑）；服务启动流程**不会**自动建表或迁移。
 - 首个管理员由 `admin` 配置引导：`<ENV>.env` 里显式设置 `ADMIN_PASSWD`（>=6 位）即可在首次启动时创建，
   已存在（邮箱或账号命中）不会被覆盖；`ADMIN_PASSWD` 留空则跳过引导。
   多实例同时启动依赖 `user` 表唯一索引，重复插入按“已存在”处理。
 
-### 2.6 打包与启动
+### 2.7 打包与启动
 
 ```bash
 # 构建机上（需要 bin/conf/prod.env 里已有真实连接信息）
@@ -82,14 +88,15 @@ make cluster ENV=prod INSTANCES=3
 # 产物: techhaven-cluster-<version>-<arch>-<ts>.tar.gz (+ .sha256)
 ```
 
-产物根目录下已经生成好 `server_1/`、`server_2/`、`server_3/`（实例目录直接位于部署根目录），
+产物根目录下同时生成 `server_N/`（Blog）与 `gateway_N/`（Gateway），
 每个实例的 `conf/`、`instance.env`、端口、`instance_id`、`RPC_BUS_ID`、日志目录、pid 文件互相独立：
 
-| 实例     | 进程标题                             | HTTP | WS   | pid                   | 日志                       |
-|----------|--------------------------------------|------|------|-----------------------|----------------------------|
-| server_1 | `techhaven-server_1: master process` | 8090 | 8091 | `server_1/server.pid` | `/data/apps/server_1/logs` |
-| server_2 | `techhaven-server_2: master process` | 8190 | 8191 | `server_2/server.pid` | `/data/apps/server_2/logs` |
-| server_3 | `techhaven-server_3: master process` | 8290 | 8291 | `server_3/server.pid` | `/data/apps/server_3/logs` |
+| 实例      | 角色    | 监听      | pid                     | 日志                        |
+|-----------|---------|-----------|-------------------------|-----------------------------|
+| server_1  | Blog    | HTTP 8090 | `server_1/server.pid`   | `/data/apps/server_1/logs`  |
+| gateway_1 | Gateway | WS 8091   | `gateway_1/gateway.pid` | `/data/apps/gateway_1/logs` |
+| server_2  | Blog    | HTTP 8190 | `server_2/server.pid`   | `/data/apps/server_2/logs`  |
+| gateway_2 | Gateway | WS 8191   | `gateway_2/gateway.pid` | `/data/apps/gateway_2/logs` |
 
 ```bash
 # 部署机上
@@ -113,7 +120,7 @@ CI（GitHub Actions）：
   （`CLUSTER_INSTANCES=1` 即单实例）。打包参数全部来自仓库 Variables，触发时无需填写：
   `PKG_ENV`（默认 `prod`）、`CLUSTER_INSTANCES`、`DEPLOY_PATH`、`CLUSTER_LOG_ROOT`。
 - `Deploy` 支持：
-  - `cold`：首次全量解压并 `start all`
+  - `cold`：清理受管目录（保留 `share/`、`nginx/`）后全量解压并 `start all`
   - `hot`：替换 `module/`、`config/`、`scripts/` 后 `rolling-restart all`
   - `module`：**只替换 `module/*.so`**（旧文件备份为 `*.so.prev`），不重启任何实例，
     由用户登录服务器自行 `clusterctl.sh reload <name>`，适合灰度验证
@@ -189,18 +196,18 @@ UPDATE article SET views = views + ?, praise = praise + ?, favorites = favorites
 ## 5. 上线验证清单
 
 1. 在实例 A 登录，把后续请求打到实例 B，确认会话有效。
-2. 在 A 建立 WS 连接，从 B 触发通知/私信，确认能收到。
+2. 在 A 的 Gateway 建立 WS 连接，从 B 触发通知/私信，确认能收到。
 3. 两个实例同时浏览/点赞同一篇文章，对比 DB 计数是否等于两边之和。
 4. `kill -9` 一个实例，确认在线人数与 presence 被清理。
 5. 滚动重启（SIGHUP / SIGTERM）期间无 5xx，旧 worker 正常 drain 退出。
 6. 停掉 Redis，确认业务接口返回明确错误、后台任务不再重复执行；恢复 Redis 后任务自动继续。
-7. `ss -lntp` 只看到 HTTP / WebSocket 端口（不再有 rpc 端口），启动日志为 `2 server type(s)`。
+7. Blog 进程只监听 HTTP；Gateway 进程只监听 WS；两者都不再监听 rpc 端口。
 
 ## 6. 已知限制
 
 - 设备从实例 A 重连到实例 B 的短暂窗口内，A 上的旧连接可能仍会收到一份下行消息；客户端按消息 id 去重即可。
-- WebSocket 连接本身仍绑定在接入的 worker 上，跨实例只传下行消息，不做连接迁移。
-- `metrics` 与 `WSConnectionRegistry` 的计数都是进程内状态，不做跨实例汇总。
+- WebSocket 连接本身仍绑定在接入的 Gateway worker 上，跨实例只传下行消息，不做连接迁移。
+- `metrics` 仍是进程内状态；在线人数/设备数由 Gateway 写 Redis presence，Blog 只读汇总。
 
 ## 7. 关闭卡死（graceful shutdown exceeded）排查
 
@@ -225,7 +232,7 @@ UPDATE article SET views = views + ?, praise = praise + ?, favorites = favorites
 ```
 shutdown: onDeactivate begin
 shutdown: ArticleCounterService::FlushDirty done in 3ms
-shutdown: WSRegistry::closeAllConnections done in 12ms
+GatewayModule::onDeactivate (close all WS sessions)
 shutdown: onDeactivate done
 shutdown: onUnload begin
 shutdown: JobRunner::StopAll done in 0ms

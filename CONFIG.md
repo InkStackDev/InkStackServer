@@ -43,8 +43,8 @@ cp bin/conf/prod.env.example bin/conf/prod.env   # 填写真实值后
 - **只切换配置，不重启服务**。运行中的 worker 通过 inotify 监听 `conf/`，文件变更后会重新加载配置并触发 `ConfigVar`
   listener；如需同时替换模块 `.so`，发送 `SIGHUP` 让 master fork 新 worker（旧 worker drain 后退出）。
 
-> **接入端口**：HTTP / WebSocket 端口由 `HTTP_PORT` / `WS_PORT` 控制（默认 8090 / 8091）。业务只作为 RPC Hub
-> 客户端，不再监听 rpc 端口，配置里也没有 `type: rpc` 的 server 项。
+> **接入端口**：Blog 进程只监听 HTTP（`HTTP_PORT`，默认 8090）；WebSocket 由独立的 `libgateway.so` 进程监听
+> `WS_PORT`（`bin/conf-gateway`，默认 8092）。业务只作为 RPC Hub 客户端，不再监听 rpc 端口。
 
 > **多实例部署**：`make cluster ENV=prod INSTANCES=3` 生成 `techhaven-cluster-*.tar.gz`，包内
 > `server_1|server_2|server_3/` 的配置已渲染好（端口、`instance_id`、日志与 pid 彼此独立），部署端直接
@@ -273,11 +273,11 @@ rpc:
 - `peer_id = zone<<24 | group<<16 | service<<8 | instance`，按 hub **全局唯一**
 - `func_id = group<<8 | service`，同一服务的所有实例共享，供 `GROUPID` / `BROADCAST` 路由
 - `instance_id` 取第 4 段，与 `server.instance_id` 保持一致
-- `service` 段约定：`1` = Search，`2` = App，`3` = Bot
+- `service` 段约定：`1` = Search，`2` = App，`3` = Bot，`4` = Gateway
 
 > **多实例部署**：每起一个实例都必须让 `bus_id` 的第 4 段（以及 `INSTANCE_ID`）唯一，否则 hub 会拒绝重复注册。
-> **多 worker / 多实例 WebSocket**：消息投递、在线人数、踢设备/撤销会话统一经 Redis 收件箱跨 worker 转发，
-> 无需额外开关；请确保 `server.instance_id` 在多实例间唯一。后台任务（文章发布、计数刷盘、PR 同步、搜索快照）
+> **多 worker / 多实例 WebSocket**：消息投递、在线人数、踢设备/撤销会话由 Blog 经 Hub 广播到 Gateway，Gateway
+> 写 Redis presence；请确保 Gateway 的 `bus_id` 实例段全局唯一。后台任务（文章发布、计数刷盘、PR 同步、搜索快照）
 > 通过 Redis 租约保证同一时刻只跑一份。
 > **独立 hub**：以后把 hub 拆成独立进程时，只需要改 `RPC_HUB_ADDRESS`，App 侧不用改代码。
 

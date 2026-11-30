@@ -15,7 +15,8 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
-CONF_DIR="$ROOT_DIR/bin/conf"
+# 配置模板目录（默认业务进程；网关可用 CONF_DIR=bin/conf-gateway 渲染）
+CONF_DIR="${CONF_DIR:-$ROOT_DIR/bin/conf}"
 # 渲染输出目录（默认与模板同目录；打包时可覆盖为 dist/conf）
 OUT_CONF_DIR="${OUT_CONF_DIR:-$CONF_DIR}"
 
@@ -54,6 +55,7 @@ export WORK_PATH="${WORK_PATH:-$ROOT_DIR}"
 export LOG_DIR="${LOG_DIR:-$WORK_PATH/logs}"
 export PID_FILE="${PID_FILE:-server.pid}"
 export PROCESS_NAME="${PROCESS_NAME:-techhaven}"
+export MODULE_PATH="${MODULE_PATH:-$WORK_PATH/module}"
 
 # 渲染单个模板文件
 render() {

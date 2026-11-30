@@ -27,6 +27,8 @@ env:
   PKG_INSTANCES: ${{ vars.CLUSTER_INSTANCES || '3' }}
   PKG_DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/techhaven' }}
   PKG_LOG_ROOT: ${{ vars.CLUSTER_LOG_ROOT || '/data/apps' }}
+  PKG_GATEWAY_BUS_PREFIX: ${{ vars.GATEWAY_BUS_PREFIX || '1.1.4' }}
+  PKG_GATEWAYS: ${{ vars.CLUSTER_GATEWAYS || '' }}
 
 jobs:
   build:
@@ -172,8 +174,10 @@ jobs:
         run: |
           ./scripts/cluster/package-cluster.sh "${PKG_ENV}" \
             --instances "${PKG_INSTANCES}" \
+            --gateway-instances "${PKG_GATEWAYS:-$PKG_INSTANCES}" \
             --deploy-path "${PKG_DEPLOY_PATH}" \
-            --log-root "${PKG_LOG_ROOT}"
+            --log-root "${PKG_LOG_ROOT}" \
+            --gateway-bus-prefix "${PKG_GATEWAY_BUS_PREFIX}"
 
       - name: Rename cluster package (tag + arch)
         run: |

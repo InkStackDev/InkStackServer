@@ -39,7 +39,9 @@ GitHub 集成等场景。
 ├── docs/               # 功能与流程文档
 ├── protocol/           # 协议定义
 ├── scripts/            # 部署脚本
-├── src/                # 业务代码（Service/Servlets 等）
+├── src/Common/         # Blog / Gateway 共用代码（HubClient、RpcConfig、FiberMutex、错误码）
+├── src/Blog/           # Blog 业务模块（Service/Servlets/Repository 等）
+├── src/Gateway/        # 独立 WS 网关模块
 ├── tools/              # 运维/诊断工具
 ├── build/              # 构建输出
 └── Makefile            # 构建入口（make / make orm / make dist）
@@ -120,7 +122,8 @@ make dist ENV=prod      # 架构按当前机器自动识别（dependencies.json 
 
 等价于：`make deps`（`deps.py sync`）→ `make apply`（SDK `apply.sh`）→ `make orm` → `make build` → `make collect`。
 
-**CI**：`.github/workflows/build.yml` 在 `ubuntu-24.04`(amd64) 与 `ubuntu-24.04-arm`(arm64) 矩阵上执行同样的流程，产出 `techhaven-server-*.tar.gz`：
+**CI**：`.github/workflows/build.yml` 在 `ubuntu-24.04`(amd64) 与 `ubuntu-24.04-arm`(arm64) 矩阵上执行同样的流程，产出
+`techhaven-cluster-*.tar.gz`（含 Blog 与 Gateway 实例）：
 
 - 手动 `workflow_dispatch`（可选 `prod`/`dev`）→ 上传为 Actions artifact；
 - 推送 `v*` tag → 创建 **draft GitHub Release**，notes 自动从 `CHANGELOG.md` 中对应的
@@ -132,14 +135,15 @@ make dist ENV=prod      # 架构按当前机器自动识别（dependencies.json 
 
 CI 生产配置由 **GitHub Secrets/Variables** 注入（见 workflow 的 `Prepare prod.env`），未配置时使用占位值，可在部署机再改。涉及的 Secrets/Variables：
 
-| 名称                                                                                  | 类型     | 说明                               |
-|---------------------------------------------------------------------------------------|----------|------------------------------------|
-| `MYSQL_HOST` / `MYSQL_PORT` / `MYSQL_USER` / `MYSQL_PASSWD` / `MYSQL_DBNAME`          | Secret   | MySQL 连接                         |
-| `REDIS_HOST` / `REDIS_DBNAME`                                                         | Secret   | Redis 连接                         |
-| `OAUTH_GITHUB_CLIENT_ID` / `OAUTH_GITHUB_CLIENT_SECRET` / `OAUTH_GITHUB_CALLBACK_URL` | Secret   | GitHub OAuth                       |
-| `WEBAUTHN_RP_ID` / `WEBAUTHN_RP_NAME` / `WEBAUTHN_ORIGIN`                             | Variable | Passkey RP ID / 名称 / 前端 origin |
-| `WEBAUTHN_USER_HANDLE_SECRET`                                                         | Secret   | Passkey user handle HMAC 密钥      |
-| `WORK_PATH` / `LOG_LEVEL` / `FRONTEND_BASE`                                           | Variable | 部署路径 / 日志级别 / 前端地址     |
+| 名称                                                                                  | 类型     | 说明                                                 |
+|---------------------------------------------------------------------------------------|----------|------------------------------------------------------|
+| `MYSQL_HOST` / `MYSQL_PORT` / `MYSQL_USER` / `MYSQL_PASSWD` / `MYSQL_DBNAME`          | Secret   | MySQL 连接                                           |
+| `REDIS_HOST` / `REDIS_DBNAME`                                                         | Secret   | Redis 连接                                           |
+| `OAUTH_GITHUB_CLIENT_ID` / `OAUTH_GITHUB_CLIENT_SECRET` / `OAUTH_GITHUB_CALLBACK_URL` | Secret   | GitHub OAuth                                         |
+| `WEBAUTHN_RP_ID` / `WEBAUTHN_RP_NAME` / `WEBAUTHN_ORIGIN`                             | Variable | Passkey RP ID / 名称 / 前端 origin                   |
+| `WEBAUTHN_USER_HANDLE_SECRET`                                                         | Secret   | Passkey user handle HMAC 密钥                        |
+| `WORK_PATH` / `LOG_LEVEL` / `FRONTEND_BASE`                                           | Variable | 部署路径 / 日志级别 / 前端地址                       |
+| `CLUSTER_INSTANCES` / `CLUSTER_GATEWAYS`                                              | Variable | 可选；API 实例数 / Gateway 实例数（默认等于 API 数） |
 
 > 升级 SDK/依赖：改 `dependencies.json` 的 `chen-sdk.version`（或 `arch`）后推代码即可触发流水线。
 
@@ -149,13 +153,14 @@ CI 生产配置由 **GitHub Secrets/Variables** 注入（见 workflow 的 `Prepa
 
 | 模式             | 行为                                                                                                                                                       |
 |------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `cold`（冷启动） | 停服 → 清空运行目录 → 解压产物 → 用 `CONFIG_DIR` 覆盖 `conf/` → `LD_LIBRARY_PATH=./lib ./server -d`                                                        |
+| `cold`（冷启动） | 停服 → 清理受管目录（保留 `share/`、`nginx/`）→ 解压产物 → `clusterctl start all`                                                                 |
 | `hot`（热启动）  | 解压产物到临时目录 → 同步 `conf/`（设置 `CONFIG_DIR` 时）→ 替换 `module/*.so`、`config/` → 向 master 发 `SIGHUP`（fork 新 worker，旧 worker drain 后退出） |
 | `stop`（停服）   | 进入运行目录执行 `./server -s stop`（SIGTERM 优雅关闭）                                                                                                    |
 
 产物来源按所选 ref 自动判定：
-- **tag** → 取该 tag 的 GitHub Release 资产 `techhaven-server-<tag>-amd64.tar.gz`；
-- **分支** → 取该分支**最近一次成功的 `Build & Package`** 的 Actions artifact `techhaven-server-amd64`（所以分支须先跑过构建）。
+
+- **tag** → 取该 tag 的 GitHub Release 资产 `techhaven-cluster-<tag>-amd64.tar.gz`；
+- **分支** → 取该分支**最近一次成功的 `Build & Package`** 的 Actions artifact `techhaven-cluster-amd64`（所以分支须先跑过构建）。
 
 服务器端逻辑在 `scripts/deploy.sh`（随每次部署 scp 到服务器执行）。
 
@@ -163,7 +168,7 @@ CI 生产配置由 **GitHub Secrets/Variables** 注入（见 workflow 的 `Prepa
 **Variables**：`DEPLOY_PATH`（运行目录）、`CONFIG_DIR`（冷启动覆盖用的配置目录）
 
 > 注意：`CONFIG_DIR` 内 `TechHaven.yml` 的 `server.work_path` 必须指向 `DEPLOY_PATH`，`log.yml` 的日志路径也要落在部署目录内。cold
-> 会清空运行目录（含日志）；hot
+> 会清理程序/配置/实例目录，但保留 `share/`（运行数据）与 `nginx/`（证书/站点配置）；hot
 > 只替换模块和 `config/`，如果改了 `server`、`libchen.so` 或端口/监听地址等启动期配置，必须走 cold。`SIGHUP`
 > 只是在 master 下 fork 新 worker，不会让 master 重新绑定端口。
 
@@ -231,7 +236,7 @@ curl 'http://127.0.0.1:8090/api/v1/config?lang=en-US'
 
 ## 相关文档
 
-- `src/Servlets/` 下的 servlet 注册即接口定义
+- `src/Blog/Servlets/` 下的 servlet 注册即接口定义
 - `dbproxy/xml/` 下的 XML 文件定义所有表结构，`dbproxy/data/` 为生成的数据访问层
 - `docs/` 下按功能划分的流程与接口说明
 - [docs/architecture.md](docs/architecture.md) 分层架构与 Repository / Service 约定

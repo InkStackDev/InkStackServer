@@ -6,7 +6,7 @@
 #   - db.yml      MySQL / Redis / fox_thread
 #
 # 本文件只保留进程与接入层配置：
-#   - servers       HTTP / WebSocket 两种接入；业务只作为 RPC Hub 客户端，不再监听 rpc 端口
+#   - servers       仅 HTTP API；WebSocket 接入已迁到独立 gateway 模块
 #   - fiber         协程栈大小
 #   - workers       accept / io 工作线程
 
@@ -25,16 +25,6 @@ servers:
       accept_qps: 1000      # 每秒最多接受的新连接数
       accept_burst: 2000    # 瞬时突发上限（缺省 = accept_qps）
       max_conn: 10000       # 最大并发连接数
-
-  # WebSocket 网关（/ws/v1/session）
-  - address: ["0.0.0.0:${WS_PORT}"]
-    keepalive: 1
-    timeout: 300000
-    name: chen-ws/1.0.0
-    accept_worker: accept
-    io_worker: io
-    process_worker: io
-    type: ws
 
 fiber:
   stack_size: 65536

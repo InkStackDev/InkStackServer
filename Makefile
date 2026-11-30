@@ -12,6 +12,7 @@ endef
 #   make               → 全量构建（默认）
 #   make build         → 全量构建
 #   make blog          → 构建 blog .so 模块目标
+#   make gateway       → 构建 gateway .so 模块目标
 #   make clean         → 清理并删除 build/ 目录
 #   make -j4           → 手动控制并行数（默认留一核）
 
@@ -60,8 +61,8 @@ orm:
 #   make deps                 → 下载 chen-sdk + 三方依赖（deps.py sync，架构按本机自动识别）
 #   make apply                → 用 SDK 的 apply.sh 同步 bin/tools/protocol/resources
 #   make collect [ENV=prod]   → 旧版单实例包（collect.sh，仅本地保留；CI 不再使用）
-#   make cluster [ENV=prod] [INSTANCES=3] [DEPLOY_PATH=/opt/techhaven] [LOG_ROOT=/data/apps]
-#                             → 集群包（每个实例的配置已渲染好；INSTANCES=1 即单实例）
+#   make cluster [ENV=prod] [INSTANCES=3] [GATEWAYS=2] [DEPLOY_PATH=/opt/techhaven] [LOG_ROOT=/data/apps]
+#                             → 集群包（每个实例配置已渲染；GATEWAYS 默认等于 INSTANCES）
 #   make dist [ENV=prod] [INSTANCES=3] → deps + apply + orm + build + cluster 一条龙
 #   make dist-cluster         → dist 的别名（保留兼容）
 
@@ -83,6 +84,7 @@ collect:
 cluster:
 	@./scripts/cluster/package-cluster.sh $(if $(ENV),$(ENV),prod) \
 		$(if $(INSTANCES),--instances $(INSTANCES)) \
+		$(if $(GATEWAYS),--gateway-instances $(GATEWAYS)) \
 		$(if $(NAMES),--names $(NAMES)) \
 		$(if $(DEPLOY_PATH),--deploy-path $(DEPLOY_PATH)) \
 		$(if $(LOG_ROOT),--log-root $(LOG_ROOT)) \

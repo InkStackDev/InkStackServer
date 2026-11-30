@@ -8,22 +8,24 @@
 #   ENV                      使用 bin/conf/<ENV>.env 渲染，默认 prod
 #
 # 选项:
-#   --instances N            实例数量（默认 1），自动命名 server_1、server_2…
-#   --names a,b,c            自定义实例名（优先于 --instances）
+#   --instances N            Blog 实例数量（默认 1），自动命名 server_1、server_2…
+#   --gateway-instances N    Gateway 实例数量（默认与 Blog 相同），自动命名 gateway_1…
+#   --names a,b,c            自定义 Blog 实例名（优先于 --instances）
 #   --deploy-path PATH       部署根目录（程序/配置，默认 /opt/techhaven）
 #   --log-root PATH          日志根目录（默认 /data/apps，仅日志单独存放）
 #   --data-path PATH         备份/导出共享目录（默认 <deploy-path>/share/data）
 #   --http-base PORT         起始 HTTP 端口（默认 8090，每实例 +100）
 #   --ws-base PORT           起始 WS 端口（默认 8091，每实例 +100）
-#   --bus-prefix PREFIX      rpc.bus_id 前三段（默认 1.1.2，末段=实例编号）
+#   --bus-prefix PREFIX      Blog rpc.bus_id 前三段（默认 1.1.2，末段=实例编号）
+#   --gateway-bus-prefix P  Gateway rpc.bus_id 前三段（默认 1.1.4，末段=实例编号）
 #   --env-file PATH          指定 env 文件（默认 bin/conf/<ENV>.env）
 #
 # 示例:
 #   ./scripts/cluster/package-cluster.sh prod --instances 3
-#   产物内含 server_1、server_2、server_3（实例目录直接位于部署根目录）；日志在 /data/apps/<name>/logs
+#   产物内含 server_N（Blog）与 gateway_N（Gateway）；日志在 /data/apps/<name>/logs
 #
 # 前置:
-#   - 已执行 make build（bin/server、bin/module/*.so）
+#   - 已执行 make build（bin/server、bin/module/*.so、bin/module-gateway/*.so）
 #   - chen-sdk-*/lib/libchen.so、config/ 存在
 #   - bin/conf/<ENV>.env 存在（渲染需要真实连接信息）
 #
@@ -39,6 +41,7 @@ ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 ENV_NAME="prod"
 INSTANCES_ARG=""
+GATEWAY_INSTANCES_ARG=""
 NAMES_ARG=""
 DEPLOY_PATH="/opt/techhaven"
 ARG_LOG_ROOT=""
@@ -46,6 +49,7 @@ ARG_DATA_PATH=""
 HTTP_BASE=8090
 WS_BASE=8091
 BUS_PREFIX="1.1.2"
+GATEWAY_BUS_PREFIX="${GATEWAY_BUS_PREFIX:-1.1.4}"
 ARG_ENV_FILE=""
 
 usage() { sed -n '2,34p' "$0"; }
@@ -62,6 +66,8 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --instances)      INSTANCES_ARG="${2:-}"; shift 2 ;;
         --instances=*)    INSTANCES_ARG="${1#*=}"; shift ;;
+        --gateway-instances)   GATEWAY_INSTANCES_ARG="${2:-}"; shift 2 ;;
+        --gateway-instances=*) GATEWAY_INSTANCES_ARG="${1#*=}"; shift ;;
         --names)          NAMES_ARG="${2:-}"; shift 2 ;;
         --names=*)        NAMES_ARG="${1#*=}"; shift ;;
         --deploy-path)    DEPLOY_PATH="${2:-}"; shift 2 ;;
@@ -76,6 +82,8 @@ while [ $# -gt 0 ]; do
         --ws-base=*)      WS_BASE="${1#*=}"; shift ;;
         --bus-prefix)     BUS_PREFIX="${2:-}"; shift 2 ;;
         --bus-prefix=*)   BUS_PREFIX="${1#*=}"; shift ;;
+        --gateway-bus-prefix)   GATEWAY_BUS_PREFIX="${2:-}"; shift 2 ;;
+        --gateway-bus-prefix=*) GATEWAY_BUS_PREFIX="${1#*=}"; shift ;;
         --env-file)       ARG_ENV_FILE="${2:-}"; shift 2 ;;
         --env-file=*)     ARG_ENV_FILE="${1#*=}"; shift ;;
         -h|--help)        usage; exit 0 ;;
@@ -106,6 +114,12 @@ for n in "${instance_names[@]}"; do
     esac
 done
 
+gateway_count="${GATEWAY_INSTANCES_ARG:-${#instance_names[@]}}"
+case "$gateway_count" in
+    ''|*[!0-9]*) die "--gateway-instances 必须是正整数" ;;
+esac
+[ "$gateway_count" -ge 1 ] || die "--gateway-instances 至少为 1"
+
 case "$DEPLOY_PATH" in
     /*) ;;
     *) die "--deploy-path 必须是绝对路径（例如 /opt/techhaven）" ;;
@@ -135,9 +149,15 @@ done
 [ -n "$CHEN_SDK_LIB" ] || die "找不到 chen-sdk-*/lib/libchen.so"
 
 shopt -s nullglob
-module_sos=("$ROOT_DIR"/bin/module/*.so)
+blog_sos=()
+for so in "$ROOT_DIR"/bin/module/*.so; do
+    [ "$(basename "$so")" = "libgateway.so" ] && continue
+    blog_sos+=("$so")
+done
+gateway_sos=("$ROOT_DIR"/bin/module-gateway/*.so)
 shopt -u nullglob
-[ ${#module_sos[@]} -gt 0 ] || die "bin/module/ 下没有 .so 模块"
+[ ${#blog_sos[@]} -gt 0 ] || die "bin/module/ 下没有 Blog 模块"
+[ ${#gateway_sos[@]} -gt 0 ] || die "bin/module-gateway/ 下没有 libgateway.so（先 make gateway）"
 
 ARCH="$(uname -m)"
 VERSION="$(git -C "$ROOT_DIR" describe --tags --always --dirty 2>/dev/null || echo unknown)"
@@ -146,7 +166,7 @@ PKG_BASENAME="techhaven-cluster-${VERSION}-${ARCH}-${TS}"
 PKG_PATH="$ROOT_DIR/${PKG_BASENAME}.tar.gz"
 STAGE_DIR="$ROOT_DIR/dist-cluster"
 
-log "实例: ${instance_names[*]}  程序目录: $DEPLOY_PATH  日志目录: $LOG_ROOT/<name>/logs  数据目录: $DATA_PATH"
+log "Blog: ${instance_names[*]}  Gateway: gateway_1..gateway_${gateway_count}  程序目录: $DEPLOY_PATH"
 log "打包版本: $VERSION ($ARCH, env=$ENV_NAME)"
 
 # ---- 组装目录 ----
@@ -155,7 +175,7 @@ mkdir -p "$STAGE_DIR"/{conf,module,lib,scripts,nginx,docs}
 
 cp -p "$ROOT_DIR/bin/server" "$STAGE_DIR/server"
 chmod +x "$STAGE_DIR/server"
-for so in "${module_sos[@]}"; do
+for so in "${blog_sos[@]}"; do
     cp -p "$so" "$STAGE_DIR/module/"
 done
 # 运行库按 SONAME 布局落盘（loader 找 libchen.so.1）：只放一份实体，其余建相对符号链接；
@@ -182,10 +202,22 @@ for envf in "$ROOT_DIR"/bin/conf/*.env.example; do
     cp -p "$envf" "$STAGE_DIR/conf/"
 done
 
+# Gateway 模板与本机 env 示例
+mkdir -p "$STAGE_DIR/conf-gateway"
+for tpl in "$ROOT_DIR"/bin/conf-gateway/*.yml.tpl; do
+    [ -f "$tpl" ] || continue
+    cp -p "$tpl" "$STAGE_DIR/conf-gateway/"
+done
+for envf in "$ROOT_DIR"/bin/conf-gateway/*.env.example; do
+    [ -f "$envf" ] || continue
+    cp -p "$envf" "$STAGE_DIR/conf-gateway/"
+done
+
 # 控制脚本
 cp -p "$SCRIPT_DIR/render-instance.sh" "$STAGE_DIR/scripts/render-instance.sh"
+cp -p "$SCRIPT_DIR/render-gateway.sh" "$STAGE_DIR/scripts/render-gateway.sh"
 cp -p "$SCRIPT_DIR/clusterctl.sh" "$STAGE_DIR/scripts/clusterctl.sh"
-chmod +x "$STAGE_DIR/scripts/render-instance.sh" "$STAGE_DIR/scripts/clusterctl.sh"
+chmod +x "$STAGE_DIR/scripts/render-instance.sh" "$STAGE_DIR/scripts/render-gateway.sh" "$STAGE_DIR/scripts/clusterctl.sh"
 [ -f "$SCRIPT_DIR/nginx.example.conf" ] && cp -p "$SCRIPT_DIR/nginx.example.conf" "$STAGE_DIR/nginx/techhaven.conf.example"
 [ -f "$SCRIPT_DIR/README-cluster.md" ] && cp -p "$SCRIPT_DIR/README-cluster.md" "$STAGE_DIR/README-cluster.md"
 [ -f "$ROOT_DIR/docs/multi-instance.md" ] && cp -p "$ROOT_DIR/docs/multi-instance.md" "$STAGE_DIR/docs/multi-instance.md"
@@ -195,7 +227,6 @@ idx=0
 for name in "${instance_names[@]}"; do
     idx=$((idx + 1))
     http_port=$((HTTP_BASE + (idx - 1) * 100))
-    ws_port=$((WS_BASE + (idx - 1) * 100))
     render_args=(
         --root "$STAGE_DIR"
         --deploy-path "$DEPLOY_PATH"
@@ -205,10 +236,32 @@ for name in "${instance_names[@]}"; do
         --name "$name"
         --instance-id "$idx"
         --http-port "$http_port"
-        --ws-port "$ws_port"
         --bus-id "$BUS_PREFIX.$idx"
     )
     "$STAGE_DIR/scripts/render-instance.sh" "${render_args[@]}"
+done
+
+# ---- Gateway 模块：所有 Gateway 实例共享一份，避免每实例复制 ----
+mkdir -p "$STAGE_DIR/module-gateway"
+for so in "${gateway_sos[@]}"; do
+    cp -p "$so" "$STAGE_DIR/module-gateway/"
+done
+
+# ---- Gateway 实例：数量独立于 Blog，端口/编号各自从 1 开始 ----
+for gw_idx in $(seq 1 "$gateway_count"); do
+    gw_name="gateway_$gw_idx"
+    gw_ws_port=$((WS_BASE + (gw_idx - 1) * 100))
+    "$STAGE_DIR/scripts/render-gateway.sh" \
+        --root "$STAGE_DIR" \
+        --name "$gw_name" \
+        --instance-id "$gw_idx" \
+        --ws-port "$gw_ws_port" \
+        --bus-id "$GATEWAY_BUS_PREFIX.$gw_idx" \
+        --template-dir "$STAGE_DIR/conf-gateway" \
+        --deploy-path "$DEPLOY_PATH" \
+        --log-root "$LOG_ROOT" \
+        --data-path "$DATA_PATH" \
+        --env-file "$ENV_FILE"
 done
 
 # ---- 版本信息 ----
@@ -220,6 +273,7 @@ deploy_path=$DEPLOY_PATH
 log_root=$LOG_ROOT
 data_path=$DATA_PATH
 instances=${instance_names[*]}
+gateways=gateway_1..gateway_${gateway_count}
 built_at=$(date '+%Y-%m-%d %H:%M:%S %z')
 git_commit=$(git -C "$ROOT_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)
 EOF
@@ -234,7 +288,8 @@ else
 fi
 
 log "打包完成"
-echo "    实例    : ${instance_names[*]}（配置已生成到 <name>/conf）"
+echo "    Blog    : ${instance_names[*]}（配置已生成到 <name>/conf）"
+echo "    Gateway : gateway_1..gateway_${gateway_count}"
 echo "    产物目录: $STAGE_DIR"
 echo "    压缩包  : $PKG_PATH"
 echo "    校验和  : $PKG_PATH.sha256"
@@ -243,3 +298,6 @@ echo "部署端（Linux）:"
 echo "    mkdir -p $DEPLOY_PATH && tar xzf $(basename "$PKG_PATH") -C $DEPLOY_PATH"
 echo "    cd $DEPLOY_PATH && ./scripts/clusterctl.sh start all"
 echo "    ./scripts/clusterctl.sh health all"
+echo
+echo "    缩减 Gateway 数量时，先停掉并删除多余目录，例如："
+echo "      ./scripts/clusterctl.sh stop gateway_3 && rm -rf gateway_3"

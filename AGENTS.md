@@ -28,7 +28,7 @@ are going to use (§0.2).**
   - 不得把“本地没报错”当作验证通过；最终以用户 Linux 侧编译结果为准。
   - 用户回报编译错误时，依据日志修改代码，再重新给出验证命令。
 
-### 0.2 SDK 文档必读
+## 0.2 SDK 文档必读
 
 **写任何业务代码前，必须先读 SDK 自带文档。** SDK 目录形如 `chen-sdk-<version>/`（如 `chen-sdk-1.7.0-rc6/`），由
 `./deps.py sync` 下载、版本号会变，用通配路径引用：
@@ -50,6 +50,12 @@ are going to use (§0.2).**
   `libchen.so`，不要再链接或新增第三方依赖。
 - 不要复制 SDK 框架源码进业务目录（升级 SDK 会失配）；框架确实缺能力时，先按 `framework-first.md` 的流程确认，再决定是否补框架。
 - 模块在 `onUnload` 里注销 `registerMethod` / servlet / EventBus 回调。
+
+### 0.3 代码布局
+
+- `src/Common/`：Blog 与 Gateway 共用的 `HubClient`、`RpcConfig`、`FiberMutex`、错误码，不依赖任何业务目录。
+- `src/Blog/`：Blog 模块业务代码（`Service`、`Servlet`、`Repository`、`Client` 等），编成 `libblog.so`。
+- `src/Gateway/`：独立 WS 网关，只依赖 `src/Common`，不 include Blog 业务/DB 代码，编成 `libgateway.so`。
 
 ## 1. Null Pointer Safety (MANDATORY)
 
@@ -206,7 +212,7 @@ master fork 新 worker
   `onDeactivate` flush。
 - drain 窗口内新旧 worker 会同时运行，旧 worker 的 tick / JobRunner 定时器在 drain 超时后才取消，定时任务必须幂等；定时发布、清理、广播等操作建议加
   Redis 锁或做幂等。
-- master 不加载业务模块，也不应访问模块单例（如 `ArticleRepository`、`WSRegistry`）。
+- master 不加载业务模块，也不应访问模块单例（如 `ArticleRepository`、`GatewayConnectionRegistry`）。
 
 ### EventBus / 回调清理规则（多进程）
 
@@ -223,12 +229,13 @@ master fork 新 worker
 When adding a new feature:
 
 1. **XML table** (`dbproxy/xml/`) — define table schema, then `make orm`
-2. **State/Service** — 进程内状态放 `src/Cache`、`src/I18n`、`src/Message`；业务用例放 `src/Service`；不要新增
-   `src/Manager/`
-3. **Servlet** (`src/Servlets/<Domain>/`) — follow handler pattern above
-4. **Includes** — update `src/Servlets/Servlets.hpp`
+2. **State/Service** — 进程内状态放 `src/Blog/Cache`、`src/Blog/I18n`、`src/Blog/Message`；业务用例放 `src/Blog/Service`
+   ；不要新增
+   `src/Blog/Manager/`
+3. **Servlet** (`src/Blog/Servlets/<Domain>/`) — follow handler pattern above
+4. **Includes** — update `src/Blog/Servlets/Servlets.hpp`
 5. **Registration** — `BlogModule.cc`: table create, migrate, servlet route
-6. **Error codes** — `src/ErrorCodes.hpp` + `config/<lang>.json` 的 `errors`
+6. **Error codes** — `src/Common/ErrorCodes.hpp` + `config/<lang>.json` 的 `errors`
 
 ## 6. Code Style Quick Reference
 
@@ -253,6 +260,6 @@ When adding a new feature:
 
 **命名空间规范（MANDATORY）**：业务代码里不写 `namespace`（包括匿名命名空间、`detail` / `xxx_detail`
 这类辅助命名空间，也不要为了“作用域整洁”再包一层）。文件内的辅助函数一律用 `static` 提供内部链接；辅助类型（struct / class /
-enum / using）直接用全局名字，命名加文件前缀（例如 `src/Message/MessageRouter.cc` 里的 `Registry` 写成
-`struct MessageRouterRegistry`），避免不同编译单元之间同名类型 ODR 冲突。只有 `chen` 命名空间的特化（`LexicalCast` /
+enum / using）直接用全局名字，命名加文件前缀（例如 `src/Gateway/GatewayServlet.cc` 里的 `GatewayConnectionRegistry`
+），避免不同编译单元之间同名类型 ODR 冲突。只有 `chen` 命名空间的特化（`LexicalCast` /
 `LogFormatter` 等）可以出现 `namespace chen {}`。
