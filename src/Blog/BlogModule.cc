@@ -147,7 +147,7 @@ bool BlogModule::onServerReady()
         }
     }
 
-    Init(getName(), getVersion(), http_servers, std::vector<chen::http::WSServer::ptr>{});
+    Init(getName(), getVersion(), http_servers);
     PublishSnapshot();
 
     // 全进程只维护一条 hub 连接；重连成功后重新注册本地 handler

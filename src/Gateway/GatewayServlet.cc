@@ -70,6 +70,8 @@ static void PresenceAdd(int64_t uid, const std::string& device_id)
         g_gateway_redis_name->getValue(), "sadd ws:user:%lld %s", static_cast<long long>(uid), member.c_str());
     chen::RedisUtil::Cmd(g_gateway_redis_name->getValue(), "sadd ws:online:users %lld", static_cast<long long>(uid));
     chen::RedisUtil::Cmd(
+        g_gateway_redis_name->getValue(), "sadd ws:online:devices %s", device_id.c_str());
+    chen::RedisUtil::Cmd(
         g_gateway_redis_name->getValue(), "sadd ws:owner:%lld %u", static_cast<long long>(uid), peer_id);
 }
 
@@ -84,6 +86,8 @@ static void PresenceRemove(int64_t uid, const std::string& device_id, bool remov
     chen::RedisUtil::Cmd(
         g_gateway_redis_name->getValue(), "srem ws:user:%lld %s", static_cast<long long>(uid), member.c_str());
     chen::RedisUtil::Cmd(g_gateway_redis_name->getValue(), "del %s", PresenceDeviceKey(device_id).c_str());
+    chen::RedisUtil::Cmd(
+        g_gateway_redis_name->getValue(), "srem ws:online:devices %s", device_id.c_str());
 
     if (!PresenceUserOnline(uid)) {
         chen::RedisUtil::Cmd(

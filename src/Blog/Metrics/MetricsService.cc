@@ -31,7 +31,6 @@ static chen::Logger::ptr logger = LOG_ROOT();
 std::mutex s_mutex;
 std::unordered_map<std::string, RouteMetrics> s_routes;
 std::vector<chen::http::HttpServer::ptr> s_http_servers;
-std::vector<chen::http::WSServer::ptr> s_ws_servers;
 uint64_t s_start_ms = 0;
 bool s_inited = false;
 std::atomic<int64_t> s_last_publish_sec{0};
@@ -51,8 +50,7 @@ static std::string RouteKey(const std::string& route, const std::string& method)
 void Init(
     const std::string& name,
     const std::string& version,
-    const std::vector<chen::http::HttpServer::ptr>& http_servers,
-    const std::vector<chen::http::WSServer::ptr>& ws_servers)
+    const std::vector<chen::http::HttpServer::ptr>& http_servers)
 {
     std::lock_guard lock(s_mutex);
     if (s_inited) {
@@ -61,7 +59,6 @@ void Init(
     s_inited = true;
     s_start_ms = chen::TimeUtil::GetCurrentMs();
     s_http_servers = http_servers;
-    s_ws_servers = ws_servers;
 
     auto* registry = chen::metrics::RegistryMgr::GetInstance();
     if (!registry) {
@@ -115,13 +112,11 @@ void Init(
     });
 
     registry->getGaugeFunc("blog_ws_active_connections", "Active WebSocket connections", {}, []() -> int64_t {
-        int64_t total = 0;
-        for (const auto& server : s_ws_servers) {
-            if (server) {
-                total += server->getActiveClientCount();
-            }
-        }
-        return total;
+        return OnlineDeviceCount();
+    });
+
+    registry->getGaugeFunc("blog_ws_online_devices", "Online WebSocket devices", {}, []() -> int64_t {
+        return OnlineDeviceCount();
     });
 
     registry->getGaugeFunc("blog_online_users", "Online users (deduplicated)", {}, []() -> int64_t {
@@ -283,7 +278,8 @@ static MetricsServiceMergeMode ModeFor(const std::string& name)
     if (name == "blog_info") {
         return MetricsServiceMergeMode::First;
     }
-    if (name == "blog_online_users" || name.rfind("blog_system_memory_", 0) == 0
+    if (name == "blog_online_users" || name == "blog_ws_active_connections"
+        || name == "blog_ws_online_devices" || name.rfind("blog_system_memory_", 0) == 0
         || name == "blog_metrics_snapshot_age_seconds") {
         return MetricsServiceMergeMode::Max;
     }

@@ -169,6 +169,32 @@ int64_t OnlineUserCount()
     return count;
 }
 
+int64_t OnlineDeviceCount()
+{
+    auto reply = chen::RedisUtil::Cmd(GetRedisPoolName(), "smembers ws:online:devices");
+    if (!reply || reply->type != REDIS_REPLY_ARRAY) {
+        return 0;
+    }
+
+    int64_t count = 0;
+    for (size_t i = 0; i < reply->elements; ++i) {
+        const auto* item = reply->element[i];
+        if (!item || !item->str) {
+            continue;
+        }
+        const std::string device_id = item->str;
+        const std::string device_key = "ws:device:" + device_id;
+        auto exists = chen::RedisUtil::Cmd(GetRedisPoolName(), "exists %s", device_key.c_str());
+        if (exists && exists->type == REDIS_REPLY_INTEGER && exists->integer > 0) {
+            ++count;
+        } else {
+            chen::RedisUtil::Cmd(
+                GetRedisPoolName(), "srem ws:online:devices %s", device_id.c_str());
+        }
+    }
+    return count;
+}
+
 bool IsUserOnline(int64_t user_id)
 {
     return PresenceUserOnline(user_id);

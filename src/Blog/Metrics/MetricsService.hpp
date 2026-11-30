@@ -33,13 +33,11 @@ struct RouteMetrics {
  * @param name 服务名称
  * @param version 服务版本
  * @param http_servers HTTP 服务器列表，用于采集活跃连接数
- * @param ws_servers WebSocket 服务器列表，用于采集活跃连接数
  */
 void Init(
     const std::string& name,
     const std::string& version,
-    const std::vector<chen::http::HttpServer::ptr>& http_servers,
-    const std::vector<chen::http::WSServer::ptr>& ws_servers);
+    const std::vector<chen::http::HttpServer::ptr>& http_servers);
 
 /**
  * @brief 把本进程指标快照写入 Redis（多实例聚合用）

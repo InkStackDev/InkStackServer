@@ -27,5 +27,9 @@ void CloseDeviceConnection(const std::string& device_id, const std::string& mess
 /// 全局在线用户数（Redis presence）
 int64_t OnlineUserCount();
 
+/// 全局在线 WebSocket 设备/连接数（跨 Gateway 实例，Redis presence）
+/// @note Gateway 每个设备只保留一个连接，因此设备数与 WS 活跃连接数一致。
+int64_t OnlineDeviceCount();
+
 /// 用户是否有任意网关连接在线
 bool IsUserOnline(int64_t user_id);
