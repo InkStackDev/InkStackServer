@@ -27,7 +27,7 @@ servers:
       max_conn: 10000       # 最大并发连接数
 
 fiber:
-  stack_size: 65536
+  stack_size: 262144
 
 workers:
   io:

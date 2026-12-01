@@ -19,7 +19,7 @@ servers:
     type: ws
 
 fiber:
-  stack_size: 65536
+  stack_size: 262144
 
 workers:
   io:
