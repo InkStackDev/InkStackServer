@@ -61,7 +61,7 @@ cd /opt/techhaven
 
 ```bash
 ./scripts/clusterctl.sh status                  # 所有实例状态
-./scripts/clusterctl.sh health all              # Blog: GET /api/v1/site/status；Gateway: TCP WS 端口
+./scripts/clusterctl.sh health all              # Blog: GET /readyz；Gateway: TCP WS 端口
 ./scripts/clusterctl.sh reload server_1         # 热重载单个实例
 ./scripts/clusterctl.sh rolling-restart all     # 逐个停→起，失败即停
 ./scripts/clusterctl.sh stop server_2           # 只停 server_2
