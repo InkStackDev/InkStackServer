@@ -54,11 +54,20 @@ jobs:
           if [ -f /etc/apt/apt-mirrors.txt ]; then
             sudo sed -i 's/azure\.archive\.ubuntu\.com/archive.ubuntu.com/g' /etc/apt/apt-mirrors.txt
           fi
-          sudo apt-get update
+          sudo apt-get -o Acquire::Retries=5 \
+                       -o Acquire::http::Timeout=30 \
+                       -o Acquire::https::Timeout=30 \
+                       update
 
       - name: Install system dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
         run: |
-          sudo apt-get install -y \
+          # 只装 Boost.Context：cmake/dependencies.cmake 只 find_package(Boost COMPONENTS context)，
+          # 不要 libboost-all-dev —— 它会经 Recommends 拖进 MPI / OpenCL / AMD HIP，
+          # 约 150 个包、90MB 下载、558MB 磁盘，amd64 上尤其重且容易卡在下载。
+          # timeout 让网络卡死时快速失败，而不是挂住整个 job。
+          sudo timeout 900 apt-get install -y --no-install-recommends \
             build-essential \
             ninja-build \
             rsync \
@@ -70,7 +79,6 @@ jobs:
             autoconf \
             automake \
             cmake \
-            libboost-all-dev \
             libsqlite3-dev \
             libssl-dev \
             libevent-dev \
