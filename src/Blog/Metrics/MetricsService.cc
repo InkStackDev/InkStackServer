@@ -550,6 +550,8 @@ static double HistogramPercentileMs(const MetricsHistogram& histogram, double ra
     return histogram.buckets.rbegin()->first * 1000.0;
 }
 
+static size_t CountUniqueInstances(const std::vector<MetricsSnapshotEntry>& snapshots);
+
 bool CollectClusterMetrics(Json::Value& out)
 {
     std::vector<MetricsSnapshotEntry> snapshots;
@@ -583,9 +585,58 @@ bool CollectClusterMetrics(Json::Value& out)
     out = Json::Value(Json::objectValue);
     out["metrics"] = std::move(list);
     out["helps"] = std::move(helps);
-    out["instance_count"] = snapshots.size();
+    out["instance_count"] = CountUniqueInstances(snapshots);
     out["degraded"] = degraded;
     return true;
+}
+
+/**
+ * @brief 统计逻辑实例数，避免滚动重启时同一实例的新旧进程被重复计数
+ */
+static size_t CountUniqueInstances(const std::vector<MetricsSnapshotEntry>& snapshots)
+{
+    std::map<std::string, bool> unique;
+    for (const auto& snapshot : snapshots) {
+        std::string instance_id;
+        std::string pid;
+        ParseSnapshotKey(snapshot.key, instance_id, pid);
+        unique[instance_id] = true;
+    }
+    return unique.size();
+}
+
+/**
+ * @brief 合并同一逻辑实例的新旧进程快照
+ * @details 滚动重启期间旧 worker 仍会发布快照，按 uptime 选择新进程作为主记录，
+ *          连接数/在线用户取两者最大值，避免瞬时掉零。
+ */
+static void MergeInstanceSnapshot(Json::Value& dst, const Json::Value& src)
+{
+    const double dst_uptime = dst["uptime_seconds"].asDouble();
+    const double src_uptime = src["uptime_seconds"].asDouble();
+    const double dst_age = dst["snapshot_age_seconds"].asDouble();
+    const double src_age = src["snapshot_age_seconds"].asDouble();
+    const bool src_newer = src_uptime < dst_uptime || (src_uptime == dst_uptime && src_age < dst_age);
+
+    const double http_connections = std::max(dst["http_connections"].asDouble(), src["http_connections"].asDouble());
+    const double ws_connections = std::max(dst["ws_connections"].asDouble(), src["ws_connections"].asDouble());
+    const double online_users = std::max(dst["online_users"].asDouble(), src["online_users"].asDouble());
+    const double snapshot_age = std::max(dst_age, src_age);
+
+    if (src_newer) {
+        Json::Value merged = src;
+        merged["http_connections"] = http_connections;
+        merged["ws_connections"] = ws_connections;
+        merged["online_users"] = online_users;
+        merged["snapshot_age_seconds"] = snapshot_age;
+        dst = std::move(merged);
+        return;
+    }
+
+    dst["http_connections"] = http_connections;
+    dst["ws_connections"] = ws_connections;
+    dst["online_users"] = online_users;
+    dst["snapshot_age_seconds"] = snapshot_age;
 }
 
 bool CollectInstanceMetrics(Json::Value& out)
@@ -597,6 +648,7 @@ bool CollectInstanceMetrics(Json::Value& out)
     }
 
     Json::Value instances(Json::arrayValue);
+    std::map<std::string, size_t> instance_index;
     for (const auto& snapshot : snapshots) {
         if (!snapshot.value.isMember("metrics") || !snapshot.value["metrics"].isArray()) {
             continue;
@@ -630,7 +682,20 @@ bool CollectInstanceMetrics(Json::Value& out)
         item["tx_bytes"] = gateway
             ? MetricGauge(metrics, "gateway_ws_transmit_bytes_total")
             : MetricGauge(metrics, "blog_http_network_transmit_bytes_total");
-        instances.append(std::move(item));
+
+        std::string group = item["role"].asString();
+        group += '\x1f';
+        group += item["instance"].asString();
+        if (item["instance"].asString().empty()) {
+            group += item["name"].asString();
+        }
+        auto it = instance_index.find(group);
+        if (it == instance_index.end()) {
+            instance_index.emplace(group, instances.size());
+            instances.append(std::move(item));
+        } else {
+            MergeInstanceSnapshot(instances[static_cast<Json::ArrayIndex>(it->second)], item);
+        }
     }
 
     out = Json::Value(Json::objectValue);
