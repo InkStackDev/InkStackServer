@@ -26,9 +26,6 @@ servers:
       accept_burst: 2000    # 瞬时突发上限（缺省 = accept_qps）
       max_conn: 10000       # 最大并发连接数
 
-fiber:
-  stack_size: 262144
-
 workers:
   io:
     thread_num: 4
