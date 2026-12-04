@@ -205,7 +205,7 @@ inline bool IsValidAccount(const std::string& str)
     auto is_alpha = [](char ch) {
         return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
     };
-    auto is_alnum = [](char ch) {
+    auto is_alnum = [is_alpha](char ch) {
         return is_alpha(ch) || (ch >= '0' && ch <= '9');
     };
     if (!is_alpha(str[0])) {
