@@ -71,9 +71,6 @@ int32_t BlogServlet::handle(
     try {
         result->setLanguage(I18n::ResolveLanguage(request));
 
-        TRACE(logger) << "path=" << request->getPath()
-                      << " - method=" << chen::http::HttpMethodToString(request->getMethod());
-
         if (handlePre(request, response, session, result)) {
             handle(request, response, session, result);
         } else {
@@ -132,8 +129,9 @@ bool BlogServlet::handlePost(
         response->setHeader("Content-Type", val);
     }
     INFO(access_logger) << GetRemoteIP(request, session) << "\t" << request->getCookie(CookieKey::kSessionKey, "-")
-                        << "\t" << getUserId(request) << "\t" << result->getErrno() << "\t" << request->getPath()
-                        << "\t" << (!request->getQuery().empty() ? request->getQuery() : "-");
+                        << "\t" << chen::http::HttpMethodToString(request->getMethod()) << "\t" << request->getPath()
+                        << "\t" << (!request->getQuery().empty() ? request->getQuery() : "-") << "\t"
+                        << getUserId(request) << "\t" << result->getErrno();
     return true;
 }
 

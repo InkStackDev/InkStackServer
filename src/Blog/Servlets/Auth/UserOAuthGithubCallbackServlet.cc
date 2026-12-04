@@ -1,7 +1,5 @@
 #include "UserOAuthGithubCallbackServlet.hpp"
 
-#include <regex>
-
 #include <Chen/DB/Redis.hpp>
 #include <Chen/Log/Log.hpp>
 
@@ -25,19 +23,6 @@ static const char* kProviderGithub = "github";
 UserOAuthGithubCallbackServlet::UserOAuthGithubCallbackServlet()
     : BlogServlet("UserOAuthGithubCallbackServlet")
 {
-}
-
-/// 仅允许站内相对路径作为登录后回跳地址，防止开放重定向
-static std::string NormalizeRedirect(const std::string& raw)
-{
-    static const std::regex pattern(R"(^/[A-Za-z0-9_\-./?=&%]*$)");
-    if (!std::regex_match(raw, pattern)) {
-        return "/index";
-    }
-    if (raw.rfind("//", 0) == 0) {
-        return "/index";
-    }
-    return raw;
 }
 
 /// 重定向到前端登录页并携带错误码
@@ -89,7 +74,7 @@ int32_t UserOAuthGithubCallbackServlet::handle(
             error = GITHUB_STATE_INVALID;
             break;
         }
-        redirect = NormalizeRedirect(std::string(rpy->str, rpy->len));
+        redirect = NormalizeRedirectPath(std::string(rpy->str, rpy->len));
         chen::RedisUtil::Cmd(GetRedisPoolName(), "del %s", stateKey.c_str());
 
         // 换取 GitHub 身份

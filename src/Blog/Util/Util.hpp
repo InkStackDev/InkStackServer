@@ -11,7 +11,6 @@
 #include <Chen/Http/SSESession.hpp>
 #include <Chen/Util/Util.hpp>
 
-#include <regex>
 #include <sys/statvfs.h>
 
 chen::IDB::ptr GetDB();
@@ -87,8 +86,89 @@ inline DiskUsage GetDiskUsage(const std::string& path = ".")
 
 inline bool IsEmail(const std::string& str)
 {
-    static const std::regex pattern("([0-9A-Za-z\\-_\\.]+)@([0-9a-z]+\\.[a-z]{2,8}(\\.[a-z]{2,8})?)");
-    return std::regex_match(str, pattern);
+    // 本地部分最多 64 字节，整个地址最多 254 字节；不用 std::regex，避免长输入回溯。
+    if (str.size() < 6 || str.size() > 254) {
+        return false;
+    }
+
+    const size_t at = str.find('@');
+    if (at == std::string::npos || at == 0 || at + 1 >= str.size()) {
+        return false;
+    }
+    if (str.find('@', at + 1) != std::string::npos) {
+        return false;
+    }
+
+    auto is_alnum = [](char ch) {
+        return (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
+    };
+    auto is_lower_alpha = [](char ch) {
+        return ch >= 'a' && ch <= 'z';
+    };
+    auto is_lower_alnum = [](char ch) {
+        return (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'z');
+    };
+
+    const std::string local = str.substr(0, at);
+    if (local.size() > 64) {
+        return false;
+    }
+    for (char ch : local) {
+        if (!is_alnum(ch) && ch != '-' && ch != '_' && ch != '.') {
+            return false;
+        }
+    }
+
+    const std::string domain = str.substr(at + 1);
+    if (domain.size() > 253) {
+        return false;
+    }
+
+    const size_t first_dot = domain.find('.');
+    if (first_dot == std::string::npos || first_dot == 0) {
+        return false;
+    }
+    const size_t second_dot = domain.find('.', first_dot + 1);
+    if (second_dot != std::string::npos && domain.find('.', second_dot + 1) != std::string::npos) {
+        return false;
+    }
+
+    const std::string first_label = domain.substr(0, first_dot);
+    for (char ch : first_label) {
+        if (!is_lower_alnum(ch)) {
+            return false;
+        }
+    }
+
+    if (second_dot == std::string::npos) {
+        const std::string tld = domain.substr(first_dot + 1);
+        if (tld.size() < 2 || tld.size() > 8) {
+            return false;
+        }
+        for (char ch : tld) {
+            if (!is_lower_alpha(ch)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    const std::string second_label = domain.substr(first_dot + 1, second_dot - first_dot - 1);
+    const std::string tld = domain.substr(second_dot + 1);
+    if (second_label.size() < 2 || second_label.size() > 8 || tld.size() < 2 || tld.size() > 8) {
+        return false;
+    }
+    for (char ch : second_label) {
+        if (!is_lower_alpha(ch)) {
+            return false;
+        }
+    }
+    for (char ch : tld) {
+        if (!is_lower_alpha(ch)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 /**
@@ -118,8 +198,50 @@ inline bool ResolveSmtpTls(const std::string& encryption, bool& use_ssl)
 
 inline bool IsValidAccount(const std::string& str)
 {
-    static const std::regex s_account_regex("[A-Za-z][0-9A-Za-z\\-_\\.]{4,15}");
-    return std::regex_match(str, s_account_regex);
+    // 总长度 5~16：首字符必须是字母，后续只能是字母、数字、-、_、.。
+    if (str.size() < 5 || str.size() > 16) {
+        return false;
+    }
+    auto is_alpha = [](char ch) {
+        return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
+    };
+    auto is_alnum = [](char ch) {
+        return is_alpha(ch) || (ch >= '0' && ch <= '9');
+    };
+    if (!is_alpha(str[0])) {
+        return false;
+    }
+    for (size_t i = 1; i < str.size(); i++) {
+        const char ch = str[i];
+        if (!is_alnum(ch) && ch != '-' && ch != '_' && ch != '.') {
+            return false;
+        }
+    }
+    return true;
+}
+
+/**
+ * @brief 校验并归一化 OAuth 登录后的站内回跳路径
+ * @param raw 原始 redirect 参数
+ * @return 合法的站内路径；非法时返回 /index
+ * @note 限制 2048 字节，只允许站内绝对路径，禁止 // 开头，避免开放重定向。
+ */
+inline std::string NormalizeRedirectPath(const std::string& raw)
+{
+    if (raw.empty() || raw.size() > 2048 || raw[0] != '/') {
+        return "/index";
+    }
+    if (raw.size() >= 2 && raw[1] == '/') {
+        return "/index";
+    }
+    for (char ch : raw) {
+        const bool allowed = (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')
+            || ch == '_' || ch == '-' || ch == '.' || ch == '/' || ch == '?' || ch == '=' || ch == '&' || ch == '%';
+        if (!allowed) {
+            return "/index";
+        }
+    }
+    return raw;
 }
 
 static const std::string kApiKeySecret = "BlogServer!2025$%^APIKey#@!SecretKey";

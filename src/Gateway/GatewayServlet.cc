@@ -9,6 +9,7 @@
 #include <Chen/Util/TypeUtil.hpp>
 
 #include "../Common/ErrorCodes.hpp"
+#include "../Common/JsonGuard.hpp"
 #include "../Common/RpcConfig.hpp"
 #include "GatewayChatClient.hpp"
 
@@ -699,8 +700,14 @@ public:
             return 0;
         }
 
+        const std::string& frame = msg->getData();
+        if (frame.size() > kMaxJsonBodyBytes || !IsJsonNestingSafe(frame)) {
+            SendError(session, PARAM_INVALID, "Invalid frame");
+            return 0;
+        }
+
         Json::Value root;
-        if (!chen::JsonUtil::FromString(root, msg->getData()) || !root.isObject()) {
+        if (!chen::JsonUtil::FromString(root, frame) || !root.isObject()) {
             SendError(session, PARAM_INVALID, "Invalid frame");
             return 0;
         }

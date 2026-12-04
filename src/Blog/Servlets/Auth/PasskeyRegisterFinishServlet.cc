@@ -4,6 +4,7 @@
 #include <Chen/Util/TimeUtil.hpp>
 
 #include "../../Auth/WebAuthn/WebAuthn.hpp"
+#include "../../../Common/JsonGuard.hpp"
 #include "../../Service/PasskeyService.hpp"
 
 PasskeyRegisterFinishServlet::PasskeyRegisterFinishServlet()
@@ -24,8 +25,14 @@ int32_t PasskeyRegisterFinishServlet::handle(
             break;
         }
 
+        const std::string& body = request->getBody();
+        if (body.size() > kMaxJsonBodyBytes || !IsJsonNestingSafe(body)) {
+            result->setErrno(PARAM_INVALID);
+            break;
+        }
+
         Json::Value credential;
-        if (!chen::JsonUtil::FromString(credential, request->getBody()) || !credential.isObject()) {
+        if (!chen::JsonUtil::FromString(credential, body) || !credential.isObject()) {
             result->setErrno(PARAM_INVALID);
             break;
         }
@@ -49,7 +56,7 @@ int32_t PasskeyRegisterFinishServlet::handle(
             passkey_name = "Passkey";
         }
         if (passkey_name.size() > 64) {
-            result->setErrno(PARAM_INVALID, "passkey name too long");
+            result->setErrno(PARAM_INVALID);
             break;
         }
 
