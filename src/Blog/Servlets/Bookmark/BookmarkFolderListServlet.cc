@@ -32,9 +32,9 @@ int32_t BookmarkFolderListServlet::handle(
         Json::Value list(Json::arrayValue);
         for (const auto& folder : folders) {
             Json::Value item;
-            item["id"] = static_cast<Json::Int64>(folder.id);
+            item["id"] = folder.id;
             item["name"] = folder.name;
-            item["article_count"] = static_cast<Json::Int64>(folder.article_count);
+            item["article_count"] = folder.article_count;
             item["is_default"] = folder.is_default;
             list.append(item);
         }

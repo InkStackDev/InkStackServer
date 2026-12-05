@@ -39,15 +39,15 @@ int32_t ReadLaterListServlet::handle(
         Json::Value list(Json::arrayValue);
         for (const auto& item : items) {
             Json::Value node;
-            node["article_id"] = static_cast<Json::Int64>(item.article_id);
+            node["article_id"] = item.article_id;
             node["title"] = item.title;
             node["summary"] = item.summary;
             node["author"] = item.author;
             node["category"] = item.category;
             node["cover"] = item.cover;
-            node["date"] = static_cast<Json::Int64>(item.date);
-            node["views"] = static_cast<Json::Int64>(item.views);
-            node["added_at"] = static_cast<Json::Int64>(item.added_at);
+            node["date"] = item.date;
+            node["views"] = item.views;
+            node["added_at"] = item.added_at;
             node["is_read"] = item.is_read;
             list.append(node);
         }

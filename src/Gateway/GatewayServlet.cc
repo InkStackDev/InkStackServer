@@ -538,7 +538,7 @@ void GatewayBroadcastPresence()
     Json::Value presence;
     presence["channel"] = "presence";
     presence["type"] = "online_count";
-    presence["count"] = static_cast<Json::Int64>(GatewayOnlineUserCount());
+    presence["count"] = GatewayOnlineUserCount();
     g_connections.broadcast(chen::JsonUtil::ToString(presence));
 }
 
@@ -661,7 +661,7 @@ public:
         connected["type"] = "connected";
         connected["uid"] = uid;
         connected["device_id"] = device_id;
-        connected["online_users"] = static_cast<Json::Int64>(GatewayOnlineUserCount());
+        connected["online_users"] = GatewayOnlineUserCount();
         SendFrame(session, chen::JsonUtil::ToString(connected));
 
         GatewayBroadcastPresence();
@@ -739,16 +739,16 @@ public:
             const bool recipient_online = rsp.RecipientOnline || GatewayIsUserOnline(rsp.PeerId);
 
             Json::Value message;
-            message["id"] = static_cast<Json::Int64>(rsp.MessageId);
+            message["id"] = rsp.MessageId;
             message["from_me"] = true;
             message["text"] = rsp.MessageText;
-            message["create_time"] = static_cast<Json::Int64>(rsp.MessageCreateTime);
+            message["create_time"] = rsp.MessageCreateTime;
 
             Json::Value ack;
             ack["channel"] = "chat";
             ack["type"] = "message_ack";
             ack["client_id"] = client_id;
-            ack["conversation_id"] = static_cast<Json::Int64>(rsp.ConversationId);
+            ack["conversation_id"] = rsp.ConversationId;
             ack["message"] = message;
             ack["recipient_online"] = recipient_online;
             SendFrame(session, chen::JsonUtil::ToString(ack));

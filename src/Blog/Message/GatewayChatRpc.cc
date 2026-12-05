@@ -33,10 +33,10 @@ static tagChatReadRsp ReadError(int32_t code, const std::string& message)
 static Json::Value BuildMessageJson(const DB::ConversationMessageInfo::ptr& msg, int64_t uid)
 {
     Json::Value json;
-    json["id"] = static_cast<Json::Int64>(msg->getId());
+    json["id"] = msg->getId();
     json["from_me"] = (msg->getSenderId() == uid);
     json["text"] = msg->getContent();
-    json["create_time"] = static_cast<Json::Int64>(msg->getCreateTime());
+    json["create_time"] = msg->getCreateTime();
     return json;
 }
 
@@ -97,7 +97,7 @@ static tagChatSendRsp HandleSend(const tagChatSendReq& req)
     {
         Json::Value push;
         push["type"] = "message";
-        push["conversation_id"] = static_cast<Json::Int64>(req.ConversationId);
+        push["conversation_id"] = req.ConversationId;
         Json::Value push_msg = BuildMessageJson(msg, peer_id);
         push_msg["from_me"] = false;
         push["message"] = push_msg;
@@ -145,7 +145,7 @@ static tagChatReadRsp HandleRead(const tagChatReadReq& req)
     {
         Json::Value push;
         push["type"] = "read";
-        push["conversation_id"] = static_cast<Json::Int64>(req.ConversationId);
+        push["conversation_id"] = req.ConversationId;
         push["unread"] = 0;
         SendChatToUser(peer_id, chen::JsonUtil::ToString(push));
     }

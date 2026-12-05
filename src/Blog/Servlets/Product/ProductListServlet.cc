@@ -32,7 +32,7 @@ int32_t ProductListServlet::handle(
         Json::Value list(Json::arrayValue);
         for (const auto& item : items) {
             Json::Value node;
-            node["id"] = static_cast<Json::Int64>(item.id);
+            node["id"] = item.id;
             node["name"] = item.name;
             node["description"] = item.description;
             node["category"] = item.category;
@@ -43,7 +43,7 @@ int32_t ProductListServlet::handle(
             node["tech_stack"] = stack;
             node["version"] = item.version;
             node["link"] = item.link;
-            node["users"] = static_cast<Json::Int64>(item.users);
+            node["users"] = item.users;
             node["cover"] = item.cover;
             node["sort"] = item.sort;
             list.append(node);

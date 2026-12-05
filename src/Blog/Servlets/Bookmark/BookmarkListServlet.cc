@@ -44,7 +44,7 @@ int32_t BookmarkListServlet::handle(
         Json::Value list(Json::arrayValue);
         for (const auto& item : items) {
             Json::Value node;
-            node["id"] = static_cast<Json::Int64>(item.id);
+            node["id"] = item.id;
             node["title"] = item.title;
             node["summary"] = item.summary;
             node["author"] = item.author;
@@ -55,10 +55,10 @@ int32_t BookmarkListServlet::handle(
             }
             node["tags"] = tags;
             node["cover"] = item.cover;
-            node["date"] = static_cast<Json::Int64>(item.date);
-            node["views"] = static_cast<Json::Int64>(item.views);
-            node["likes"] = static_cast<Json::Int64>(item.likes);
-            node["bookmarked_at"] = static_cast<Json::Int64>(item.bookmarked_at);
+            node["date"] = item.date;
+            node["views"] = item.views;
+            node["likes"] = item.likes;
+            node["bookmarked_at"] = item.bookmarked_at;
             list.append(node);
         }
         FillPageData(result, page, total, list);

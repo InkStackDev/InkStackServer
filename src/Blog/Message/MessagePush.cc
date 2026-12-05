@@ -63,7 +63,7 @@ static bool NotifyGateway(uint32_t cmd, const T& request)
 static std::vector<uint32_t> GatewayOwners(int64_t user_id)
 {
     std::vector<uint32_t> owners;
-    auto reply = chen::RedisUtil::Cmd(GetRedisPoolName(), "smembers ws:owner:%lld", static_cast<long long>(user_id));
+    auto reply = chen::RedisUtil::Cmd(GetRedisPoolName(), "smembers ws:owner:%lld", user_id);
     if (!reply || reply->type != REDIS_REPLY_ARRAY) {
         return owners;
     }
@@ -78,7 +78,7 @@ static std::vector<uint32_t> GatewayOwners(int64_t user_id)
         }
         auto alive = chen::RedisUtil::Cmd(GetRedisPoolName(), "exists ws:gateway:%u", peer_id);
         if (!alive || alive->type != REDIS_REPLY_INTEGER || alive->integer <= 0) {
-            chen::RedisUtil::Cmd(GetRedisPoolName(), "srem ws:owner:%lld %u", static_cast<long long>(user_id), peer_id);
+            chen::RedisUtil::Cmd(GetRedisPoolName(), "srem ws:owner:%lld %u", user_id, peer_id);
             continue;
         }
         if (std::find(owners.begin(), owners.end(), peer_id) == owners.end()) {
@@ -122,7 +122,7 @@ static bool PresenceUserOnline(int64_t user_id)
     if (user_id <= 0) {
         return false;
     }
-    auto reply = chen::RedisUtil::Cmd(GetRedisPoolName(), "smembers ws:user:%lld", static_cast<long long>(user_id));
+    auto reply = chen::RedisUtil::Cmd(GetRedisPoolName(), "smembers ws:user:%lld", user_id);
     if (!reply || reply->type != REDIS_REPLY_ARRAY) {
         return false;
     }
@@ -141,8 +141,7 @@ static bool PresenceUserOnline(int64_t user_id)
         if (exists && exists->type == REDIS_REPLY_INTEGER && exists->integer > 0) {
             return true;
         }
-        chen::RedisUtil::Cmd(
-            GetRedisPoolName(), "srem ws:user:%lld %s", static_cast<long long>(user_id), member.c_str());
+        chen::RedisUtil::Cmd(GetRedisPoolName(), "srem ws:user:%lld %s", user_id, member.c_str());
     }
     return false;
 }
@@ -163,7 +162,7 @@ int64_t OnlineUserCount()
         if (PresenceUserOnline(user_id)) {
             ++count;
         } else {
-            chen::RedisUtil::Cmd(GetRedisPoolName(), "srem ws:online:users %lld", static_cast<long long>(user_id));
+            chen::RedisUtil::Cmd(GetRedisPoolName(), "srem ws:online:users %lld", user_id);
         }
     }
     return count;

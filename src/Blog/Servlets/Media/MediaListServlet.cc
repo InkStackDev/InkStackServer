@@ -43,12 +43,12 @@ int32_t MediaListServlet::handle(
         Json::Value list(Json::arrayValue);
         for (const auto& item : items) {
             Json::Value node;
-            node["id"] = static_cast<Json::Int64>(item.id);
+            node["id"] = item.id;
             node["name"] = item.name;
             node["original_name"] = item.original_name;
             node["type"] = MediaService::TypeName(item.type);
             node["mime_type"] = item.mime_type;
-            node["size"] = static_cast<Json::Int64>(item.size);
+            node["size"] = item.size;
             node["url"] = item.url;
             node["thumbnail_url"] = item.thumbnail_url;
             if (item.width > 0 && item.height > 0) {
@@ -62,7 +62,7 @@ int32_t MediaListServlet::handle(
             node["duration"] = item.duration > 0 ? Json::Value(item.duration) : Json::Value(Json::nullValue);
             if (item.author_id > 0) {
                 Json::Value author;
-                author["id"] = static_cast<Json::Int64>(item.author_id);
+                author["id"] = item.author_id;
                 author["name"] = item.author_name;
                 node["author"] = author;
             } else {
@@ -76,15 +76,14 @@ int32_t MediaListServlet::handle(
             node["tags"] = tags;
             node["alt"] = item.alt;
             node["description"] = item.description;
-            node["created_at"] = static_cast<Json::Int64>(item.created_at);
-            node["updated_at"] = item.updated_at > 0 ? Json::Value(static_cast<Json::Int64>(item.updated_at))
-                                                     : Json::Value(Json::nullValue);
-            node["downloads"] = static_cast<Json::Int64>(item.downloads);
+            node["created_at"] = item.created_at;
+            node["updated_at"] = item.updated_at > 0 ? Json::Value(item.updated_at) : Json::Value(Json::nullValue);
+            node["downloads"] = item.downloads;
             node["is_public"] = item.is_public;
             list.append(node);
         }
         FillPageData(result, page, total, list);
-        result->set("total_size", static_cast<Json::Int64>(total_size));
+        result->set("total_size", total_size);
     } while (0);
 
     response->setBody(result->toJsonString());
