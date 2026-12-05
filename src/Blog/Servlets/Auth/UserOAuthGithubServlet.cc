@@ -1,7 +1,5 @@
 #include "UserOAuthGithubServlet.hpp"
 
-#include <regex>
-
 #include <Chen/Config/Config.hpp>
 #include <Chen/DB/Redis.hpp>
 #include <Chen/Log/Log.hpp>
@@ -24,19 +22,6 @@ UserOAuthGithubServlet::UserOAuthGithubServlet()
 {
 }
 
-/// 仅允许站内相对路径作为登录后回跳地址，防止开放重定向
-static std::string NormalizeRedirect(const std::string& raw)
-{
-    static const std::regex pattern(R"(^/[A-Za-z0-9_\-./?=&%]*$)");
-    if (!std::regex_match(raw, pattern)) {
-        return "/index";
-    }
-    if (raw.rfind("//", 0) == 0) {
-        return "/index";
-    }
-    return raw;
-}
-
 int32_t UserOAuthGithubServlet::handle(
     chen::http::HttpRequest::ptr request,
     chen::http::HttpResponse::ptr response,
@@ -52,7 +37,7 @@ int32_t UserOAuthGithubServlet::handle(
             break;
         }
 
-        std::string redirect = NormalizeRedirect(request->getParam("redirect", "/index"));
+        std::string redirect = NormalizeRedirectPath(request->getParam("redirect", "/index"));
 
         std::string state = UserService::GenerateToken();
         std::string redisKey = std::string(kOAuthStatePrefix) + state;

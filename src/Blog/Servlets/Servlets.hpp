@@ -186,6 +186,8 @@
 #include "Rd/RdTrendServlet.hpp"
 
 // 站点信息部分
+#include "System/HealthServlet.hpp"
+
 #include "Settings/AppConfigServlet.hpp"
 #include "Settings/SiteSettingsServlet.hpp"
 #include "Settings/SiteStatusServlet.hpp"

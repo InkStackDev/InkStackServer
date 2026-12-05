@@ -18,9 +18,6 @@ servers:
     process_worker: io
     type: ws
 
-fiber:
-  stack_size: 65536
-
 workers:
   io:
     thread_num: 1

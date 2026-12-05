@@ -4,6 +4,7 @@
 #include <Chen/Util/TimeUtil.hpp>
 
 #include "../../Auth/AuthService.hpp"
+#include "../../../Common/JsonGuard.hpp"
 #include "../../Auth/WebAuthn/WebAuthn.hpp"
 #include "../../Domain/UserTypes.hpp"
 #include "../../Service/PasskeyService.hpp"
@@ -28,8 +29,14 @@ int32_t PasskeyLoginFinishServlet::handle(
             break;
         }
 
+        const std::string& body = request->getBody();
+        if (body.size() > kMaxJsonBodyBytes || !IsJsonNestingSafe(body)) {
+            result->setErrno(PARAM_INVALID);
+            break;
+        }
+
         Json::Value credential;
-        if (!chen::JsonUtil::FromString(credential, request->getBody()) || !credential.isObject()) {
+        if (!chen::JsonUtil::FromString(credential, body) || !credential.isObject()) {
             result->setErrno(PARAM_INVALID);
             break;
         }

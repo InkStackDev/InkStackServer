@@ -14,7 +14,7 @@
 # 说明:
 #   - 每个实例目录结构: <name>/{conf/,server.pid,instance.env}（直接位于部署根目录）
 #   - 所有命令都带同一个 -c，保证 pid 文件与配置对应
-#   - 健康检查: Blog 用 GET /api/v1/site/status（errno=0）；Gateway 用 WS 端口 TCP 探测
+#   - 健康检查: Blog 用 GET /readyz（200 即 Redis/MySQL 就绪）；Gateway 用 WS 端口 TCP 探测
 #
 # 可用环境变量:
 #   SERVER_BIN        server 二进制路径（默认 <root>/server）
@@ -107,7 +107,7 @@ tcp_alive() {
 http_ok() {
     local port="$1" body
     if command -v curl >/dev/null 2>&1; then
-        body="$(curl -fsS --max-time 3 "http://127.0.0.1:$port/api/v1/site/status" 2>/dev/null)" || return 1
+        body="$(curl -fsS --max-time 3 "http://127.0.0.1:$port/readyz" 2>/dev/null)" || return 1
         printf '%s' "$body" | grep -q '"errno"[[:space:]]*:[[:space:]]*0'
     else
         tcp_alive "$port"
