@@ -198,22 +198,12 @@ inline bool ResolveSmtpTls(const std::string& encryption, bool& use_ssl)
 
 inline bool IsValidAccount(const std::string& str)
 {
-    // 总长度 5~16：首字符必须是字母，后续只能是字母、数字、-、_、.。
     if (str.size() < 5 || str.size() > 16) {
-        return false;
-    }
-    auto is_alpha = [](char ch) {
-        return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
-    };
-    auto is_alnum = [is_alpha](char ch) {
-        return is_alpha(ch) || (ch >= '0' && ch <= '9');
-    };
-    if (!is_alpha(str[0])) {
         return false;
     }
     for (size_t i = 1; i < str.size(); i++) {
         const char ch = str[i];
-        if (!is_alnum(ch) && ch != '-' && ch != '_' && ch != '.') {
+        if (!std::isalnum(ch) && ch != '-' && ch != '_' && ch != '.') {
             return false;
         }
     }
@@ -280,11 +270,6 @@ inline std::string MaskApiKey(const std::string& api_key)
     }
     // 保留前4位和后4位，中间用星号替代
     return api_key.substr(0, 3) + std::string(api_key.length() - 8, '*') + api_key.substr(api_key.length() - 2);
-}
-
-inline void SendWX(const std::string& group, const std::string& msg)
-{
-    // TODO: ...
 }
 
 #define DEFINE_AND_CHECK_STRING(result, var, param)                                                                    \
