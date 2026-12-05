@@ -128,9 +128,8 @@ bool BlogServlet::handlePost(
     if (!response->checkGetHeaderAs<std::string>("Content-Type", val, "application/json")) {
         response->setHeader("Content-Type", val);
     }
-    INFO(access_logger) << GetRemoteIP(request, session) << "\t" << request->getCookie(CookieKey::kSessionKey, "-")
-                        << "\t" << chen::http::HttpMethodToString(request->getMethod()) << "\t" << request->getPath()
-                        << "\t" << (!request->getQuery().empty() ? request->getQuery() : "-") << "\t"
+    INFO(access_logger) << GetRemoteIP(request, session) << "\t" << chen::http::HttpMethodToString(request->getMethod())
+                        << "\t" << request->getPath() << "\t" << MaskSensitiveQuery(request->getQuery()) << "\t"
                         << getUserId(request) << "\t" << result->getErrno();
     return true;
 }

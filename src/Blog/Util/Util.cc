@@ -113,3 +113,36 @@ std::string GetRemoteIP(chen::http::HttpRequest::ptr request, chen::http::HttpSe
     auto pos = rt.find(':');
     return rt.substr(0, pos);
 }
+
+std::string MaskSensitiveQuery(const std::string& query)
+{
+    if (query.empty()) {
+        return "-";
+    }
+    static const char* kSensitiveKeys[] = {"token", "code", "password", "passwd", "secret"};
+    std::string out;
+    size_t start = 0;
+    while (start <= query.size()) {
+        const size_t end = query.find('&', start);
+        std::string pair = query.substr(start, end == std::string::npos ? std::string::npos : end - start);
+        const size_t eq = pair.find('=');
+        if (eq != std::string::npos) {
+            const std::string key = pair.substr(0, eq);
+            for (const char* sensitive : kSensitiveKeys) {
+                if (key == sensitive) {
+                    pair = key + "=***";
+                    break;
+                }
+            }
+        }
+        if (!out.empty()) {
+            out += '&';
+        }
+        out += pair;
+        if (end == std::string::npos) {
+            break;
+        }
+        start = end + 1;
+    }
+    return out;
+}

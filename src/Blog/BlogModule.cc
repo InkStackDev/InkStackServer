@@ -253,7 +253,7 @@ bool BlogModule::onServerUp()
             .name = "org:repo_sync",
             .interval_ms = 5 * 60 * 1000,
             .lease_ttl_sec = 20 * 60,
-            .run_immediately = true,
+            .run_immediately = false,
             .dedup_interval_ms = 12 * 60 * 60 * 1000,
             .run = []() -> void {
                 OrganizationRepoService::SyncAll();
@@ -267,7 +267,7 @@ bool BlogModule::onServerUp()
             .name = "org:pr_sync",
             .interval_ms = 60 * 1000,
             .lease_ttl_sec = 10 * 60,
-            .run_immediately = true,
+            .run_immediately = false,
             .dedup_interval_ms = 90 * 60 * 1000,
             .run = []() -> void {
                 OrganizationRepoPrService::SyncAll();
