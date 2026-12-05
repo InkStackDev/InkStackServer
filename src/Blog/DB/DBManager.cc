@@ -16,6 +16,8 @@
 #include "DB/AssignmentUserRelInfo.hpp"
 #include "DB/BackupRecordInfo.hpp"
 #include "DB/BadgeInfo.hpp"
+#include "DB/BookmarkFolderInfo.hpp"
+#include "DB/BookmarkInfo.hpp"
 #include "DB/BugInfo.hpp"
 #include "DB/CategoryInfo.hpp"
 #include "DB/CommentInfo.hpp"
@@ -26,14 +28,18 @@
 #include "DB/ExportRecordInfo.hpp"
 #include "DB/HelpFaqsInfo.hpp"
 #include "DB/LabelInfo.hpp"
+#include "DB/MediaFileInfo.hpp"
+#include "DB/MediaFolderInfo.hpp"
 #include "DB/NotificationInfo.hpp"
 #include "DB/OrganizationApplyInfo.hpp"
 #include "DB/OrganizationInfo.hpp"
 #include "DB/OrganizationRepoPrsInfo.hpp"
 #include "DB/OrganizationReposInfo.hpp"
 #include "DB/OrganizationUserRelInfo.hpp"
+#include "DB/ReadLaterInfo.hpp"
 #include "DB/RequirementInfo.hpp"
 #include "DB/ResourceInfo.hpp"
+#include "DB/SubscriptionInfo.hpp"
 #include "DB/SystemSettingsInfo.hpp"
 #include "DB/TaskInfo.hpp"
 #include "DB/UserAiConfigInfo.hpp"
@@ -82,6 +88,12 @@ bool DBManager::CreateAllTables()
         XX(NotificationInfoDao, "notification")
         XX(UserFollowRelInfoDao, "user_follow_rel")
         XX(ArticlePraiseRelInfoDao, "article_praise_rel")
+        XX(BookmarkFolderInfoDao, "bookmark_folder")
+        XX(BookmarkInfoDao, "bookmark")
+        XX(ReadLaterInfoDao, "read_later")
+        XX(SubscriptionInfoDao, "subscription")
+        XX(MediaFolderInfoDao, "media_folder")
+        XX(MediaFileInfoDao, "media_file")
         XX(BackupRecordInfoDao, "backup_record")
         XX(ExportRecordInfoDao, "export_record")
         XX(CommentInfoDao, "comment")
@@ -142,6 +154,12 @@ bool DBManager::MigrateAllTables()
         XX(NotificationInfoDao)
         XX(UserFollowRelInfoDao)
         XX(ArticlePraiseRelInfoDao)
+        XX(BookmarkFolderInfoDao)
+        XX(BookmarkInfoDao)
+        XX(ReadLaterInfoDao)
+        XX(SubscriptionInfoDao)
+        XX(MediaFolderInfoDao)
+        XX(MediaFileInfoDao)
         XX(CommentInfoDao)
         XX(CommentPraiseRelInfoDao)
         XX(ConversationInfoDao)

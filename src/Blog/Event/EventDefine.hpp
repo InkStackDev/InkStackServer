@@ -32,6 +32,7 @@ enum EventType {
     EVENT_TYPE_ASSIGNMENT_SUBMITTED = 14, // 作业提交
     EVENT_TYPE_RD_ASSIGN = 15,            // RD 指派
     EVENT_TYPE_DATABASE_BACKUP = 16,      // 数据库备份
+    EVENT_TYPE_SUBSCRIPTION = 17,         // 邮件订阅确认/退订邮件
 };
 
 struct EventUserSendCodeData {

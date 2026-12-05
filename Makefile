@@ -55,7 +55,9 @@ clean:
 orm:
 	@$(_JOB_CMD) && \
 	CHEN_SDK_LIB="$$(for d in chen-sdk-*/lib; do [ -d "$$d" ] && printf '%s' "$$d" && break; done)"; \
-	$(call time_wrapper, LD_LIBRARY_PATH="$$CHEN_SDK_LIB:$$LD_LIBRARY_PATH" bin/orm dbproxy/xml dbproxy/data)
+	CHEN_SDK_ORM="$$(for f in chen-sdk-*/bin/orm; do [ -x "$$f" ] && printf '%s' "$$f" && break; done)"; \
+	[ -n "$$CHEN_SDK_ORM" ] || CHEN_SDK_ORM=bin/orm; \
+	$(call time_wrapper, LD_LIBRARY_PATH="$$CHEN_SDK_LIB:$$LD_LIBRARY_PATH" "$$CHEN_SDK_ORM" dbproxy/xml dbproxy/data)
 
 # ---- 依赖同步 / 一键出产物 ----
 #   make deps                 → 下载 chen-sdk + 三方依赖（deps.py sync，架构按本机自动识别）

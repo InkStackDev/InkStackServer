@@ -112,6 +112,11 @@ public:
 
     static bool GetArticle(int64_t article_id, DB::ArticleInfo::ptr& out);
 
+    /**
+     * @brief 按文章 ID 组装列表项（含作者、分类、评论数）
+     */
+    static bool GetListItem(int64_t article_id, ListItem& out);
+
     static bool ListPraiseUsers(
         int64_t article_id,
         uint64_t offset,

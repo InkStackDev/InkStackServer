@@ -108,6 +108,31 @@
 #include "Database/ExportDownloadServlet.hpp"
 #include "Database/ExportListServlet.hpp"
 
+// 收藏与稍后读
+#include "Bookmark/BookmarkCreateServlet.hpp"
+#include "Bookmark/BookmarkDeleteServlet.hpp"
+#include "Bookmark/BookmarkFolderListServlet.hpp"
+#include "Bookmark/BookmarkListServlet.hpp"
+#include "ReadLater/ReadLaterCreateServlet.hpp"
+#include "ReadLater/ReadLaterDeleteServlet.hpp"
+#include "ReadLater/ReadLaterListServlet.hpp"
+#include "ReadLater/ReadLaterUpdateServlet.hpp"
+
+// 媒体库
+#include "Media/MediaBatchDeleteServlet.hpp"
+#include "Media/MediaDeleteServlet.hpp"
+#include "Media/MediaFolderListServlet.hpp"
+#include "Media/MediaListServlet.hpp"
+#include "Media/MediaUpdateServlet.hpp"
+
+// 产品包
+#include "Product/ProductListServlet.hpp"
+
+// 订阅
+#include "Subscription/SubscriptionConfirmServlet.hpp"
+#include "Subscription/SubscriptionCreateServlet.hpp"
+#include "Subscription/SubscriptionUnsubscribeServlet.hpp"
+
 // 文件处理部分
 #include "File/FileDownloadServlet.hpp"
 

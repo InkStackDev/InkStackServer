@@ -195,6 +195,29 @@ enum SystemError {
     SMTP_ENCRYPTION_UNSUPPORTED = 9019,   // 不支持的邮件加密方式（STARTTLS）
 };
 
+enum BookmarkError {
+    BOOKMARK_FOLDER_NOT_FOUND = 13001, // 收藏夹不存在
+    BOOKMARK_CREATE_FAILED = 13002,    // 收藏失败
+    READ_LATER_NOT_FOUND = 13003,      // 稍后读记录不存在
+    READ_LATER_UPDATE_FAILED = 13004,
+    BOOKMARK_NOT_FOUND = 13005, // 稍后读更新失败
+};
+
+enum SubscriptionError {
+    SUBSCRIPTION_TOO_FREQUENT = 1429,   // 订阅提交过于频繁
+    SUBSCRIPTION_TOKEN_INVALID = 14001, // 订阅令牌无效或已过期
+    SUBSCRIPTION_CREATE_FAILED = 14002, // 订阅创建失败
+};
+
+enum MediaError {
+    MEDIA_NOT_FOUND = 15001,        // 媒体文件不存在
+    MEDIA_FOLDER_NOT_FOUND = 15002, // 媒体文件夹不存在
+    MEDIA_DELETE_FAILED = 15003,    // 媒体删除失败
+    MEDIA_INVALID_TYPE = 15004,     // 媒体类型无效
+    MEDIA_UPDATE_FAILED = 15005,    // 媒体更新失败
+    MEDIA_BATCH_TOO_LARGE = 15006,  // 批量删除数量超限
+};
+
 enum FeedBackError {
     FEEDBACK_NOT_FOUND = 10001, // 反馈不存在
 };

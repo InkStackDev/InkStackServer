@@ -1,0 +1,15 @@
+<table name="bookmark" namespace="DB" db="mysql" desc="用户文章收藏（同一文章可属于多个收藏夹）">
+    <columns>
+        <column name="id" type="int64" auto_increment="true" desc="主键ID"/>
+        <column name="user_id" type="int64" desc="收藏用户ID"/>
+        <column name="article_id" type="int64" desc="文章ID"/>
+        <column name="folder_id" type="int64" default="0" desc="收藏夹ID，0 表示未归类"/>
+        <column name="create_time" type="datetime" default="current_timestamp" desc="收藏时间"/>
+    </columns>
+    <indexs>
+        <index name="pk" cols="id" type="pk"/>
+        <index name="uniq_user_article_folder" cols="user_id,article_id,folder_id" type="uniq"/>
+        <index name="idx_user_article" cols="user_id,article_id" type="index"/>
+        <index name="idx_user_folder" cols="user_id,folder_id" type="index"/>
+    </indexs>
+</table>

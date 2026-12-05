@@ -218,6 +218,20 @@ bool ArticleQueryService::GetArticle(int64_t article_id, DB::ArticleInfo::ptr& o
     return out != nullptr;
 }
 
+bool ArticleQueryService::GetListItem(int64_t article_id, ListItem& out)
+{
+    out = ListItem{};
+    auto db = GetDB();
+    if (!db) {
+        return false;
+    }
+    auto article = ArticleRepository::Get(article_id, db);
+    if (!article || article->getIsDeleted()) {
+        return false;
+    }
+    return FillListItem(out, article, true, db);
+}
+
 bool ArticleQueryService::ListPraiseUsers(
     int64_t article_id,
     uint64_t offset,

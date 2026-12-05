@@ -65,6 +65,19 @@ static void EventUserSendCode(const std::any& d)
     }
 }
 
+static void EventSubscriptionMail(const std::any& d)
+{
+    auto data = std::any_cast<const EventUserSendCodeData&>(d);
+    if (!data.email || data.smtp_host.empty() || data.port == 0) {
+        ERROR(logger) << "subscription mail skipped, invalid smtp or email";
+        return;
+    }
+    auto error = MailClient::Send(data.smtp_host, data.port, data.use_ssl, data.email);
+    if (error != ClientError::Ok) {
+        ERROR(logger) << "send subscription email failed, error=" << (int)error;
+    }
+}
+
 static void EventComment(const std::any& d)
 {
     auto data = std::any_cast<const EventCommentData&>(d);
@@ -906,6 +919,7 @@ bool EventMsgsInit()
     bus->on(EVENT_TYPE_ASSIGNMENT_SUBMITTED, EventAssignmentSubmitted);
     bus->on(EVENT_TYPE_RD_ASSIGN, EventRdAssign);
     bus->on(EVENT_TYPE_DATABASE_BACKUP, EventDatabaseBackup);
+    bus->on(EVENT_TYPE_SUBSCRIPTION, EventSubscriptionMail);
 
     return true;
 };

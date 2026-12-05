@@ -1,0 +1,71 @@
+#include "SubscriptionRepository.hpp"
+
+#include <Chen/DB/QueryBuilder.hpp>
+#include <Chen/Log/Log.hpp>
+
+static chen::Logger::ptr logger = LOG_ROOT();
+
+static bool QueryOne(
+    const std::string& column,
+    const std::string& value,
+    DB::SubscriptionInfo::ptr& out,
+    chen::IDB::ptr conn)
+{
+    out.reset();
+    if (!conn) {
+        return false;
+    }
+    auto qb = DB::SubscriptionInfoDao::newQuery();
+    qb->where(column, "=", value)->limit(1);
+    std::vector<DB::SubscriptionInfo::ptr> results;
+    if (DB::SubscriptionInfoDao::QueryByBuilder(results, qb, conn) != 0 || results.empty()) {
+        return false;
+    }
+    out = results.front();
+    return true;
+}
+
+bool SubscriptionRepository::GetByEmail(const std::string& email, DB::SubscriptionInfo::ptr& out, chen::IDB::ptr conn)
+{
+    return QueryOne("email", email, out, conn);
+}
+
+bool SubscriptionRepository::GetByConfirmToken(
+    const std::string& token,
+    DB::SubscriptionInfo::ptr& out,
+    chen::IDB::ptr conn)
+{
+    return QueryOne("confirm_token", token, out, conn);
+}
+
+bool SubscriptionRepository::GetByUnsubscribeToken(
+    const std::string& token,
+    DB::SubscriptionInfo::ptr& out,
+    chen::IDB::ptr conn)
+{
+    return QueryOne("unsubscribe_token", token, out, conn);
+}
+
+bool SubscriptionRepository::Insert(DB::SubscriptionInfo::ptr info, chen::IDB::ptr conn)
+{
+    if (!info || !conn) {
+        return false;
+    }
+    if (DB::SubscriptionInfoDao::Insert(info, conn) != 0) {
+        ERROR(logger) << "insert subscription failed, email=" << info->getEmail();
+        return false;
+    }
+    return true;
+}
+
+bool SubscriptionRepository::Update(DB::SubscriptionInfo::ptr info, chen::IDB::ptr conn)
+{
+    if (!info || !conn) {
+        return false;
+    }
+    if (DB::SubscriptionInfoDao::Update(info, conn) != 0) {
+        ERROR(logger) << "update subscription failed, id=" << info->getId();
+        return false;
+    }
+    return true;
+}

@@ -157,7 +157,21 @@
     "12002": "Failed to send message",
     "12003": "Message content too long",
     "12004": "Peer user not found",
-    "12005": "Cannot message yourself"
+    "12005": "Cannot message yourself",
+    "13001": "Bookmark folder not found",
+    "13002": "Failed to bookmark article",
+    "13003": "Read-later record not found",
+    "13004": "Failed to update read-later record",
+    "13005": "Bookmark not found",
+    "14001": "Invalid or expired subscription link",
+    "14002": "Subscription failed",
+    "1429": "Too many requests, please try again later",
+    "15001": "Media file not found",
+    "15002": "Media folder not found",
+    "15003": "Failed to delete media file",
+    "15004": "Unsupported media type",
+    "15005": "Failed to update media file",
+    "15006": "Too many media files in one batch"
   },
   "messages": {
     "notification.comment.approved.title": "Comment approved",
@@ -264,6 +278,22 @@
     "ai.summary.error.service_failed": "AI service call failed",
     "ai.summary.error.param_required": "Required parameter missing",
     "ai.summary.error.invalid_article_id": "Invalid article ID",
-    "broadcast.closed": "Closed"
+    "broadcast.closed": "Closed",
+    "email.subscription.subject": "{{site}} subscription confirmation",
+    "email.subscription.intro": "Thanks for subscribing to {{site}}. Click the button below to confirm your subscription:",
+    "email.subscription.confirm": "Confirm subscription",
+    "email.subscription.validity": "This link is valid for 24 hours.",
+    "email.subscription.ignore": "If you did not request this, please ignore this email.",
+    "email.subscription.footer": "This email was sent automatically, please do not reply.",
+    "subscription.confirm.success": "Subscribed",
+    "subscription.confirm.success_detail": "Your email has been added to the subscription list.",
+    "subscription.confirm.fail": "Confirmation failed",
+    "subscription.confirm.fail_detail": "This confirmation link is invalid or has expired.",
+    "subscription.confirm.error_detail": "Something went wrong while confirming. Please try again later.",
+    "subscription.unsubscribe.success": "Unsubscribed",
+    "subscription.unsubscribe.success_detail": "You will no longer receive subscription emails from this site.",
+    "subscription.unsubscribe.fail": "Unsubscribe failed",
+    "subscription.unsubscribe.fail_detail": "This unsubscribe link is invalid.",
+    "subscription.unsubscribe.error_detail": "Something went wrong while unsubscribing. Please try again later."
   }
 }

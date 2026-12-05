@@ -144,7 +144,7 @@ bool ArticleCounterService::IncFavorites(uint64_t id, const std::string& cookie_
     if (!info) {
         return false;
     }
-    auto rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "hexist fav_a2u:%lld %lld", id, user_id);
+    auto rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "hexists fav_a2u:%lld %lld", id, user_id);
     if (!rpy) {
         ERROR(logger) << "hexists fail";
         return false;

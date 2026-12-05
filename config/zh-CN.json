@@ -157,7 +157,21 @@
     "12002": "消息发送失败",
     "12003": "消息内容过长",
     "12004": "对端用户不存在",
-    "12005": "不能与自己私信"
+    "12005": "不能与自己私信",
+    "13001": "收藏夹不存在",
+    "13002": "收藏失败",
+    "13003": "稍后读记录不存在",
+    "13004": "稍后读更新失败",
+    "13005": "收藏记录不存在",
+    "14001": "订阅链接无效或已过期",
+    "14002": "订阅失败",
+    "1429": "操作过于频繁，请稍后再试",
+    "15001": "媒体文件不存在",
+    "15002": "媒体文件夹不存在",
+    "15003": "媒体文件删除失败",
+    "15004": "不支持的媒体类型",
+    "15005": "媒体文件更新失败",
+    "15006": "批量删除数量超出限制"
   },
   "messages": {
     "notification.comment.approved.title": "评论审核通过",
@@ -264,6 +278,22 @@
     "ai.summary.error.service_failed": "AI 服务调用失败",
     "ai.summary.error.param_required": "缺少必填参数",
     "ai.summary.error.invalid_article_id": "文章 ID 无效",
-    "broadcast.closed": "已关闭"
+    "broadcast.closed": "已关闭",
+    "email.subscription.subject": "{{site}} 订阅确认",
+    "email.subscription.intro": "感谢订阅 {{site}}。请点击下方按钮确认订阅：",
+    "email.subscription.confirm": "确认订阅",
+    "email.subscription.validity": "该链接 24 小时内有效。",
+    "email.subscription.ignore": "如果这不是你本人的操作，请忽略此邮件。",
+    "email.subscription.footer": "此邮件由系统自动发送，请勿回复。",
+    "subscription.confirm.success": "订阅成功",
+    "subscription.confirm.success_detail": "你的邮箱已加入订阅列表，感谢关注。",
+    "subscription.confirm.fail": "确认失败",
+    "subscription.confirm.fail_detail": "该确认链接无效或已过期。",
+    "subscription.confirm.error_detail": "确认过程出现异常，请稍后重试。",
+    "subscription.unsubscribe.success": "已退订",
+    "subscription.unsubscribe.success_detail": "你将不再收到本站的订阅邮件。",
+    "subscription.unsubscribe.fail": "退订失败",
+    "subscription.unsubscribe.fail_detail": "该退订链接无效。",
+    "subscription.unsubscribe.error_detail": "退订过程出现异常，请稍后重试。"
   }
 }

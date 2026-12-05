@@ -17,6 +17,9 @@ static chen::ConfigVar<int32_t>::ptr g_server_instance_id =
 static chen::ConfigVar<std::map<std::string, std::map<std::string, std::string>>>::ptr g_mysql_dbs =
     chen::Config::Lookup("mysql.dbs", std::map<std::string, std::map<std::string, std::string>>(), "mysql dbs");
 
+static chen::ConfigVar<std::string>::ptr g_site_public_base_url =
+    chen::Config::Lookup("site.public_base_url", std::string(""), "public site base url for absolute links");
+
 static chen::ConfigVar<bool>::ptr g_obj_cache_enabled =
     chen::Config::Lookup("cache.obj.enabled", true, "enable redis object cache");
 
@@ -46,6 +49,11 @@ int32_t GetServerInstanceId()
 std::map<std::string, std::map<std::string, std::string>> GetMysqlDbs()
 {
     return g_mysql_dbs->getValue();
+}
+
+std::string GetPublicBaseUrl()
+{
+    return g_site_public_base_url->getValue();
 }
 
 bool GetObjCacheEnabled()

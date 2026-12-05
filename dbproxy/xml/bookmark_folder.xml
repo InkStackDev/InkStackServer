@@ -1,0 +1,15 @@
+<table name="bookmark_folder" namespace="DB" db="mysql" desc="用户收藏夹">
+    <columns>
+        <column name="id" type="int64" auto_increment="true" desc="主键ID"/>
+        <column name="user_id" type="int64" desc="所属用户ID"/>
+        <column name="name" type="string" length="64" desc="收藏夹名称"/>
+        <column name="sort" type="int32" default="0" desc="排序值，越小越靠前"/>
+        <column name="create_time" type="datetime" default="current_timestamp" desc="创建时间"/>
+        <column name="update_time" type="datetime" update="current_timestamp" desc="更新时间"/>
+    </columns>
+    <indexs>
+        <index name="pk" cols="id" type="pk"/>
+        <index name="uniq_user_name" cols="user_id,name" type="uniq"/>
+        <index name="idx_user" cols="user_id" type="index"/>
+    </indexs>
+</table>
