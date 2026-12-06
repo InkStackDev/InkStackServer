@@ -29,6 +29,9 @@ SpaceBeforeParens: ControlStatementsExceptControlMacros
 
 AlignAfterOpenBracket: false
 
+BreakAfterOpenBracketBracedList: true
+BreakBeforeCloseBracketBracedList: true
+
 BreakAfterOpenBracketFunction: true
 
 BinPackParameters: false

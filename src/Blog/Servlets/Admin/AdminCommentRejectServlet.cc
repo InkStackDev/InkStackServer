@@ -1,9 +1,9 @@
 #include "AdminCommentRejectServlet.hpp"
 
+#include "../../Domain/CommentTypes.hpp"
 #include "../../Event/EventDefine.hpp"
 #include "../../Service/AdminCommentService.hpp"
 #include "../../Service/CommentService.hpp"
-#include "../../Domain/CommentTypes.hpp"
 #include "../../Util/Util.hpp"
 
 #include <json/json.h>

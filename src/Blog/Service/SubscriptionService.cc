@@ -74,13 +74,13 @@ static bool SendConfirmMail(
 
     std::map<std::string, std::string> params;
     params["site"] = site_name;
-    auto& catalog = *MessageCatalogRegistry::GetInstance();
-    const std::string subject = catalog.render(lang, "email.subscription.subject", params);
-    const std::string intro = catalog.render(lang, "email.subscription.intro", params);
-    const std::string confirm_text = catalog.render(lang, "email.subscription.confirm");
-    const std::string validity = catalog.render(lang, "email.subscription.validity");
-    const std::string ignore = catalog.render(lang, "email.subscription.ignore");
-    const std::string footer = catalog.render(lang, "email.subscription.footer");
+
+    std::string subject = MessageCatalogRegistry::GetInstance()->render(lang, "email.subscription.subject", params);
+    std::string intro = MessageCatalogRegistry::GetInstance()->render(lang, "email.subscription.intro", params);
+    std::string confirm_text = MessageCatalogRegistry::GetInstance()->render(lang, "email.subscription.confirm");
+    std::string validity = MessageCatalogRegistry::GetInstance()->render(lang, "email.subscription.validity");
+    std::string ignore = MessageCatalogRegistry::GetInstance()->render(lang, "email.subscription.ignore");
+    std::string footer = MessageCatalogRegistry::GetInstance()->render(lang, "email.subscription.footer");
 
     std::string html = "<div style=\"max-width:520px;margin:0 auto;padding:32px 24px;font-family:-apple-system,"
                        "BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1a1a1a\">"
@@ -94,15 +94,31 @@ static bool SendConfirmMail(
         + "</p><p style=\"font-size:12px;color:#bbb\"><a href=\"" + unsubscribe_url + "\">" + unsubscribe_url
         + "</a></p><p style=\"font-size:12px;color:#bbb\">" + footer + "</p></div>";
 
-    auto mail = chen::EMail::Create(
-        settings->getSmtpUsername(), settings->getSmtpPassword(), subject, html, {email}, {},
-        {settings->getFromEmail()});
-    EventUserSendCodeData data = {};
-    data.email = mail;
-    data.smtp_host = settings->getSmtpHost();
-    data.port = static_cast<uint16_t>(settings->getSmtpPort());
-    data.use_ssl = use_ssl;
-    chen::EventBusMgr::GetInstance()->emitAsync(EVENT_TYPE_SUBSCRIPTION, std::move(data));
+    std::string smtp_username = settings->getSmtpUsername();
+    std::string smtp_password = settings->getSmtpPassword();
+    std::string from_email = settings->getFromEmail();
+
+    chen::EMailConf mail_conf = {
+        .from_address = smtp_username,
+        .from_passwd = smtp_password,
+        .title = subject,
+        .body = html,
+        .to_address = {email},
+        .cc_address = {},
+        .bcc_address = {from_email}
+    };
+
+    auto mail = chen::EMail::Create(mail_conf);
+
+    {
+        EventUserSendCodeData data = {};
+        data.email = mail;
+        data.smtp_host = settings->getSmtpHost();
+        data.port = static_cast<uint16_t>(settings->getSmtpPort());
+        data.use_ssl = use_ssl;
+        chen::EventBusMgr::GetInstance()->emitAsync(EVENT_TYPE_SUBSCRIPTION, std::move(data));
+    }
+
     return true;
 }
 

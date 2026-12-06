@@ -172,135 +172,125 @@ bool BlogModule::onServerUp()
     }
 
     // 进程内维护任务：每个 worker 各跑一份，不能加租约
-    JobRunner::Register(
-        JobRunner::Job{
-            .name = "settings:refresh",
-            .interval_ms = 1000,
-            .use_lease = false,
-            .run = []() -> void {
-                SystemSettingsServiceRegistry::GetInstance()->refreshIfStale();
-            },
-        });
+    JobRunner::Register({
+        .name = "settings:refresh",
+        .interval_ms = 1000,
+        .use_lease = false,
+        .run = []() -> void {
+            SystemSettingsServiceRegistry::GetInstance()->refreshIfStale();
+        },
+    });
 
-    JobRunner::Register(
-        JobRunner::Job{
-            .name = "metrics:snapshot",
-            .interval_ms = 5 * 1000,
-            .use_lease = false,
-            .run = []() -> void {
-                PublishSnapshot();
-            },
-        });
+    JobRunner::Register({
+        .name = "metrics:snapshot",
+        .interval_ms = 5 * 1000,
+        .use_lease = false,
+        .run = []() -> void {
+            PublishSnapshot();
+        },
+    });
 
-    JobRunner::Register(
-        JobRunner::Job{
-            .name = "metrics:history",
-            .interval_ms = 60 * 1000,
-            .lease_ttl_sec = 30,
-            .run_immediately = true,
-            .run = []() -> void {
-                SampleMetricsHistory();
-            },
-        });
+    JobRunner::Register({
+        .name = "metrics:history",
+        .interval_ms = 60 * 1000,
+        .lease_ttl_sec = 30,
+        .run_immediately = true,
+        .run = []() -> void {
+            SampleMetricsHistory();
+        },
+    });
 
-    JobRunner::Register(
-        JobRunner::Job{
-            .name = "session:cleanup",
-            .interval_ms = 60 * 1000,
-            .use_lease = false,
-            .run = []() -> void {
-                chen::http::SessionDataMgr::GetInstance()->check(3600);
-            },
-        });
+    JobRunner::Register({
+        .name = "session:cleanup",
+        .interval_ms = 60 * 1000,
+        .use_lease = false,
+        .run = []() -> void {
+            chen::http::SessionDataMgr::GetInstance()->check(3600);
+        },
+    });
 
-    JobRunner::Register(
-        JobRunner::Job{
-            .name = "hub:tick",
-            .interval_ms = 1000,
-            .use_lease = false,
-            .run = []() -> void {
-                HubClient::Tick();
-            },
-        });
+    JobRunner::Register({
+        .name = "hub:tick",
+        .interval_ms = 1000,
+        .use_lease = false,
+        .run = []() -> void {
+            HubClient::Tick();
+        },
+    });
 
     // 文章定时发布：多实例只需要一个执行者，保留租约
-    JobRunner::Register(
-        JobRunner::Job{
-            .name = "article:publish",
-            .interval_ms = 5000,
-            .lease_ttl_sec = 30,
-            .run_immediately = true,
-            .run = []() -> void {
-                ArticleScheduleService::PublishDue();
-            },
-        });
+    JobRunner::Register({
+        .name = "article:publish",
+        .interval_ms = 5000,
+        .lease_ttl_sec = 30,
+        .run_immediately = true,
+        .run = []() -> void {
+            ArticleScheduleService::PublishDue();
+        },
+    });
 
     // 计数刷盘：每个实例只刷自己进程内的增量，不能用租约（否则其它实例的增量要等抢到租约）
-    JobRunner::Register(
-        JobRunner::Job{
-            .name = "article:flush",
-            .interval_ms = 5000,
-            .run_immediately = true,
-            .use_lease = false,
-            .run = []() -> void {
-                ArticleCounterService::FlushDirty();
-            },
-        });
+    JobRunner::Register({
+        .name = "article:flush",
+        .interval_ms = 5000,
+        .run_immediately = true,
+        .use_lease = false,
+        .run = []() -> void {
+            ArticleCounterService::FlushDirty();
+        },
+    });
 
     // 组织仓库元数据同步：5 分钟检查一次，跨实例/跨重启全局 12 小时最多成功执行一次
-    JobRunner::Register(
-        JobRunner::Job{
-            .name = "org:repo_sync",
-            .interval_ms = 5 * 60 * 1000,
-            .lease_ttl_sec = 20 * 60,
-            .run_immediately = false,
-            .dedup_interval_ms = 12 * 60 * 60 * 1000,
-            .run = []() -> void {
-                OrganizationRepoService::SyncAll();
-            },
-        });
+    JobRunner::Register({
+        .name = "org:repo_sync",
+        .interval_ms = 5 * 60 * 1000,
+        .lease_ttl_sec = 20 * 60,
+        .run_immediately = false,
+        .dedup_interval_ms = 12 * 60 * 60 * 1000,
+        .run = []() -> void {
+            OrganizationRepoService::SyncAll();
+        },
+    });
 
     // 组织 PR 同步（webhook 之外的低频兜底，注意 GitHub API 限流）
     // 1 分钟检查一次，跨实例/跨重启全局 15 分钟最多成功执行一次
-    JobRunner::Register(
-        JobRunner::Job{
-            .name = "org:pr_sync",
-            .interval_ms = 60 * 1000,
-            .lease_ttl_sec = 10 * 60,
-            .run_immediately = false,
-            .dedup_interval_ms = 90 * 60 * 1000,
-            .run = []() -> void {
-                OrganizationRepoPrService::SyncAll();
-            },
-        });
+    JobRunner::Register({
+        .name = "org:pr_sync",
+        .interval_ms = 60 * 1000,
+        .lease_ttl_sec = 10 * 60,
+        .run_immediately = false,
+        .dedup_interval_ms = 90 * 60 * 1000,
+        .run = []() -> void {
+            OrganizationRepoPrService::SyncAll();
+        },
+    });
 
     // 每日推荐快照：10 分钟检查一次，跨实例/跨重启全局 3 小时最多生成一次；
     // 任务体按“当天快照是否已存在”幂等，跨天时第一次检查就会补上当天榜单
-    JobRunner::Register(
-        JobRunner::Job{
-            .name = "article:daily_recommend",
-            .interval_ms = 10 * 60 * 1000,
-            .lease_ttl_sec = 10 * 60,
-            .run_immediately = true,
-            .dedup_interval_ms = 3 * 60 * 60 * 1000,
-            .run = []() -> void {
-                DailyRecommendService::EnsureSnapshot(DailyRecommendService::Today());
-            },
-        });
+    JobRunner::Register({
+        .name = "article:daily_recommend",
+        .interval_ms = 10 * 60 * 1000,
+        .lease_ttl_sec = 10 * 60,
+        .run_immediately = true,
+        .dedup_interval_ms = 3 * 60 * 60 * 1000,
+        .run = []() -> void {
+            DailyRecommendService::EnsureSnapshot(DailyRecommendService::Today());
+        },
+    });
 
     // 过期广播清理
-    JobRunner::Register(
-        JobRunner::Job{
-            .name = "notify:broadcast_cleanup",
-            .interval_ms = 5 * 60 * 1000,
-            .lease_ttl_sec = 4 * 60,
-            .run_immediately = false,
-            .run = []() -> void {
-                NotificationService::CleanupExpiredBroadcasts();
-            },
-        });
+    JobRunner::Register({
+        .name = "notify:broadcast_cleanup",
+        .interval_ms = 5 * 60 * 1000,
+        .lease_ttl_sec = 4 * 60,
+        .run_immediately = false,
+        .run = []() -> void {
+            NotificationService::CleanupExpiredBroadcasts();
+        },
+    });
 
     JobRunner::StartAll();
+
     return true;
 }
 

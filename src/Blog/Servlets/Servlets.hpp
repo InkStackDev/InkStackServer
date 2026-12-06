@@ -160,7 +160,6 @@
 #include "Notify/NotificationSendServlet.hpp"
 #include "Notify/NotificationUnreadCountServlet.hpp"
 
-
 // 组织部分
 #include "Organization/OrganizationApplyCreateServlet.hpp"
 #include "Organization/OrganizationApplyListServlet.hpp"
@@ -219,9 +218,9 @@
 #include "Settings/SystemSettingsServlet.hpp"
 
 // 统计信息部分
-#include "Stats/MetricsServlet.hpp"
-#include "Stats/MetricsOverviewServlet.hpp"
 #include "Stats/MetricsInstancesServlet.hpp"
+#include "Stats/MetricsOverviewServlet.hpp"
+#include "Stats/MetricsServlet.hpp"
 #include "Stats/StatsServlet.hpp"
 
 // 用户部分

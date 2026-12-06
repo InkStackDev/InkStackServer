@@ -13,10 +13,10 @@
 
 #include "DB/ArticleInfo.hpp"
 
+#include "../../Common/FiberMutex.hpp"
 #include "../Config/AppConfig.hpp"
 #include "../Repository/ArticleQueryRepository.hpp"
 #include "../Repository/ArticleRepository.hpp"
-#include "../../Common/FiberMutex.hpp"
 #include "../Util/Util.hpp"
 
 static chen::Logger::ptr logger = LOG_ROOT();

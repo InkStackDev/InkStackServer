@@ -1,7 +1,7 @@
 #include "SearchClient.hpp"
 
-#include "../Config/SearchConfig.hpp"
 #include "../../Common/HubClient.hpp"
+#include "../Config/SearchConfig.hpp"
 
 #include <Chen/Log/Log.hpp>
 

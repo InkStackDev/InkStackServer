@@ -8,9 +8,9 @@
 #include <Chen/Util/StringUtil.hpp>
 #include <Chen/Util/TypeUtil.hpp>
 
+#include "../../../Common/ErrorCodes.hpp"
 #include "../../Config/AppConfig.hpp"
 #include "../../Config/AuthConfig.hpp"
-#include "../../../Common/ErrorCodes.hpp"
 #include "Cbor.hpp"
 #include "Cose.hpp"
 

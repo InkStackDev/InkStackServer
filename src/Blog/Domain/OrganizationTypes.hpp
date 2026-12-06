@@ -7,8 +7,6 @@
  */
 #pragma once
 
-#include <cstdint>
-
 struct OrgRole {
     enum : int32_t {
         MEMBER = 1,

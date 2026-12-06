@@ -1,6 +1,5 @@
 #include "AccessScopeResolver.hpp"
 
-#include "../Domain/OrganizationTypes.hpp"
 #include "../Repository/OrganizationRepository.hpp"
 
 #include <Chen/Log/Log.hpp>

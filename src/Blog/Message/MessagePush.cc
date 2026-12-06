@@ -187,8 +187,7 @@ int64_t OnlineDeviceCount()
         if (exists && exists->type == REDIS_REPLY_INTEGER && exists->integer > 0) {
             ++count;
         } else {
-            chen::RedisUtil::Cmd(
-                GetRedisPoolName(), "srem ws:online:devices %s", device_id.c_str());
+            chen::RedisUtil::Cmd(GetRedisPoolName(), "srem ws:online:devices %s", device_id.c_str());
         }
     }
     return count;

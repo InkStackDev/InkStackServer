@@ -1,15 +1,13 @@
 #include "ConversationService.hpp"
 
-#include <algorithm>
 #include <memory>
-#include <mutex>
 
 #include <Chen/Log/Log.hpp>
 #include <Chen/Util/TimeUtil.hpp>
 
+#include "../../Common/FiberMutex.hpp"
 #include "../Repository/ConversationMessageRepository.hpp"
 #include "../Repository/ConversationRepository.hpp"
-#include "../../Common/FiberMutex.hpp"
 #include "../Util/Util.hpp"
 
 static chen::Logger::ptr logger = LOG_ROOT();

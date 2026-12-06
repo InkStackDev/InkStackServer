@@ -135,9 +135,23 @@ int32_t UserSendCodeServlet::handle(
             + code + "</span>" + "</div>" + "<p style=\"margin:0;font-size:13px;color:#999\">" + validity + "</p>"
             + "</div>" + "<div style=\"padding-top:16px;border-top:1px solid #f0f0f0;text-align:center\">"
             + "<p style=\"margin:0;font-size:12px;color:#bbb\">" + footer + "</p>" + "</div>" + "</div>";
-        auto mail = chen::EMail::Create(
-            sys_settings->getSmtpUsername(), sys_settings->getSmtpPassword(), title, code_html, {email}, {},
-            {sys_settings->getFromEmail()});
+
+        std::string smtp_username = sys_settings->getSmtpUsername();
+        std::string smtp_password = sys_settings->getSmtpPassword();
+        std::string from_email = sys_settings->getFromEmail();
+
+        chen::EMailConf mail_conf = {
+            .from_address = smtp_username,
+            .from_passwd = smtp_password,
+            .title = title,
+            .body = code_html,
+            .to_address = {email},
+            .cc_address = {},
+            .bcc_address = {from_email}
+        };
+
+        auto mail = chen::EMail::Create(mail_conf);
+
         std::string smtp_host = sys_settings->getSmtpHost();
         int32_t smtp_port = sys_settings->getSmtpPort();
 

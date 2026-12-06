@@ -8,10 +8,10 @@
 
 #pragma once
 
+#include "../Common/ErrorCodes.hpp"
 #include "DB/UserInfo.hpp"
 #include "Domain/OrganizationTypes.hpp"
 #include "Domain/UserTypes.hpp"
-#include "../Common/ErrorCodes.hpp"
 
 // ============================================================================
 // 成员管理权限
