@@ -5,7 +5,6 @@
 
 #include <Chen/Log/Log.hpp>
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 void SearchClient::Close()
 {
@@ -34,7 +33,7 @@ bool SearchClient::CheckStats(tagSearchStats& stats)
         stats = client->callWithTimeout<tagSearchStats>(GetSearchConf().timeout_ms, SS_CMD_SEARCH_GET_STATS);
         return stats.Code == SEARCH_OK;
     } catch (const std::exception& e) {
-        WARN(logger) << "search stats failed: " << e.what();
+        WARN(LOG_ROOT()) << "search stats failed: " << e.what();
         return false;
     }
 }
@@ -49,12 +48,12 @@ bool SearchClient::Query(const tagSearchQuery& query, tagSearchResult& result)
     try {
         result = client->callWithTimeout<tagSearchResult>(GetSearchConf().timeout_ms, SS_CMD_SEARCH_ARTICLES, query);
         if (result.Code != SEARCH_OK) {
-            WARN(logger) << "search query rejected, code=" << result.Code;
+            WARN(LOG_ROOT()) << "search query rejected, code=" << result.Code;
             return false;
         }
         return true;
     } catch (const std::exception& e) {
-        WARN(logger) << "search query failed: " << e.what();
+        WARN(LOG_ROOT()) << "search query failed: " << e.what();
         return false;
     }
 }
@@ -69,11 +68,11 @@ int32_t SearchClient::Upsert(const tagSearchDoc& doc)
     try {
         int32_t rt = client->callWithTimeout<int32_t>(GetSearchConf().update_timeout_ms, SS_CMD_SEARCH_UPSERT_DOC, doc);
         if (rt != SEARCH_OK) {
-            WARN(logger) << "upsert search doc rejected, article_id=" << doc.ArticleId << ", code=" << rt;
+            WARN(LOG_ROOT()) << "upsert search doc rejected, article_id=" << doc.ArticleId << ", code=" << rt;
         }
         return rt;
     } catch (const std::exception& e) {
-        WARN(logger) << "upsert search doc failed, article_id=" << doc.ArticleId << ": " << e.what();
+        WARN(LOG_ROOT()) << "upsert search doc failed, article_id=" << doc.ArticleId << ": " << e.what();
         return -1;
     }
 }
@@ -89,11 +88,11 @@ int32_t SearchClient::Remove(uint64_t article_id, int64_t update_time)
         int32_t rt = client->callWithTimeout<int32_t>(
             GetSearchConf().update_timeout_ms, SS_CMD_SEARCH_REMOVE_ARTICLE, article_id, update_time);
         if (rt != SEARCH_OK) {
-            WARN(logger) << "remove search article rejected, article_id=" << article_id << ", code=" << rt;
+            WARN(LOG_ROOT()) << "remove search article rejected, article_id=" << article_id << ", code=" << rt;
         }
         return rt;
     } catch (const std::exception& e) {
-        WARN(logger) << "remove search article failed, article_id=" << article_id << ": " << e.what();
+        WARN(LOG_ROOT()) << "remove search article failed, article_id=" << article_id << ": " << e.what();
         return -1;
     }
 }
@@ -109,7 +108,7 @@ int32_t SearchClient::RebuildBegin(uint64_t snapshot_id, int64_t started_at)
         return client->callWithTimeout<int32_t>(
             GetSearchConf().snapshot_rpc_timeout_ms, SS_CMD_SEARCH_REBUILD_BEGIN, snapshot_id, started_at);
     } catch (const std::exception& e) {
-        WARN(logger) << "search rebuild begin failed: " << e.what();
+        WARN(LOG_ROOT()) << "search rebuild begin failed: " << e.what();
         return -1;
     }
 }
@@ -125,7 +124,7 @@ int32_t SearchClient::RebuildDocs(uint64_t snapshot_id, const std::vector<tagSea
         return client->callWithTimeout<int32_t>(
             GetSearchConf().snapshot_rpc_timeout_ms, SS_CMD_SEARCH_REBUILD_DOCS, snapshot_id, docs);
     } catch (const std::exception& e) {
-        WARN(logger) << "search rebuild docs failed: " << e.what();
+        WARN(LOG_ROOT()) << "search rebuild docs failed: " << e.what();
         return -1;
     }
 }
@@ -141,7 +140,7 @@ int32_t SearchClient::RebuildCommit(uint64_t snapshot_id, int64_t finished_at)
         return client->callWithTimeout<int32_t>(
             GetSearchConf().snapshot_rpc_timeout_ms, SS_CMD_SEARCH_REBUILD_COMMIT, snapshot_id, finished_at);
     } catch (const std::exception& e) {
-        WARN(logger) << "search rebuild commit failed: " << e.what();
+        WARN(LOG_ROOT()) << "search rebuild commit failed: " << e.what();
         return -1;
     }
 }

@@ -7,7 +7,6 @@
 
 #include <Chen/Log/Log.hpp>
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 static const char* kSystemPrompt = "You are a professional article summarization assistant.";
 
@@ -74,6 +73,6 @@ ArticleAIService::Result ArticleAIService::Summarize(
     if (error == ClientError::UnsupportedProvider) {
         return Result::UnsupportedProvider;
     }
-    ERROR(logger) << "article ai summary failed, article_id=" << article_id << " error=" << (int)error;
+    ERROR(LOG_ROOT()) << "article ai summary failed, article_id=" << article_id << " error=" << (int)error;
     return Result::ClientError;
 }

@@ -51,7 +51,6 @@
 #include "DB/UserPasskeyInfo.hpp"
 #include "DB/UserRecoveryCodeInfo.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 bool DBManager::CreateAllTables()
 {
@@ -59,13 +58,13 @@ bool DBManager::CreateAllTables()
     for (const auto& params : mysql_dbs | std::views::values) {
         auto mysql = std::make_shared<chen::MySQL>(params);
         if (!mysql->connect()) {
-            ERROR(logger) << "connect mysql failed";
+            ERROR(LOG_ROOT()) << "connect mysql failed";
             return false;
         }
 
 #define XX(class_name, table_name)                                                                                     \
     if (DB::class_name::CreateTableMySQL(mysql)) {                                                                     \
-        ERROR(logger) << "create " table_name " table failed";                                                         \
+        ERROR(LOG_ROOT()) << "create " table_name " table failed";                                                     \
         return false;                                                                                                  \
     }
         XX(EmailVerificationInfoDao, "email_verification")
@@ -120,18 +119,18 @@ bool DBManager::CreateAllTables()
 
 bool DBManager::MigrateAllTables()
 {
-    INFO(logger) << "migrate database begin";
+    INFO(LOG_ROOT()) << "migrate database begin";
 
     const auto mysql_dbs = GetMysqlDbs();
     for (const auto& params : mysql_dbs | std::views::values) {
         auto mysql = std::make_shared<chen::MySQL>(params);
         if (!mysql->connect()) {
-            ERROR(logger) << "connect mysql failed";
+            ERROR(LOG_ROOT()) << "connect mysql failed";
             return false;
         }
 #define XX(clazz)                                                                                                      \
     if (DB::clazz::MigrateTableMySQL(mysql) != 0) {                                                                    \
-        ERROR(logger) << "migrate table mysql failed";                                                                 \
+        ERROR(LOG_ROOT()) << "migrate table mysql failed";                                                             \
         return false;                                                                                                  \
     }
         XX(EmailVerificationInfoDao)
@@ -179,7 +178,7 @@ bool DBManager::MigrateAllTables()
         XX(UserPasskeyInfoDao)
         XX(UserRecoveryCodeInfoDao)
 #undef XX
-        INFO(logger) << "migrate database end";
+        INFO(LOG_ROOT()) << "migrate database end";
     }
 
     return true;

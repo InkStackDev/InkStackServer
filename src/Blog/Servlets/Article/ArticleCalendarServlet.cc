@@ -11,7 +11,6 @@
 
 #include "../../Service/ArticleScheduleService.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 ArticleCalendarServlet::ArticleCalendarServlet()
     : BlogLoginedServlet("ArticleCalendarServlet")

@@ -5,7 +5,6 @@
 #include "../../Service/SystemSettingsService.hpp"
 #include "../../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 SystemSettingsServlet::SystemSettingsServlet()
     : BlogLoginedServlet("SystemSettingsServlet")

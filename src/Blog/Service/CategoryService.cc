@@ -9,7 +9,6 @@
 #include "../Repository/CategoryRepository.hpp"
 #include "../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 static void CollectDescendants(
     const std::map<int64_t, std::vector<DB::CategoryInfo::ptr>>& children,
@@ -89,7 +88,7 @@ CategoryService::Result CategoryService::CreateOrUpdate(
     info->setUpdateTime(chen::TimeUtil::GetCurrentSec());
 
     if (!CategoryRepository::InsertOrUpdate(info, db)) {
-        ERROR(logger) << "CategoryService::CreateOrUpdate failed, name=" << input.name;
+        ERROR(LOG_ROOT()) << "CategoryService::CreateOrUpdate failed, name=" << input.name;
         return Result::DbError;
     }
     CategoryRepository::Put(info);
@@ -148,13 +147,13 @@ bool CategoryService::DeleteMany(
         info->setIsDeleted(1);
         info->setUpdateTime(now);
         if (!CategoryRepository::Update(info, db)) {
-            ERROR(logger) << "CategoryService::DeleteMany update failed, id=" << info->getId();
+            ERROR(LOG_ROOT()) << "CategoryService::DeleteMany update failed, id=" << info->getId();
             trans->rollback();
             return false;
         }
     }
     if (!trans->commit()) {
-        ERROR(logger) << "CategoryService::DeleteMany commit failed";
+        ERROR(LOG_ROOT()) << "CategoryService::DeleteMany commit failed";
         return false;
     }
     for (auto& info : collect) {

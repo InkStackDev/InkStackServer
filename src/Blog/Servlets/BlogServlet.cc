@@ -9,7 +9,6 @@
 #include "../Metrics/MetricsService.hpp"
 #include "../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 /// 访问日志单独走 access logger（config 里 access 的 FileLogAppender）
 static chen::Logger::ptr access_logger = LOG_NAME("access");
 
@@ -83,7 +82,7 @@ int32_t BlogServlet::handle(
     } catch (const std::exception& e) {
         used = chen::TimeUtil::GetCurrentUs() - ts;
 
-        ERROR(logger) << "servlet exception path=" << (request ? request->getPath() : "-") << " what=" << e.what();
+        ERROR(LOG_ROOT()) << "servlet exception path=" << (request ? request->getPath() : "-") << " what=" << e.what();
         result->setErrno(INTERNAL_ERROR);
 
         if (response) {
@@ -92,7 +91,7 @@ int32_t BlogServlet::handle(
     } catch (...) {
         used = chen::TimeUtil::GetCurrentUs() - ts;
 
-        ERROR(logger) << "servlet unknown exception path=" << (request ? request->getPath() : "-");
+        ERROR(LOG_ROOT()) << "servlet unknown exception path=" << (request ? request->getPath() : "-");
         result->setErrno(INTERNAL_ERROR);
 
         if (response) {

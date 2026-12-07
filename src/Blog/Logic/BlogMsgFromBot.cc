@@ -6,15 +6,14 @@
 #include "../Service/OrganizationRepoPrService.hpp"
 #include <Chen/Log/Log.hpp>
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 static int32_t HandlePRWebhook(const tagGithubPRInfo& info)
 {
     // 1. 查找本地仓库
     auto repo = OrganizationRepoPrService::FindRepoByOwnerAndName(info.RepoOwner, info.RepoName);
     if (!repo) {
-        WARN(logger) << "HandlePRWebhook: repo not found for " << info.RepoOwner << "/" << info.RepoName << ", PR #"
-                     << info.Number << " \"" << info.Title << "\"";
+        WARN(LOG_ROOT()) << "HandlePRWebhook: repo not found for " << info.RepoOwner << "/" << info.RepoName << ", PR #"
+                         << info.Number << " \"" << info.Title << "\"";
         return GITHUB_REPO_NOT_FOUND;
     }
     int64_t repo_id = repo->getId();
@@ -27,7 +26,7 @@ static int32_t HandlePRWebhook(const tagGithubPRInfo& info)
     // 3. 获取 DB 连接
     auto db = GetDB();
     if (!db) {
-        ERROR(logger) << "HandlePRWebhook: GetDB failed for repo " << repo_id << " PR #" << info.Number;
+        ERROR(LOG_ROOT()) << "HandlePRWebhook: GetDB failed for repo " << repo_id << " PR #" << info.Number;
         return GITHUB_DB_CONNECTION_FAILED;
     }
 
@@ -81,13 +80,13 @@ static int32_t HandlePRWebhook(const tagGithubPRInfo& info)
 
     // 6. 写入 DB
     if (!OrganizationRepoPrRepository::InsertOrUpdate(pr, db)) {
-        ERROR(logger) << "HandlePRWebhook: Update failed for repo " << repo_id << " PR #" << info.Number
-                      << ", errstr=" << db->getErrStr() << ", errno=" << db->getErrno();
+        ERROR(LOG_ROOT()) << "HandlePRWebhook: Update failed for repo " << repo_id << " PR #" << info.Number
+                          << ", errstr=" << db->getErrStr() << ", errno=" << db->getErrno();
         return GITHUB_DB_OPERATION_FAILED;
     }
     OrganizationRepoPrRepository::Put(pr);
-    DEBUG(logger) << "HandlePRWebhook: updated PR #" << info.Number << " state=" << pr->getState()
-                  << " action=" << info.Action;
+    DEBUG(LOG_ROOT()) << "HandlePRWebhook: updated PR #" << info.Number << " state=" << pr->getState()
+                      << " action=" << info.Action;
 
     return 0;
 }
@@ -97,8 +96,8 @@ static int32_t HandlePRReviewWebhook(const tagGithubPRReviewInfo& info)
     // 1. 查找本地仓库
     auto repo = OrganizationRepoPrService::FindRepoByOwnerAndName(info.RepoOwner, info.RepoName);
     if (!repo) {
-        WARN(logger) << "HandlePRReviewWebhook: repo not found for " << info.RepoOwner << "/" << info.RepoName
-                     << ", PR #" << info.PRNumber;
+        WARN(LOG_ROOT()) << "HandlePRReviewWebhook: repo not found for " << info.RepoOwner << "/" << info.RepoName
+                         << ", PR #" << info.PRNumber;
         return GITHUB_REPO_NOT_FOUND;
     }
     int64_t repo_id = repo->getId();
@@ -106,15 +105,15 @@ static int32_t HandlePRReviewWebhook(const tagGithubPRReviewInfo& info)
     // 2. 查找 PR
     auto pr = OrganizationRepoPrRepository::GetByRepoAndPrId(repo_id, info.PRNumber, GetDB());
     if (!pr) {
-        WARN(logger) << "HandlePRReviewWebhook: PR #" << info.PRNumber << " not found in repo " << repo_id << " ("
-                     << info.RepoOwner << "/" << info.RepoName << ")";
+        WARN(LOG_ROOT()) << "HandlePRReviewWebhook: PR #" << info.PRNumber << " not found in repo " << repo_id << " ("
+                         << info.RepoOwner << "/" << info.RepoName << ")";
         return GITHUB_PR_NOT_FOUND;
     }
 
     // 3. 获取 DB
     auto db = GetDB();
     if (!db) {
-        ERROR(logger) << "HandlePRReviewWebhook: GetDB failed for repo " << repo_id << " PR #" << info.PRNumber;
+        ERROR(LOG_ROOT()) << "HandlePRReviewWebhook: GetDB failed for repo " << repo_id << " PR #" << info.PRNumber;
         return GITHUB_DB_CONNECTION_FAILED;
     }
 
@@ -178,14 +177,14 @@ static int32_t HandlePRReviewWebhook(const tagGithubPRReviewInfo& info)
 
     // 6. 写入 DB
     if (!OrganizationRepoPrRepository::InsertOrUpdate(pr, db)) {
-        ERROR(logger) << "HandlePRReviewWebhook: Update failed for repo " << repo_id << " PR #" << info.PRNumber
-                      << ", errstr=" << db->getErrStr() << ", errno=" << db->getErrno();
+        ERROR(LOG_ROOT()) << "HandlePRReviewWebhook: Update failed for repo " << repo_id << " PR #" << info.PRNumber
+                          << ", errstr=" << db->getErrStr() << ", errno=" << db->getErrno();
         return GITHUB_DB_OPERATION_FAILED;
     }
     OrganizationRepoPrRepository::Put(pr);
 
-    DEBUG(logger) << "HandlePRReviewWebhook: updated review for PR #" << info.PRNumber << " reviewer=" << info.Reviewer
-                  << " state=" << info.State;
+    DEBUG(LOG_ROOT()) << "HandlePRReviewWebhook: updated review for PR #" << info.PRNumber
+                      << " reviewer=" << info.Reviewer << " state=" << info.State;
     return 0;
 }
 
@@ -194,7 +193,7 @@ bool BlogMsgFromBotInit(chen::rpc::RpcClient::ptr client)
     ASSERT_RET(client, false);
 
     if (!client->isConnected()) {
-        ERROR(logger) << "RpcClient Connect failed";
+        ERROR(LOG_ROOT()) << "RpcClient Connect failed";
         return false;
     }
 

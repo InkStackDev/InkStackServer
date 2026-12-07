@@ -13,7 +13,6 @@
 #include "../../Service/FaqService.hpp"
 #include <Chen/Log/Log.hpp>
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 AdminFaqDeleteServlet::AdminFaqDeleteServlet()
     : BlogAdminServlet("AdminFaqDeleteServlet")
@@ -46,7 +45,7 @@ int32_t AdminFaqDeleteServlet::handle(
         result->setErrno(SUCCESS);
     } while (0);
 
-    DEBUG(logger) << "AdminFaqDeleteServlet handle result: " << result->toJsonString();
+    DEBUG(LOG_ROOT()) << "AdminFaqDeleteServlet handle result: " << result->toJsonString();
     response->setBody(result->toJsonString());
     return 0;
 }

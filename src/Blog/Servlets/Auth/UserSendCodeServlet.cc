@@ -15,7 +15,6 @@
 #include "../../Service/UserService.hpp"
 #include "../../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 UserSendCodeServlet::UserSendCodeServlet()
     : BlogServlet("UserSendCodeServlet")
@@ -88,7 +87,7 @@ int32_t UserSendCodeServlet::handle(
         }
         bool smtp_use_ssl = false;
         if (!ResolveSmtpTls(sys_settings->getSmtpEncryption(), smtp_use_ssl)) {
-            ERROR(logger) << "unsupported smtp encryption: " << sys_settings->getSmtpEncryption();
+            ERROR(LOG_ROOT()) << "unsupported smtp encryption: " << sys_settings->getSmtpEncryption();
             result->setErrno(
                 SMTP_ENCRYPTION_UNSUPPORTED, "SMTP STARTTLS is not supported, use port 465 with SSL encryption");
             break;
@@ -103,7 +102,7 @@ int32_t UserSendCodeServlet::handle(
             break;
         }
 
-        INFO(logger) << "email=" << email << " type=" << type << " code=" << code;
+        INFO(LOG_ROOT()) << "email=" << email << " type=" << type << " code=" << code;
 
         std::string site_name = sys_settings->getSiteName();
 

@@ -4,7 +4,6 @@
 
 #include "../../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 ResourceListServlet::ResourceListServlet()
     : BlogLoginedServlet("ResourceListServlet")

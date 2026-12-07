@@ -12,7 +12,6 @@
 
 #include <utility>
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 LabelService::Result LabelService::CreateOrUpdate(
     int64_t uid,
@@ -59,7 +58,7 @@ LabelService::Result LabelService::CreateOrUpdate(
     info->setUpdateTime(chen::TimeUtil::GetCurrentSec());
 
     if (!LabelRepository::InsertOrUpdate(info, db)) {
-        ERROR(logger) << "LabelService::CreateOrUpdate failed, uid=" << uid << " name=" << name;
+        ERROR(LOG_ROOT()) << "LabelService::CreateOrUpdate failed, uid=" << uid << " name=" << name;
         return Result::DbError;
     }
     LabelRepository::Put(info);
@@ -104,13 +103,13 @@ bool LabelService::DeleteMany(int64_t uid, const std::set<int64_t>& ids, std::ve
         info->setIsDeleted(1);
         info->setUpdateTime(now);
         if (!LabelRepository::Update(info, db)) {
-            ERROR(logger) << "LabelService::DeleteMany update failed, id=" << info->getId();
+            ERROR(LOG_ROOT()) << "LabelService::DeleteMany update failed, id=" << info->getId();
             trans->rollback();
             return false;
         }
     }
     if (!trans->commit()) {
-        ERROR(logger) << "LabelService::DeleteMany commit failed";
+        ERROR(LOG_ROOT()) << "LabelService::DeleteMany commit failed";
         return false;
     }
     for (auto& info : deleted) {

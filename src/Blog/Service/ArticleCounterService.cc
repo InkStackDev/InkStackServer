@@ -19,7 +19,6 @@
 #include "../Repository/ArticleRepository.hpp"
 #include "../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 /// 浏览去重窗口（秒）
 static const int kViewDedupTTL = 10 * 60;
@@ -117,7 +116,7 @@ bool ArticleCounterService::IncPraise(uint64_t id, const std::string& cookie_id,
     }
     auto rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "hexist pra_a2u:%lld %lld", id, user_id);
     if (!rpy) {
-        ERROR(logger) << "hexists fail";
+        ERROR(LOG_ROOT()) << "hexists fail";
         return false;
     }
     if (rpy->integer == 1) {
@@ -125,7 +124,7 @@ bool ArticleCounterService::IncPraise(uint64_t id, const std::string& cookie_id,
     }
     rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "hset pra_a2u:%lld %lld %lld", id, user_id, time(0));
     if (!rpy) {
-        ERROR(logger) << "hset fail";
+        ERROR(LOG_ROOT()) << "hset fail";
         return false;
     }
     chen::async::Detach("article-praise-index", [id, user_id]() -> void {
@@ -146,7 +145,7 @@ bool ArticleCounterService::IncFavorites(uint64_t id, const std::string& cookie_
     }
     auto rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "hexists fav_a2u:%lld %lld", id, user_id);
     if (!rpy) {
-        ERROR(logger) << "hexists fail";
+        ERROR(LOG_ROOT()) << "hexists fail";
         return false;
     }
     if (rpy->integer == 1) {
@@ -154,7 +153,7 @@ bool ArticleCounterService::IncFavorites(uint64_t id, const std::string& cookie_
     }
     rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "hset fav_a2u:%lld %lld %lld", id, user_id, time(0));
     if (!rpy) {
-        ERROR(logger) << "hset fail";
+        ERROR(LOG_ROOT()) << "hset fail";
         return false;
     }
     chen::async::Detach("article-favorite-index", [id, user_id]() -> void {
@@ -176,7 +175,7 @@ bool ArticleCounterService::DecPraise(uint64_t id, const std::string& cookie_id,
     bool changed = false;
     auto rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "hdel pra_a2u:%lld %lld", id, user_id);
     if (!rpy) {
-        ERROR(logger) << "hdel fail";
+        ERROR(LOG_ROOT()) << "hdel fail";
         return false;
     }
     if (rpy->integer == 1) {
@@ -184,7 +183,7 @@ bool ArticleCounterService::DecPraise(uint64_t id, const std::string& cookie_id,
     }
     rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "hdel pra_u2a:%lld %lld", user_id, id);
     if (!rpy) {
-        ERROR(logger) << "hdel fail";
+        ERROR(LOG_ROOT()) << "hdel fail";
         return false;
     }
     if (rpy->integer == 1) {
@@ -208,7 +207,7 @@ bool ArticleCounterService::DecFavorites(uint64_t id, const std::string& cookie_
     bool changed = false;
     auto rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "hdel fav_a2u:%lld %lld", id, user_id);
     if (!rpy) {
-        ERROR(logger) << "hdel fail";
+        ERROR(LOG_ROOT()) << "hdel fail";
         return false;
     }
     if (rpy->integer == 1) {
@@ -216,7 +215,7 @@ bool ArticleCounterService::DecFavorites(uint64_t id, const std::string& cookie_
     }
     rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "hdel fav_u2a:%lld %lld", user_id, id);
     if (!rpy) {
-        ERROR(logger) << "hdel fail";
+        ERROR(LOG_ROOT()) << "hdel fail";
         return false;
     }
     if (rpy->integer == 1) {
@@ -259,7 +258,7 @@ void ArticleCounterService::DecPraiseCount(int64_t id)
 #define PROC(id, mask, out)                                                                                            \
     auto rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), mask, id);                                                     \
     if (!rpy) {                                                                                                        \
-        ERROR(logger) << "hgetall fail";                                                                               \
+        ERROR(LOG_ROOT()) << "hgetall fail";                                                                           \
         return false;                                                                                                  \
     }                                                                                                                  \
     for (size_t i = 0; i + 1 < rpy->elements; i += 2) {                                                                \
@@ -325,7 +324,7 @@ void ArticleCounterService::SyncStatsFromDB()
 {
     chen::RedisUtil::Cmd(GetRedisPoolName(), "del blog:total_visits");
     int64_t total = GetTotalViews();
-    INFO(logger) << "SyncStatsFromDB: blog:total_visits recalculated from DB = " << total;
+    INFO(LOG_ROOT()) << "SyncStatsFromDB: blog:total_visits recalculated from DB = " << total;
 }
 
 void ArticleCounterService::FlushDirty()
@@ -341,13 +340,13 @@ void ArticleCounterService::FlushDirty()
 
     auto conn = GetDB();
     if (!conn) {
-        ERROR(logger) << "FlushDirty: get db connect fail";
+        ERROR(LOG_ROOT()) << "FlushDirty: get db connect fail";
         MergeDeltas(deltas);
         return;
     }
     auto trans = conn->openTransaction();
     if (!trans) {
-        ERROR(logger) << "FlushDirty: open transaction failed";
+        ERROR(LOG_ROOT()) << "FlushDirty: open transaction failed";
         MergeDeltas(deltas);
         return;
     }
@@ -356,7 +355,7 @@ void ArticleCounterService::FlushDirty()
     auto stmt = conn->prepare(
         "UPDATE article SET views = views + ?, praise = praise + ?, favorites = favorites + ? WHERE id = ?");
     if (!stmt) {
-        ERROR(logger) << "FlushDirty: prepare failed";
+        ERROR(LOG_ROOT()) << "FlushDirty: prepare failed";
         MergeDeltas(deltas);
         return;
     }
@@ -371,13 +370,13 @@ void ArticleCounterService::FlushDirty()
         stmt->bindInt64(3, delta.favorites);
         stmt->bindInt64(4, id);
         if (stmt->execute() != 0) {
-            ERROR(logger) << "FlushDirty: update failed, id=" << id << ", err=" << stmt->getErrStr();
+            ERROR(LOG_ROOT()) << "FlushDirty: update failed, id=" << id << ", err=" << stmt->getErrStr();
             failed[id] = delta;
         }
     }
 
     if (!trans->commit()) {
-        ERROR(logger) << "FlushDirty: commit failed";
+        ERROR(LOG_ROOT()) << "FlushDirty: commit failed";
         MergeDeltas(deltas);
         return;
     }
@@ -389,5 +388,5 @@ void ArticleCounterService::FlushDirty()
         }
     }
     MergeDeltas(failed);
-    DEBUG(logger) << "FlushDirty: flushed " << (deltas.size() - failed.size()) << " articles";
+    DEBUG(LOG_ROOT()) << "FlushDirty: flushed " << (deltas.size() - failed.size()) << " articles";
 }

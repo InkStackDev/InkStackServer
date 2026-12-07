@@ -7,8 +7,6 @@
 
 #include "../Config/AppConfig.hpp"
 
-static chen::Logger::ptr g_logger = LOG_ROOT();
-
 /// 解析 /proc 文件中形如 `Key:  12345 kB` 的整数值
 static int64_t ParseProcValue(const std::string& content, const std::string& key)
 {
@@ -57,7 +55,7 @@ chen::IDB::ptr GetDB()
 {
     const auto dbs = GetMysqlDbs();
     if (dbs.empty()) {
-        ERROR(g_logger) << "mysql.dbs is empty";
+        ERROR(LOG_ROOT()) << "mysql.dbs is empty";
         return nullptr;
     }
     return chen::MySQLMgr::GetInstance()->get(dbs.begin()->first);
@@ -67,7 +65,7 @@ std::string HashPassword(const std::string& password)
 {
     std::string hash = chen::EncryptorUtil::BCryptHash(password);
     if (hash.empty()) {
-        ERROR(g_logger) << "bcrypt hash password failed";
+        ERROR(LOG_ROOT()) << "bcrypt hash password failed";
     }
     return hash;
 }

@@ -8,7 +8,6 @@
 #include "../Repository/FeedbackRepository.hpp"
 #include "../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 bool FeedbackService::List(
     std::vector<DB::UserFeedbackInfo::ptr>& infos,
@@ -46,7 +45,7 @@ bool FeedbackService::Submit(
     info->setCreateTime(now);
     info->setUpdateTime(now);
     if (!FeedbackRepository::Insert(info, db)) {
-        ERROR(logger) << "FeedbackService::Submit insert failed, uid=" << uid;
+        ERROR(LOG_ROOT()) << "FeedbackService::Submit insert failed, uid=" << uid;
         return false;
     }
     out = info;
@@ -61,13 +60,13 @@ bool FeedbackService::Remove(int64_t id)
     }
     auto info = FeedbackRepository::Get(id, db);
     if (!info) {
-        ERROR(logger) << "feedback not found: " << id;
+        ERROR(LOG_ROOT()) << "feedback not found: " << id;
         return false;
     }
     info->setIsDeleted(1);
     info->setUpdateTime(chen::TimeUtil::GetCurrentSec());
     if (!FeedbackRepository::Update(info, db)) {
-        ERROR(logger) << "FeedbackService::Remove failed, id=" << id;
+        ERROR(LOG_ROOT()) << "FeedbackService::Remove failed, id=" << id;
         return false;
     }
     return true;

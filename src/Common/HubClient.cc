@@ -13,7 +13,6 @@
 #include "FiberMutex.hpp"
 #include "RpcConfig.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 /// 注册失败重试间隔：热重载时 peer_id 会被旧 worker 短暂占用
 constexpr uint64_t kRegisterRetryMs = 5000;
@@ -30,27 +29,27 @@ static bool ConnectLocked()
 {
     const RpcConf conf = GetRpcConf();
     if (!conf.enabled || conf.hub_address.empty()) {
-        INFO(logger) << "rpc hub disabled, skip hub client";
+        INFO(LOG_ROOT()) << "rpc hub disabled, skip hub client";
         return false;
     }
 
     auto addr = chen::Address::LookupAny(conf.hub_address);
     if (!addr) {
-        ERROR(logger) << "invalid rpc.hub_address: " << conf.hub_address;
+        ERROR(LOG_ROOT()) << "invalid rpc.hub_address: " << conf.hub_address;
         return false;
     }
 
     auto client = std::make_shared<chen::rpc::RpcClient>();
     client->setHeartbeatInterval(conf.heartbeat_interval_ms);
     if (!client->connect(addr, conf.connect_timeout_ms)) {
-        ERROR(logger) << "connect rpc hub failed: " << conf.hub_address;
+        ERROR(LOG_ROOT()) << "connect rpc hub failed: " << conf.hub_address;
         return false;
     }
 
     g_client = client;
     g_registered = false;
     g_last_register_attempt_ms = 0;
-    INFO(logger) << "rpc hub connected, hub=" << conf.hub_address << " bus_id=" << conf.bus_id.toString();
+    INFO(LOG_ROOT()) << "rpc hub connected, hub=" << conf.hub_address << " bus_id=" << conf.bus_id.toString();
     return true;
 }
 
@@ -63,7 +62,7 @@ void HubClient::SetConnectedCallback(ConnectedCallback cb)
 void HubClient::Init()
 {
     if (!GetRpcConf().enabled) {
-        INFO(logger) << "rpc hub disabled, skip hub client";
+        INFO(LOG_ROOT()) << "rpc hub disabled, skip hub client";
         return;
     }
 
@@ -163,7 +162,7 @@ void HubClient::Tick()
         try {
             ok = client->registerService(peer_id, func_id, instance, std::vector<uint32_t>{});
         } catch (const std::exception& e) {
-            WARN(logger) << "rpc registerService failed: " << e.what();
+            WARN(LOG_ROOT()) << "rpc registerService failed: " << e.what();
         }
 
         {
@@ -173,9 +172,9 @@ void HubClient::Tick()
             }
         }
         if (ok) {
-            INFO(logger) << "rpc hub registered, bus_id=" << bus_id;
+            INFO(LOG_ROOT()) << "rpc hub registered, bus_id=" << bus_id;
         } else {
-            WARN(logger) << "rpc registerService pending (peer_id occupied by old worker?), bus_id=" << bus_id;
+            WARN(LOG_ROOT()) << "rpc registerService pending (peer_id occupied by old worker?), bus_id=" << bus_id;
         }
     }
 }

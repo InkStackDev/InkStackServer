@@ -6,7 +6,6 @@
 #include "../Repository/PasskeyRepository.hpp"
 #include "../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 DB::UserPasskeyInfo::ptr PasskeyService::Get(int64_t id)
 {
@@ -42,12 +41,12 @@ int PasskeyService::ListByUser(std::vector<DB::UserPasskeyInfo::ptr>& results, i
     }
     auto db = GetDB();
     if (!db) {
-        ERROR(logger) << "Get DB connection fail";
+        ERROR(LOG_ROOT()) << "Get DB connection fail";
         return -1;
     }
     std::vector<DB::UserPasskeyInfo::ptr> all;
     if (!PasskeyRepository::ListByUser(all, uid, db)) {
-        ERROR(logger) << "query passkeys failed uid=" << uid;
+        ERROR(LOG_ROOT()) << "query passkeys failed uid=" << uid;
         return -1;
     }
     for (auto& info : all) {
@@ -72,20 +71,20 @@ int PasskeyService::Add(DB::UserPasskeyInfo::ptr info)
     auto existing = PasskeyRepository::GetByCredentialId(info->getCredentialId(), db);
     if (existing) {
         if (existing->getUserId() != info->getUserId()) {
-            ERROR(logger) << "credential belongs to another user credential=" << info->getCredentialId();
+            ERROR(LOG_ROOT()) << "credential belongs to another user credential=" << info->getCredentialId();
             return -1;
         }
         info->setId(existing->getId());
         info->setIsDeleted(0);
         if (!PasskeyRepository::Update(info, db)) {
-            ERROR(logger) << "revive passkey failed user=" << info->getUserId() << " id=" << info->getId();
+            ERROR(LOG_ROOT()) << "revive passkey failed user=" << info->getUserId() << " id=" << info->getId();
             return -1;
         }
         return 0;
     }
 
     if (!PasskeyRepository::Insert(info, db)) {
-        ERROR(logger) << "insert passkey failed user=" << info->getUserId();
+        ERROR(LOG_ROOT()) << "insert passkey failed user=" << info->getUserId();
         return -1;
     }
     return 0;
@@ -101,7 +100,7 @@ int PasskeyService::Update(DB::UserPasskeyInfo::ptr info)
         return -1;
     }
     if (!PasskeyRepository::Update(info, db)) {
-        ERROR(logger) << "update passkey failed id=" << info->getId();
+        ERROR(LOG_ROOT()) << "update passkey failed id=" << info->getId();
         return -1;
     }
     return 0;

@@ -3,8 +3,6 @@
 #include <Chen/DB/QueryBuilder.hpp>
 #include <Chen/Log/Log.hpp>
 
-static chen::Logger::ptr logger = LOG_ROOT();
-
 bool BookmarkRepository::Get(
     int64_t user_id,
     int64_t article_id,
@@ -35,8 +33,8 @@ bool BookmarkRepository::Insert(DB::BookmarkInfo::ptr info, chen::IDB::ptr conn)
         return false;
     }
     if (DB::BookmarkInfoDao::Insert(info, conn) != 0) {
-        ERROR(logger) << "insert bookmark failed, user_id=" << info->getUserId()
-                      << " article_id=" << info->getArticleId() << " folder_id=" << info->getFolderId();
+        ERROR(LOG_ROOT()) << "insert bookmark failed, user_id=" << info->getUserId()
+                          << " article_id=" << info->getArticleId() << " folder_id=" << info->getFolderId();
         return false;
     }
     return true;

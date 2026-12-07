@@ -20,7 +20,6 @@
 #include "../Config/AppConfig.hpp"
 #include "RedisLease.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 struct JobRunner::State {
     Job job;
@@ -36,7 +35,7 @@ static bool g_job_started = false;
 void JobRunner::Register(Job job)
 {
     if (job.name.empty() || !job.run || job.interval_ms == 0) {
-        ERROR(logger) << "invalid job registration: name=" << job.name;
+        ERROR(LOG_ROOT()) << "invalid job registration: name=" << job.name;
         return;
     }
 
@@ -45,7 +44,7 @@ void JobRunner::Register(Job job)
 
     std::lock_guard lock(g_job_mutex);
     if (g_job_started) {
-        ERROR(logger) << "job registered after StartAll, ignored: " << state->job.name;
+        ERROR(LOG_ROOT()) << "job registered after StartAll, ignored: " << state->job.name;
         return;
     }
     for (auto& item : g_jobs) {
@@ -61,7 +60,7 @@ void JobRunner::StartAll()
 {
     auto iom = chen::IOManager::GetThis();
     if (!iom) {
-        ERROR(logger) << "start jobs failed: no IOManager";
+        ERROR(LOG_ROOT()) << "start jobs failed: no IOManager";
         return;
     }
 
@@ -92,7 +91,7 @@ void JobRunner::StartAll()
             });
         }
     }
-    INFO(logger) << "started " << g_jobs.size() << " background jobs";
+    INFO(LOG_ROOT()) << "started " << g_jobs.size() << " background jobs";
 }
 
 void JobRunner::StopAll()
@@ -109,7 +108,7 @@ void JobRunner::StopAll()
             state->timer.reset();
         }
     }
-    INFO(logger) << "stopped " << jobs.size() << " background jobs";
+    INFO(LOG_ROOT()) << "stopped " << jobs.size() << " background jobs";
 }
 
 void JobRunner::Run(const std::shared_ptr<State>& state)
@@ -118,7 +117,7 @@ void JobRunner::Run(const std::shared_ptr<State>& state)
         return;
     }
     if (state->running.exchange(true)) {
-        DEBUG(logger) << "job still running, skip: " << state->job.name;
+        DEBUG(LOG_ROOT()) << "job still running, skip: " << state->job.name;
         return;
     }
 
@@ -126,7 +125,7 @@ void JobRunner::Run(const std::shared_ptr<State>& state)
     if (state->job.use_lease) {
         lease = std::make_unique<RedisLease>("job:" + state->job.name, state->job.lease_ttl_sec);
         if (!lease->TryAcquire()) {
-            DEBUG(logger) << "job lease busy, skip: " << state->job.name << ", instance=" << GetServerInstanceId();
+            DEBUG(LOG_ROOT()) << "job lease busy, skip: " << state->job.name << ", instance=" << GetServerInstanceId();
             state->running.store(false);
             return;
         }
@@ -143,8 +142,8 @@ void JobRunner::Run(const std::shared_ptr<State>& state)
                 // 每个实例最多每小时打一条，方便确认“本轮由别的实例执行了”
                 if (now - state->last_skip_log_sec >= 3600) {
                     state->last_skip_log_sec = now;
-                    INFO(logger) << "job not due, skip: " << job.name << ", instance=" << GetServerInstanceId()
-                                 << ", last=" << last << ", next_in=" << (window_sec - (now - last)) << "s";
+                    INFO(LOG_ROOT()) << "job not due, skip: " << job.name << ", instance=" << GetServerInstanceId()
+                                     << ", last=" << last << ", next_in=" << (window_sec - (now - last)) << "s";
                 }
                 state->running.store(false);
                 return;
@@ -154,7 +153,8 @@ void JobRunner::Run(const std::shared_ptr<State>& state)
 
     const bool log_run = window_sec > 0;
     if (log_run) {
-        INFO(logger) << "job start: " << job.name << ", instance=" << GetServerInstanceId() << ", pid=" << ::getpid();
+        INFO(LOG_ROOT()) << "job start: " << job.name << ", instance=" << GetServerInstanceId()
+                         << ", pid=" << ::getpid();
     }
 
     bool ok = true;
@@ -163,10 +163,10 @@ void JobRunner::Run(const std::shared_ptr<State>& state)
         job.run();
     } catch (const std::exception& e) {
         ok = false;
-        ERROR(logger) << "job failed: " << job.name << ", what=" << e.what();
+        ERROR(LOG_ROOT()) << "job failed: " << job.name << ", what=" << e.what();
     } catch (...) {
         ok = false;
-        ERROR(logger) << "job failed: " << job.name << ", unknown error";
+        ERROR(LOG_ROOT()) << "job failed: " << job.name << ", unknown error";
     }
 
     if (window_sec > 0 && ok) {
@@ -177,7 +177,8 @@ void JobRunner::Run(const std::shared_ptr<State>& state)
 
     if (log_run) {
         int64_t elapsed_ms = chen::TimeUtil::GetCurrentMs() - begin_ms;
-        INFO(logger) << "job finished: " << job.name << ", elapsed=" << elapsed_ms << "ms" << (ok ? "" : ", failed");
+        INFO(LOG_ROOT()) << "job finished: " << job.name << ", elapsed=" << elapsed_ms << "ms"
+                         << (ok ? "" : ", failed");
     }
     state->running.store(false);
 }

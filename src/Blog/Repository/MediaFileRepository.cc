@@ -4,8 +4,6 @@
 #include <Chen/Log/Log.hpp>
 #include <Chen/Util/TimeUtil.hpp>
 
-static chen::Logger::ptr logger = LOG_ROOT();
-
 static void ApplyFilter(chen::QueryBuilder::ptr qb, const MediaFileRepository::Filter& filter)
 {
     qb->where("is_deleted", "=", (int64_t)0);
@@ -87,7 +85,7 @@ bool MediaFileRepository::Update(DB::MediaFileInfo::ptr info, chen::IDB::ptr con
     }
     info->setUpdateTime(chen::TimeUtil::GetCurrentSec());
     if (DB::MediaFileInfoDao::Update(info, conn) != 0) {
-        ERROR(logger) << "update media file failed, id=" << info->getId();
+        ERROR(LOG_ROOT()) << "update media file failed, id=" << info->getId();
         return false;
     }
     return true;

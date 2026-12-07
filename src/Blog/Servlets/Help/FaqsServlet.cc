@@ -5,7 +5,6 @@
 #include "../../Service/FaqService.hpp"
 #include <Chen/Log/Log.hpp>
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 FaqsServlet::FaqsServlet()
     : BlogServlet("FaqsServlet")

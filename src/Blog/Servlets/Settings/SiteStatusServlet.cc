@@ -4,7 +4,6 @@
 
 #include <Chen/Log/Log.hpp>
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 SiteStatusServlet::SiteStatusServlet()
     : BlogServlet("SiteStatusServlet")

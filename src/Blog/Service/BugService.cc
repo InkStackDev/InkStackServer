@@ -11,7 +11,6 @@
 #include "../Repository/BugRepository.hpp"
 #include "../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 BugService::ViewResult BugService::GetDetail(const Viewer& viewer, int64_t id, DB::BugInfo::ptr& out)
 {
@@ -112,7 +111,7 @@ BugService::SaveResult BugService::Save(const Viewer& viewer, const BugInput& in
     info->setUpdateTime(chen::TimeUtil::GetCurrentSec());
 
     if (!BugRepository::InsertOrUpdate(info, db)) {
-        ERROR(logger) << "BugService::Save failed, id=" << input.id << " org=" << input.org_id;
+        ERROR(LOG_ROOT()) << "BugService::Save failed, id=" << input.id << " org=" << input.org_id;
         return SaveResult::DbError;
     }
     out = info;
@@ -169,13 +168,13 @@ BugService::DeleteResult BugService::DeleteMany(
         info->setIsDeleted(1);
         info->setUpdateTime(now);
         if (!BugRepository::Update(info, db)) {
-            ERROR(logger) << "BugService::DeleteMany update failed, id=" << info->getId();
+            ERROR(LOG_ROOT()) << "BugService::DeleteMany update failed, id=" << info->getId();
             trans->rollback();
             return DeleteResult::DbError;
         }
     }
     if (!trans->commit()) {
-        ERROR(logger) << "BugService::DeleteMany commit failed";
+        ERROR(LOG_ROOT()) << "BugService::DeleteMany commit failed";
         return DeleteResult::DbError;
     }
     return DeleteResult::Ok;

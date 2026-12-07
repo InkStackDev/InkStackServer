@@ -5,7 +5,6 @@
 
 #include <Chen/Log/Log.hpp>
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 static chen::rpc::RpcRouting BlogRouting(int64_t uid)
 {
@@ -26,7 +25,7 @@ bool GatewayChatSend(
 {
     auto client = HubClient::Get();
     if (!client || !client->isConnected()) {
-        WARN(logger) << "GatewayChatSend: hub not connected";
+        WARN(LOG_ROOT()) << "GatewayChatSend: hub not connected";
         return false;
     }
 
@@ -41,7 +40,7 @@ bool GatewayChatSend(
             GetRpcConf().timeout_ms, BlogRouting(uid), GW_CMD_CHAT_SEND, req);
         return true;
     } catch (const std::exception& e) {
-        WARN(logger) << "GatewayChatSend failed: " << e.what();
+        WARN(LOG_ROOT()) << "GatewayChatSend failed: " << e.what();
         return false;
     }
 }
@@ -50,7 +49,7 @@ bool GatewayChatRead(int64_t uid, int64_t conversation_id, tagChatReadRsp& respo
 {
     auto client = HubClient::Get();
     if (!client || !client->isConnected()) {
-        WARN(logger) << "GatewayChatRead: hub not connected";
+        WARN(LOG_ROOT()) << "GatewayChatRead: hub not connected";
         return false;
     }
 
@@ -63,7 +62,7 @@ bool GatewayChatRead(int64_t uid, int64_t conversation_id, tagChatReadRsp& respo
             GetRpcConf().timeout_ms, BlogRouting(uid), GW_CMD_CHAT_READ, req);
         return true;
     } catch (const std::exception& e) {
-        WARN(logger) << "GatewayChatRead failed: " << e.what();
+        WARN(LOG_ROOT()) << "GatewayChatRead failed: " << e.what();
         return false;
     }
 }

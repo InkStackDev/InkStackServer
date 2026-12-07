@@ -21,7 +21,6 @@
 #include "../Util/Util.hpp"
 #include "EventDefine.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 static Json::Value ParseNotificationParams(const std::string& text)
 {
@@ -51,17 +50,18 @@ static void EventUserSendCode(const std::any& d)
     auto data = std::any_cast<const EventUserSendCodeData&>(d);
 
     if (!data.email) {
-        ERROR(logger) << "email is null";
+        ERROR(LOG_ROOT()) << "email is null";
         return;
     }
     if (data.smtp_host.empty() || data.port == 0) {
-        ERROR(logger) << "smtp server not configured";
+        ERROR(LOG_ROOT()) << "smtp server not configured";
         return;
     }
 
     auto error = MailClient::Send(data.smtp_host, data.port, data.use_ssl, data.email);
     if (error != ClientError::Ok) {
-        ERROR(logger) << "send email failed, error=" << (int)error << " host=" << data.smtp_host << ":" << data.port;
+        ERROR(LOG_ROOT()) << "send email failed, error=" << (int)error << " host=" << data.smtp_host << ":"
+                          << data.port;
     }
 }
 
@@ -69,12 +69,12 @@ static void EventSubscriptionMail(const std::any& d)
 {
     auto data = std::any_cast<const EventUserSendCodeData&>(d);
     if (!data.email || data.smtp_host.empty() || data.port == 0) {
-        ERROR(logger) << "subscription mail skipped, invalid smtp or email";
+        ERROR(LOG_ROOT()) << "subscription mail skipped, invalid smtp or email";
         return;
     }
     auto error = MailClient::Send(data.smtp_host, data.port, data.use_ssl, data.email);
     if (error != ClientError::Ok) {
-        ERROR(logger) << "send subscription email failed, error=" << (int)error;
+        ERROR(LOG_ROOT()) << "send subscription email failed, error=" << (int)error;
     }
 }
 
@@ -84,7 +84,7 @@ static void EventComment(const std::any& d)
 
     auto comment = CommentRepository::Get(data.comment_id, GetDB());
     if (!comment) {
-        ERROR(logger) << "comment not found, id=" << data.comment_id;
+        ERROR(LOG_ROOT()) << "comment not found, id=" << data.comment_id;
         return;
     }
 
@@ -816,7 +816,7 @@ static void EventDatabaseBackup(const std::any& d)
     auto data = std::any_cast<const EventDatabaseBackupData&>(d);
 
     if (data.mysql_dbs.empty()) {
-        ERROR(logger) << "mysql config not found for backup " << data.backup_id;
+        ERROR(LOG_ROOT()) << "mysql config not found for backup " << data.backup_id;
         auto info = BackupRecordRepository::Get(data.backup_id, GetDB());
         if (info) {
             info->setStatus("failed");
@@ -831,7 +831,7 @@ static void EventDatabaseBackup(const std::any& d)
     auto& dbcfg = data.mysql_dbs.begin()->second;
     for (const char* key : {"host", "port", "user", "passwd", "dbname"}) {
         if (dbcfg.find(key) == dbcfg.end()) {
-            ERROR(logger) << "mysql config missing key=" << key << " for backup " << data.backup_id;
+            ERROR(LOG_ROOT()) << "mysql config missing key=" << key << " for backup " << data.backup_id;
             auto info = BackupRecordRepository::Get(data.backup_id, GetDB());
             if (info) {
                 info->setStatus("failed");
@@ -860,23 +860,23 @@ static void EventDatabaseBackup(const std::any& d)
     std::string cmd = "mysqldump -h " + host + " -P " + port + " -u " + user + " -p'" + passwd + "' " + dbname
         + " 2>/dev/null | gzip > " + filepath;
 
-    INFO(logger) << "Backup " << data.backup_id << " starting, cmd=" << cmd;
+    INFO(LOG_ROOT()) << "Backup " << data.backup_id << " starting, cmd=" << cmd;
     int rc = std::system(cmd.c_str());
 
     auto info = BackupRecordRepository::Get(data.backup_id, GetDB());
     if (!info) {
-        ERROR(logger) << "Backup record " << data.backup_id << " not found after execution";
+        ERROR(LOG_ROOT()) << "Backup record " << data.backup_id << " not found after execution";
         return;
     }
 
     auto db = GetDB();
     if (!db) {
-        ERROR(logger) << "Backup " << data.backup_id << " failed: db is null";
+        ERROR(LOG_ROOT()) << "Backup " << data.backup_id << " failed: db is null";
         return;
     }
 
     if (rc != 0) {
-        ERROR(logger) << "Backup " << data.backup_id << " failed, rc=" << rc;
+        ERROR(LOG_ROOT()) << "Backup " << data.backup_id << " failed, rc=" << rc;
         info->setStatus("failed");
         info->setDescription("mysqldump failed with exit code " + std::to_string(rc));
         BackupRecordRepository::Update(info, db);
@@ -894,8 +894,8 @@ static void EventDatabaseBackup(const std::any& d)
     info->setDescription("completed in " + std::to_string(elapsed) + "s, size " + std::to_string(fileSize) + " bytes");
     BackupRecordRepository::Update(info, db);
 
-    INFO(logger) << "Backup " << data.backup_id << " completed: " << filepath << " (" << fileSize << " bytes, "
-                 << elapsed << "s)";
+    INFO(LOG_ROOT()) << "Backup " << data.backup_id << " completed: " << filepath << " (" << fileSize << " bytes, "
+                     << elapsed << "s)";
 }
 
 bool EventMsgsInit()

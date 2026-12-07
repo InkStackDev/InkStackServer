@@ -21,7 +21,6 @@
 #include "../Message/MessagePush.hpp"
 #include "../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 /**
  * @brief 路由指标注册表：key 为 `route` + `method`
@@ -413,7 +412,7 @@ static bool LoadMetricSnapshots(std::vector<MetricsSnapshotEntry>& snapshots, bo
         int64_t last_warn = s_last_degraded_warn_sec.load(std::memory_order_relaxed);
         if (now - last_warn >= 60) {
             s_last_degraded_warn_sec.store(now, std::memory_order_relaxed);
-            WARN(logger) << "metrics aggregation degraded: redis snapshot index unavailable";
+            WARN(LOG_ROOT()) << "metrics aggregation degraded: redis snapshot index unavailable";
         }
     }
     if (index && index->type == REDIS_REPLY_ARRAY) {

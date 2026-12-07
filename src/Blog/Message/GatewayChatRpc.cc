@@ -12,7 +12,6 @@
 
 #include "protocol_gw_chat.h" // IWYU pragma: keep
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 static tagChatSendRsp SendError(int32_t code, const std::string& message)
 {
@@ -104,8 +103,8 @@ static tagChatSendRsp HandleSend(const tagChatSendReq& req)
         SendChatToUser(peer_id, chen::JsonUtil::ToString(push));
     }
 
-    INFO(logger) << "[GatewayChatRpc] send uid=" << req.Uid << " conv=" << req.ConversationId
-                 << " msg_id=" << rsp.MessageId << " peer=" << peer_id;
+    INFO(LOG_ROOT()) << "[GatewayChatRpc] send uid=" << req.Uid << " conv=" << req.ConversationId
+                     << " msg_id=" << rsp.MessageId << " peer=" << peer_id;
     return rsp;
 }
 
@@ -161,6 +160,6 @@ bool GatewayChatRpcInit(const chen::rpc::RpcClient::ptr& client)
 
     client->registerMethod(GW_CMD_CHAT_SEND, HandleSend);
     client->registerMethod(GW_CMD_CHAT_READ, HandleRead);
-    INFO(logger) << "GatewayChatRpc registered: send=" << GW_CMD_CHAT_SEND << " read=" << GW_CMD_CHAT_READ;
+    INFO(LOG_ROOT()) << "GatewayChatRpc registered: send=" << GW_CMD_CHAT_SEND << " read=" << GW_CMD_CHAT_READ;
     return true;
 }

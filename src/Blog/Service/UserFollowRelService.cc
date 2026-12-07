@@ -8,7 +8,6 @@
 #include "../Repository/UserFollowRelRepository.hpp"
 #include "../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 DB::UserFollowRelInfo::ptr UserFollowRelService::Follow(int64_t follower_id, int64_t following_id)
 {
@@ -26,7 +25,7 @@ DB::UserFollowRelInfo::ptr UserFollowRelService::Follow(int64_t follower_id, int
         existing->setIsDeleted(0);
         existing->setUpdateTime(now);
         if (!UserFollowRelRepository::Update(existing, db)) {
-            ERROR(logger) << "UserFollowRelService::Follow update failed";
+            ERROR(LOG_ROOT()) << "UserFollowRelService::Follow update failed";
             return nullptr;
         }
         UserFollowRelRepository::Put(existing);
@@ -40,7 +39,7 @@ DB::UserFollowRelInfo::ptr UserFollowRelService::Follow(int64_t follower_id, int
     info->setCreateTime(now);
     info->setUpdateTime(now);
     if (!UserFollowRelRepository::Insert(info, db)) {
-        ERROR(logger) << "UserFollowRelService::Follow insert failed";
+        ERROR(LOG_ROOT()) << "UserFollowRelService::Follow insert failed";
         return nullptr;
     }
     UserFollowRelRepository::Put(info);
@@ -60,7 +59,7 @@ bool UserFollowRelService::Unfollow(int64_t follower_id, int64_t following_id)
     info->setIsDeleted(1);
     info->setUpdateTime(chen::TimeUtil::GetCurrentSec());
     if (!UserFollowRelRepository::Update(info, db)) {
-        ERROR(logger) << "UserFollowRelService::Unfollow update failed";
+        ERROR(LOG_ROOT()) << "UserFollowRelService::Unfollow update failed";
         return false;
     }
     UserFollowRelRepository::Put(info);

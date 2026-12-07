@@ -8,7 +8,6 @@
 #include "../Repository/ArticlePraiseRelRepository.hpp"
 #include "../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 DB::ArticlePraiseRelInfo::ptr ArticlePraiseRelService::Praise(int64_t user_id, int64_t article_id)
 {
@@ -26,7 +25,7 @@ DB::ArticlePraiseRelInfo::ptr ArticlePraiseRelService::Praise(int64_t user_id, i
         existing->setIsDeleted(0);
         existing->setUpdateTime(now);
         if (!ArticlePraiseRelRepository::Update(existing, db)) {
-            ERROR(logger) << "ArticlePraiseRelService::Praise update failed";
+            ERROR(LOG_ROOT()) << "ArticlePraiseRelService::Praise update failed";
             return nullptr;
         }
         ArticlePraiseRelRepository::Put(existing);
@@ -40,7 +39,7 @@ DB::ArticlePraiseRelInfo::ptr ArticlePraiseRelService::Praise(int64_t user_id, i
     info->setCreateTime(now);
     info->setUpdateTime(now);
     if (!ArticlePraiseRelRepository::Insert(info, db)) {
-        ERROR(logger) << "ArticlePraiseRelService::Praise insert failed";
+        ERROR(LOG_ROOT()) << "ArticlePraiseRelService::Praise insert failed";
         return nullptr;
     }
     ArticlePraiseRelRepository::Put(info);
@@ -60,7 +59,7 @@ bool ArticlePraiseRelService::Unpraise(int64_t user_id, int64_t article_id)
     info->setIsDeleted(1);
     info->setUpdateTime(chen::TimeUtil::GetCurrentSec());
     if (!ArticlePraiseRelRepository::Update(info, db)) {
-        ERROR(logger) << "ArticlePraiseRelService::Unpraise update failed";
+        ERROR(LOG_ROOT()) << "ArticlePraiseRelService::Unpraise update failed";
         return false;
     }
     ArticlePraiseRelRepository::Put(info);

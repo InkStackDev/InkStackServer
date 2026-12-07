@@ -10,7 +10,6 @@
 #include "../../Repository/UserRepository.hpp"
 #include <Chen/Log/Log.hpp>
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 AdminFeedbackConvertServlet::AdminFeedbackConvertServlet()
     : BlogAdminServlet("AdminFeedbackConvertServlet")
@@ -132,7 +131,7 @@ int32_t AdminFeedbackConvertServlet::handle(
         // 转换成功后删除原反馈
         if (converted_id > 0) {
             if (!FeedbackService::Remove(id)) {
-                WARN(logger) << "failed to delete feedback after convert, id=" << id;
+                WARN(LOG_ROOT()) << "failed to delete feedback after convert, id=" << id;
             }
         }
 
@@ -140,7 +139,7 @@ int32_t AdminFeedbackConvertServlet::handle(
         result->setErrno(SUCCESS);
     } while (0);
 
-    DEBUG(logger) << "AdminFeedbackConvertServlet handle result: " << result->toJsonString();
+    DEBUG(LOG_ROOT()) << "AdminFeedbackConvertServlet handle result: " << result->toJsonString();
     response->setBody(result->toJsonString());
     return 0;
 }

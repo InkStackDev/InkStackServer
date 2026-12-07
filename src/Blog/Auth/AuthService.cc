@@ -17,7 +17,6 @@
 #include "SessionStore.hpp"
 #include "SessionTtl.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 static std::string NormalizeSameSite()
 {
@@ -190,12 +189,12 @@ int32_t AuthService::IssueSession(
         if (db && UserRepository::Update(user, db)) {
             UserRepository::Put(user);
         } else {
-            WARN(logger) << "update login time failed user=" << user->getId();
+            WARN(LOG_ROOT()) << "update login time failed user=" << user->getId();
         }
     }
 
-    INFO(logger) << "session issued user=" << user->getId() << " sid=" << SessionStore::HashId(session_id).substr(0, 12)
-                 << " ip=" << ip;
+    INFO(LOG_ROOT()) << "session issued user=" << user->getId()
+                     << " sid=" << SessionStore::HashId(session_id).substr(0, 12) << " ip=" << ip;
     return 0;
 }
 
@@ -229,7 +228,7 @@ void AuthService::RevokeAllSessions(int64_t uid)
     msg["channel"] = "system";
     msg["type"] = "session_revoked";
     CloseUserConnections(uid, chen::JsonUtil::ToString(msg));
-    INFO(logger) << "revoked all sessions uid=" << uid;
+    INFO(LOG_ROOT()) << "revoked all sessions uid=" << uid;
 }
 
 bool AuthService::ResolveWs(chen::http::HttpRequest::ptr request, int64_t& uid, DB::UserInfo::ptr& user)

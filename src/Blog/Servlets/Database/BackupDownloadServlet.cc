@@ -12,7 +12,6 @@
 #include "../../Domain/UserTypes.hpp"
 #include "../../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 BackupDownloadServlet::BackupDownloadServlet()
     : BlogAdminServlet("BackupDownloadServlet")

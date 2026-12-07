@@ -10,8 +10,6 @@
 
 #include <json/json.h>
 
-static chen::Logger::ptr logger = LOG_ROOT();
-
 static bool LoadProducts(std::vector<ProductService::Item>& out)
 {
     out.clear();
@@ -20,12 +18,12 @@ static bool LoadProducts(std::vector<ProductService::Item>& out)
     try {
         content = chen::FSUtil::ReadFileToString(path);
     } catch (...) {
-        WARN(logger) << "products config not found: " << path;
+        WARN(LOG_ROOT()) << "products config not found: " << path;
         return true;
     }
     Json::Value root;
     if (!chen::JsonUtil::FromString(root, content) || !root.isArray()) {
-        ERROR(logger) << "invalid products config: " << path;
+        ERROR(LOG_ROOT()) << "invalid products config: " << path;
         return false;
     }
     for (const auto& node : root) {

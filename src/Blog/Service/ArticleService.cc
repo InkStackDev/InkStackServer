@@ -25,7 +25,6 @@
 #include "../Util/Util.hpp"
 #include "ArticleScheduleService.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 static bool SyncCategoryRels(
     int64_t article_id,
@@ -201,12 +200,12 @@ ArticleService::DeleteArticlesResult ArticleService::DeleteArticles(
         info->setIsDeleted(1);
         info->setUpdateTime(now);
         if (!ArticleRepository::Update(info, db)) {
-            ERROR(logger) << "DeleteArticles update failed, id=" << info->getId();
+            ERROR(LOG_ROOT()) << "DeleteArticles update failed, id=" << info->getId();
             return DeleteArticlesResult::DbError;
         }
     }
     if (!trans->commit()) {
-        ERROR(logger) << "DeleteArticles commit failed";
+        ERROR(LOG_ROOT()) << "DeleteArticles commit failed";
         return DeleteArticlesResult::DbError;
     }
 
@@ -257,7 +256,7 @@ ArticleService::SwitchStateResult ArticleService::SwitchState(int64_t uid, int64
     article->setPublishTime(0);
 
     if (!ArticleRepository::Update(article, db)) {
-        ERROR(logger) << "SwitchState update failed, id=" << article_id;
+        ERROR(LOG_ROOT()) << "SwitchState update failed, id=" << article_id;
         return SwitchStateResult::DbError;
     }
     ArticleRepository::Put(article);
@@ -308,15 +307,15 @@ ArticleService::CreateArticleResult ArticleService::CreateArticle(
     info->setUpdateTime(now);
 
     if (!ArticleRepository::Insert(info, db)) {
-        ERROR(logger) << "CreateArticle insert failed, user_id=" << input.user_id;
+        ERROR(LOG_ROOT()) << "CreateArticle insert failed, user_id=" << input.user_id;
         return CreateArticleResult::DbError;
     }
     if (!SyncArticleRelations(info->getId(), input.user_id, input.category_ids, input.label_ids, db, now)) {
-        ERROR(logger) << "CreateArticle sync relations failed, id=" << info->getId();
+        ERROR(LOG_ROOT()) << "CreateArticle sync relations failed, id=" << info->getId();
         return CreateArticleResult::DbError;
     }
     if (!trans->commit()) {
-        ERROR(logger) << "CreateArticle commit failed, id=" << info->getId();
+        ERROR(LOG_ROOT()) << "CreateArticle commit failed, id=" << info->getId();
         return CreateArticleResult::DbError;
     }
 
@@ -375,19 +374,19 @@ ArticleService::UpdateArticleResult ArticleService::UpdateArticle(
         return UpdateArticleResult::DbError;
     }
     if (!ArticleRepository::Update(article, db)) {
-        ERROR(logger) << "UpdateArticle update failed, id=" << input.article_id;
+        ERROR(LOG_ROOT()) << "UpdateArticle update failed, id=" << input.article_id;
         return UpdateArticleResult::DbError;
     }
     if (input.has_category && !SyncCategoryRels(input.article_id, input.user_id, input.category_ids, db, now)) {
-        ERROR(logger) << "UpdateArticle sync categories failed, id=" << input.article_id;
+        ERROR(LOG_ROOT()) << "UpdateArticle sync categories failed, id=" << input.article_id;
         return UpdateArticleResult::DbError;
     }
     if (input.has_label && !SyncLabelRels(input.article_id, input.label_ids, db, now)) {
-        ERROR(logger) << "UpdateArticle sync labels failed, id=" << input.article_id;
+        ERROR(LOG_ROOT()) << "UpdateArticle sync labels failed, id=" << input.article_id;
         return UpdateArticleResult::DbError;
     }
     if (!trans->commit()) {
-        ERROR(logger) << "UpdateArticle commit failed, id=" << input.article_id;
+        ERROR(LOG_ROOT()) << "UpdateArticle commit failed, id=" << input.article_id;
         return UpdateArticleResult::DbError;
     }
 
@@ -446,7 +445,7 @@ ArticleService::VerifyArticleResult ArticleService::VerifyArticle(int64_t uid, i
     article->setUpdateTime(now);
 
     if (!ArticleRepository::Update(article, db)) {
-        ERROR(logger) << "VerifyArticle update failed, id=" << article_id;
+        ERROR(LOG_ROOT()) << "VerifyArticle update failed, id=" << article_id;
         return VerifyArticleResult::DbError;
     }
     ArticleRepository::Put(article);
@@ -497,7 +496,7 @@ ArticleService::PublishArticleResult ArticleService::PublishArticle(
     }
 
     if (!ArticleRepository::Update(article, db)) {
-        ERROR(logger) << "PublishArticle update failed, id=" << article_id;
+        ERROR(LOG_ROOT()) << "PublishArticle update failed, id=" << article_id;
         return PublishArticleResult::DbError;
     }
     ArticleRepository::Put(article);

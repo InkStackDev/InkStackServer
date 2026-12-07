@@ -8,7 +8,6 @@
 #include "../Repository/RecordRepository.hpp"
 #include "../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 DB::BackupRecordInfo::ptr BackupRecordService::Create(
     int64_t uid,
@@ -31,7 +30,7 @@ DB::BackupRecordInfo::ptr BackupRecordService::Create(
     info->setFileCount(0);
     info->setCreateTime(chen::TimeUtil::GetCurrentSec());
     if (!BackupRecordRepository::Insert(info, db)) {
-        ERROR(logger) << "create backup record failed, name=" << name;
+        ERROR(LOG_ROOT()) << "create backup record failed, name=" << name;
         return nullptr;
     }
     return info;
@@ -67,7 +66,7 @@ DB::ExportRecordInfo::ptr ExportRecordService::Create(int64_t uid, const std::st
     info->setRecordCount(0);
     info->setCreateTime(chen::TimeUtil::GetCurrentSec());
     if (!ExportRecordRepository::Insert(info, db)) {
-        ERROR(logger) << "create export record failed, name=" << name;
+        ERROR(LOG_ROOT()) << "create export record failed, name=" << name;
         return nullptr;
     }
     return info;

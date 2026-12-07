@@ -13,7 +13,6 @@
 
 #include "../Config/AppConfig.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 /// 租约失败日志节流：Redis 故障时每 60s 只打一条，避免每个任务每轮刷屏
 constexpr int64_t kWarnIntervalSec = 60;
@@ -32,8 +31,8 @@ static void NoteUnavailable(const std::string& name)
         return;
     }
     g_last_warn_sec = now;
-    WARN(logger) << "acquire lease failed, redis unavailable: " << name << " (skip this round; suppressed for "
-                 << kWarnIntervalSec << "s)";
+    WARN(LOG_ROOT()) << "acquire lease failed, redis unavailable: " << name << " (skip this round; suppressed for "
+                     << kWarnIntervalSec << "s)";
 }
 
 static void NoteAvailable()
@@ -45,7 +44,7 @@ static void NoteAvailable()
     if (g_unavailable) {
         g_unavailable = false;
         g_last_warn_sec = 0;
-        INFO(logger) << "redis lease available again";
+        INFO(LOG_ROOT()) << "redis lease available again";
     }
 }
 

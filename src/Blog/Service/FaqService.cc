@@ -8,7 +8,6 @@
 #include "../Repository/FaqRepository.hpp"
 #include "../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 bool FaqService::ListAll(std::vector<DB::HelpFaqsInfo::ptr>& infos)
 {
@@ -56,7 +55,7 @@ bool FaqService::Create(
     info->setCreateTime(now);
     info->setUpdateTime(now);
     if (!FaqRepository::Insert(info, db)) {
-        ERROR(logger) << "FaqService::Create insert failed";
+        ERROR(LOG_ROOT()) << "FaqService::Create insert failed";
         return false;
     }
     out = info;
@@ -71,7 +70,7 @@ bool FaqService::Update(int64_t id, const std::string& question, const std::stri
     }
     auto info = FaqRepository::Get(id, db);
     if (!info) {
-        ERROR(logger) << "faq not found: " << id;
+        ERROR(LOG_ROOT()) << "faq not found: " << id;
         return false;
     }
     if (!question.empty()) {
@@ -85,7 +84,7 @@ bool FaqService::Update(int64_t id, const std::string& question, const std::stri
     }
     info->setUpdateTime(chen::TimeUtil::GetCurrentSec());
     if (!FaqRepository::Update(info, db)) {
-        ERROR(logger) << "FaqService::Update failed, id=" << id;
+        ERROR(LOG_ROOT()) << "FaqService::Update failed, id=" << id;
         return false;
     }
     return true;
@@ -99,13 +98,13 @@ bool FaqService::Remove(int64_t id)
     }
     auto info = FaqRepository::Get(id, db);
     if (!info) {
-        ERROR(logger) << "faq not found: " << id;
+        ERROR(LOG_ROOT()) << "faq not found: " << id;
         return false;
     }
     info->setIsDeleted(1);
     info->setUpdateTime(chen::TimeUtil::GetCurrentSec());
     if (!FaqRepository::Update(info, db)) {
-        ERROR(logger) << "FaqService::Remove failed, id=" << id;
+        ERROR(LOG_ROOT()) << "FaqService::Remove failed, id=" << id;
         return false;
     }
     return true;

@@ -22,7 +22,6 @@
 #include "../Util/Util.hpp"
 #include "ArticleCounterService.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 /// 已发布状态（ArticleStatus::PUBLISHED）
 constexpr int32_t kStatePublished = 2;
@@ -157,7 +156,7 @@ bool DailyRecommendService::EnsureSnapshot(const std::string& recommend_date)
     }
     auto db = GetDB();
     if (!db) {
-        ERROR(logger) << "daily recommend: db unavailable";
+        ERROR(LOG_ROOT()) << "daily recommend: db unavailable";
         return false;
     }
     if (DailyRecommendRepository::HasDate(recommend_date, db)) {
@@ -205,7 +204,7 @@ bool DailyRecommendService::BuildSnapshot(const std::string& recommend_date)
 
     std::vector<DB::ArticleInfo::ptr> candidates;
     if (DB::ArticleInfoDao::QueryByBuilder(candidates, qb, db) != 0) {
-        ERROR(logger) << "daily recommend: query candidates failed, date=" << recommend_date;
+        ERROR(LOG_ROOT()) << "daily recommend: query candidates failed, date=" << recommend_date;
         return false;
     }
     if (candidates.empty()) {
@@ -221,18 +220,18 @@ bool DailyRecommendService::BuildSnapshot(const std::string& recommend_date)
         fallback_qb->orderBy("a.views", "DESC");
         fallback_qb->limit(candidate_pool);
         if (DB::ArticleInfoDao::QueryByBuilder(candidates, fallback_qb, db) != 0) {
-            ERROR(logger) << "daily recommend: fallback query failed, date=" << recommend_date;
+            ERROR(LOG_ROOT()) << "daily recommend: fallback query failed, date=" << recommend_date;
             return false;
         }
         if (candidates.empty()) {
             // 一篇已发布文章都没有：不是故障，接口返回空列表
-            WARN(logger) << "daily recommend: no published article at all, date=" << recommend_date
-                         << " cutoff=" << chen::TimeUtil::Time2StrSec(static_cast<time_t>(cutoff))
+            WARN(LOG_ROOT()) << "daily recommend: no published article at all, date=" << recommend_date
+                             << " cutoff=" << chen::TimeUtil::Time2StrSec(static_cast<time_t>(cutoff))
                          << " candidate_days=" << candidate_days;
             return false;
         }
-        WARN(logger) << "daily recommend: no article in last " << candidate_days
-                     << " days, fallback to all published, date=" << recommend_date << " count=" << candidates.size();
+        WARN(LOG_ROOT()) << "daily recommend: no article in last " << candidate_days
+                         << " days, fallback to all published, date=" << recommend_date << " count=" << candidates.size();
     }
 
     // 先按不含评论的热度排序，只给头部候选补评论数，避免全量 N+1
@@ -330,14 +329,14 @@ bool DailyRecommendService::BuildSnapshot(const std::string& recommend_date)
     }
 
     if (rows.empty()) {
-        WARN(logger) << "daily recommend: empty snapshot, date=" << recommend_date;
+        WARN(LOG_ROOT()) << "daily recommend: empty snapshot, date=" << recommend_date;
         return false;
     }
     if (!DailyRecommendRepository::ReplaceDate(recommend_date, rows, db)) {
-        ERROR(logger) << "daily recommend: write snapshot failed, date=" << recommend_date;
+        ERROR(LOG_ROOT()) << "daily recommend: write snapshot failed, date=" << recommend_date;
         return false;
     }
-    INFO(logger) << "daily recommend: snapshot built, date=" << recommend_date << " size=" << rows.size();
+    INFO(LOG_ROOT()) << "daily recommend: snapshot built, date=" << recommend_date << " size=" << rows.size();
     return true;
 }
 
@@ -533,7 +532,7 @@ bool DailyRecommendService::ListDaily(std::vector<Item>& items, int64_t user_id)
         if (!EnsureSnapshot(date) || !LoadSnapshot(date, rows)) {
             // 候选池为空（站点还没有落在窗口内的已发布文章）不算故障：返回空列表让前端
             // 展示“今天的推荐还在生成中”，真正的查询失败已在 BuildSnapshot 里打过 ERROR
-            WARN(logger) << "daily recommend: snapshot unavailable, date=" << date;
+            WARN(LOG_ROOT()) << "daily recommend: snapshot unavailable, date=" << date;
             return true;
         }
     }

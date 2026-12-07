@@ -23,7 +23,6 @@
 #include <utility>
 #include <vector>
 
-static chen::Logger::ptr logger = LOG_ROOT();
 static std::atomic<uint64_t> s_ws_rx_bytes{0};
 static std::atomic<uint64_t> s_ws_tx_bytes{0};
 
@@ -633,7 +632,7 @@ public:
         const std::string session_id = header->getCookie("SESSIONID");
         int64_t uid = 0;
         if (!ResolveSession(session_id, uid)) {
-            INFO(logger) << "[GatewayWS] onConnect rejected: invalid session";
+            INFO(LOG_ROOT()) << "[GatewayWS] onConnect rejected: invalid session";
             SendError(session, NOT_LOGIN, "Please login first");
             return -1;
         }
@@ -663,7 +662,7 @@ public:
         SendFrame(session, chen::JsonUtil::ToString(connected));
 
         GatewayBroadcastPresence();
-        INFO(logger) << "[GatewayWS] onConnect OK: uid=" << uid << " device=" << device_id.substr(0, 12);
+        INFO(LOG_ROOT()) << "[GatewayWS] onConnect OK: uid=" << uid << " device=" << device_id.substr(0, 12);
         return 0;
     }
 
@@ -784,10 +783,10 @@ void InstallGatewayWsServlet(chen::http::WSServer::ptr server)
 
     chen::http::ServletDispatch::ptr dispatch = server->getWSServletDispatch();
     if (!dispatch) {
-        ERROR(logger) << "GatewayWsServlet: null WS servlet dispatch";
+        ERROR(LOG_ROOT()) << "GatewayWsServlet: null WS servlet dispatch";
         return;
     }
 
     dispatch->addServlet("/ws/v1/session", std::make_shared<GatewayWsServlet>());
-    INFO(logger) << "GatewayWsServlet installed at /ws/v1/session";
+    INFO(LOG_ROOT()) << "GatewayWsServlet installed at /ws/v1/session";
 }

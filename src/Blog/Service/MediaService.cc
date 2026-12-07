@@ -8,8 +8,6 @@
 #include <Chen/Log/Log.hpp>
 #include <Chen/Util/StringUtil.hpp>
 
-static chen::Logger::ptr logger = LOG_ROOT();
-
 const char* MediaService::TypeName(int32_t type)
 {
     switch (type) {

@@ -18,7 +18,6 @@
 
 #include "protocol_gw_chat.h" // IWYU pragma: keep
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 static uint32_t GatewayFuncId()
 {
@@ -45,7 +44,7 @@ static bool NotifyGateway(uint32_t cmd, const T& request)
 {
     auto client = HubClient::Get();
     if (!client || !client->isConnected()) {
-        WARN(logger) << "gateway push skipped: hub not connected, cmd=" << cmd;
+        WARN(LOG_ROOT()) << "gateway push skipped: hub not connected, cmd=" << cmd;
         return false;
     }
 
@@ -55,7 +54,7 @@ static bool NotifyGateway(uint32_t cmd, const T& request)
     try {
         return client->notifyRouted(routing, cmd, request);
     } catch (const std::exception& e) {
-        WARN(logger) << "gateway push failed: cmd=" << cmd << " err=" << e.what();
+        WARN(LOG_ROOT()) << "gateway push failed: cmd=" << cmd << " err=" << e.what();
         return false;
     }
 }
@@ -99,7 +98,7 @@ static bool NotifyGatewayToUser(int64_t user_id, uint32_t cmd, const T& request)
 
     auto client = HubClient::Get();
     if (!client || !client->isConnected()) {
-        WARN(logger) << "gateway push skipped: hub not connected, cmd=" << cmd;
+        WARN(LOG_ROOT()) << "gateway push skipped: hub not connected, cmd=" << cmd;
         return false;
     }
 
@@ -111,7 +110,7 @@ static bool NotifyGatewayToUser(int64_t user_id, uint32_t cmd, const T& request)
         try {
             delivered = client->notifyRouted(routing, cmd, request) || delivered;
         } catch (const std::exception& e) {
-            WARN(logger) << "gateway push failed: peer=" << peer_id << " cmd=" << cmd << " err=" << e.what();
+            WARN(LOG_ROOT()) << "gateway push failed: peer=" << peer_id << " cmd=" << cmd << " err=" << e.what();
         }
     }
     return delivered;

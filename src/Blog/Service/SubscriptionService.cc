@@ -16,8 +16,6 @@
 
 #include <map>
 
-static chen::Logger::ptr logger = LOG_ROOT();
-
 static constexpr int64_t kConfirmExpireSec = 24 * 60 * 60;
 
 static std::string NormalizeEmail(const std::string& email)
@@ -62,7 +60,7 @@ static bool SendConfirmMail(
     }
     bool use_ssl = false;
     if (!ResolveSmtpTls(settings->getSmtpEncryption(), use_ssl)) {
-        ERROR(logger) << "unsupported smtp encryption: " << settings->getSmtpEncryption();
+        ERROR(LOG_ROOT()) << "unsupported smtp encryption: " << settings->getSmtpEncryption();
         return false;
     }
     smtp_ok = true;

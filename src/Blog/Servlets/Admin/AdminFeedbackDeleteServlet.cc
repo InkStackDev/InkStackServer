@@ -7,7 +7,6 @@
 
 #include <Chen/Log/Log.hpp>
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 AdminFeedbackDeleteServlet::AdminFeedbackDeleteServlet()
     : BlogAdminServlet("AdminFeedbackDeleteServlet")
@@ -40,7 +39,7 @@ int32_t AdminFeedbackDeleteServlet::handle(
         result->setErrno(SUCCESS);
     } while (0);
 
-    DEBUG(logger) << "AdminFeedbackDeleteServlet handle result: " << result->toJsonString();
+    DEBUG(LOG_ROOT()) << "AdminFeedbackDeleteServlet handle result: " << result->toJsonString();
     response->setBody(result->toJsonString());
     return 0;
 }

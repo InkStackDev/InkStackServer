@@ -6,10 +6,7 @@
 #include "../Util/Util.hpp"
 #include "ArticleQueryService.hpp"
 
-#include <Chen/Log/Log.hpp>
 #include <Chen/Util/TimeUtil.hpp>
-
-static chen::Logger::ptr logger = LOG_ROOT();
 
 ReadLaterService::Code ReadLaterService::List(
     int64_t user_id,

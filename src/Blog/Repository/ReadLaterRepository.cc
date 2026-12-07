@@ -3,8 +3,6 @@
 #include <Chen/DB/QueryBuilder.hpp>
 #include <Chen/Log/Log.hpp>
 
-static chen::Logger::ptr logger = LOG_ROOT();
-
 bool ReadLaterRepository::Get(int64_t user_id, int64_t article_id, DB::ReadLaterInfo::ptr& out, chen::IDB::ptr conn)
 {
     out.reset();
@@ -27,8 +25,8 @@ bool ReadLaterRepository::Insert(DB::ReadLaterInfo::ptr info, chen::IDB::ptr con
         return false;
     }
     if (DB::ReadLaterInfoDao::Insert(info, conn) != 0) {
-        ERROR(logger) << "insert read later failed, user_id=" << info->getUserId()
-                      << " article_id=" << info->getArticleId();
+        ERROR(LOG_ROOT()) << "insert read later failed, user_id=" << info->getUserId()
+                          << " article_id=" << info->getArticleId();
         return false;
     }
     return true;
@@ -40,7 +38,7 @@ bool ReadLaterRepository::Update(DB::ReadLaterInfo::ptr info, chen::IDB::ptr con
         return false;
     }
     if (DB::ReadLaterInfoDao::Update(info, conn) != 0) {
-        ERROR(logger) << "update read later failed, id=" << info->getId();
+        ERROR(LOG_ROOT()) << "update read later failed, id=" << info->getId();
         return false;
     }
     return true;

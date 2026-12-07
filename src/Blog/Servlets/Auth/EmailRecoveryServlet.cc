@@ -10,7 +10,6 @@
 #include "../../Service/UserService.hpp"
 #include "../../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 /// 账号恢复验证码 Redis key 前缀（type=5）
 static const char* kRecoveryCodePrefix = "email:verify:5:";
@@ -97,7 +96,7 @@ int32_t EmailRecoveryServlet::handle(
         result->set("avatar", user->getAvatar());
         result->set("role", user->getRole());
         result->setErrno(SUCCESS);
-        INFO(logger) << "email recovery login uid=" << user->getId();
+        INFO(LOG_ROOT()) << "email recovery login uid=" << user->getId();
     } while (0);
     response->setBody(result->toJsonString());
     return 0;

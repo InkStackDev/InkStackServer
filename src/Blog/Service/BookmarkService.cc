@@ -13,8 +13,6 @@
 #include <Chen/Log/Log.hpp>
 #include <Chen/Util/TimeUtil.hpp>
 
-static chen::Logger::ptr logger = LOG_ROOT();
-
 static void FillTags(std::vector<std::string>& tags, int64_t article_id, chen::IDB::ptr db)
 {
     tags.clear();
@@ -144,7 +142,7 @@ BookmarkService::Code BookmarkService::AddBookmark(int64_t user_id, int64_t arti
         return Code::DbError;
     }
     if (first && !ArticleCounterService::IncFavorites(article_id, "", user_id)) {
-        WARN(logger) << "sync favorite counter failed, article_id=" << article_id << " user_id=" << user_id;
+        WARN(LOG_ROOT()) << "sync favorite counter failed, article_id=" << article_id << " user_id=" << user_id;
     }
     return Code::Ok;
 }
@@ -170,7 +168,7 @@ BookmarkService::Code BookmarkService::RemoveBookmark(
     }
     if (BookmarkRepository::CountByUserArticle(user_id, article_id, db) == 0) {
         if (!ArticleCounterService::DecFavorites(article_id, "", user_id)) {
-            WARN(logger) << "sync favorite counter failed, article_id=" << article_id << " user_id=" << user_id;
+            WARN(LOG_ROOT()) << "sync favorite counter failed, article_id=" << article_id << " user_id=" << user_id;
         }
     }
     return Code::Ok;

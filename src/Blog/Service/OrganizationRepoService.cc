@@ -14,7 +14,6 @@
 #include "../Repository/OrganizationRepository.hpp"
 #include "../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 static std::string NormalizeRepoPath(std::string path)
 {
@@ -146,7 +145,7 @@ OrganizationRepoService::Result OrganizationRepoService::Add(
     info->setUpdateTime(now);
 
     if (!OrganizationRepoRepository::Insert(info, db)) {
-        ERROR(logger) << "OrganizationRepoService::Add failed, name=" << input.name;
+        ERROR(LOG_ROOT()) << "OrganizationRepoService::Add failed, name=" << input.name;
         return Result::DbError;
     }
     OrganizationRepoRepository::Put(info);
@@ -199,7 +198,7 @@ OrganizationRepoService::Result OrganizationRepoService::Update(
     info->setUpdateTime(chen::TimeUtil::GetCurrentSec());
 
     if (!OrganizationRepoRepository::Update(info, db)) {
-        ERROR(logger) << "OrganizationRepoService::Update failed, id=" << input.id;
+        ERROR(LOG_ROOT()) << "OrganizationRepoService::Update failed, id=" << input.id;
         return Result::DbError;
     }
     OrganizationRepoRepository::Put(info);
@@ -231,7 +230,7 @@ OrganizationRepoService::Result OrganizationRepoService::Remove(const Viewer& vi
         return Result::AccessDenied;
     }
     if (!OrganizationRepoRepository::DeleteById(id, db)) {
-        ERROR(logger) << "OrganizationRepoService::Remove failed, id=" << id;
+        ERROR(LOG_ROOT()) << "OrganizationRepoService::Remove failed, id=" << id;
         return Result::DbError;
     }
     OrganizationRepoRepository::Evict(id);
@@ -269,7 +268,7 @@ OrganizationRepoService::Result OrganizationRepoService::MarkSyncing(
     info->setSyncStatus("syncing");
     info->setUpdateTime(chen::TimeUtil::GetCurrentSec());
     if (!OrganizationRepoRepository::Update(info, db)) {
-        ERROR(logger) << "OrganizationRepoService::MarkSyncing failed, id=" << id;
+        ERROR(LOG_ROOT()) << "OrganizationRepoService::MarkSyncing failed, id=" << id;
         return Result::DbError;
     }
     OrganizationRepoRepository::Put(info);
@@ -392,40 +391,40 @@ void OrganizationRepoService::SyncFromGitHub(int64_t repo_id)
     {
         auto db = GetDB();
         if (!db) {
-            ERROR(logger) << "SyncFromGitHub: GetDB failed";
+            ERROR(LOG_ROOT()) << "SyncFromGitHub: GetDB failed";
             return;
         }
         auto repo = OrganizationRepoRepository::Get(repo_id, db);
         if (!repo) {
-            ERROR(logger) << "SyncFromGitHub: repo " << repo_id << " not found";
+            ERROR(LOG_ROOT()) << "SyncFromGitHub: repo " << repo_id << " not found";
             return;
         }
         token = repo->getToken();
         repo_path = ExtractGithubRepo(repo->getUrl());
         if (repo_path.empty()) {
-            ERROR(logger) << "SyncFromGitHub: invalid repo url=" << repo->getUrl();
+            ERROR(LOG_ROOT()) << "SyncFromGitHub: invalid repo url=" << repo->getUrl();
             MarkFailed(repo_id);
             return;
         }
     }
 
-    INFO(logger) << "SyncFromGitHub: calling github repo=" << repo_path;
+    INFO(LOG_ROOT()) << "SyncFromGitHub: calling github repo=" << repo_path;
     auto gh = GitHubClient::GetRepo(token, repo_path);
     if (!gh.ok()) {
-        ERROR(logger) << "SyncFromGitHub: github request failed repo_id=" << repo_id << " error=" << (int)gh.error
-                      << " detail=" << gh.detail;
+        ERROR(LOG_ROOT()) << "SyncFromGitHub: github request failed repo_id=" << repo_id << " error=" << (int)gh.error
+                          << " detail=" << gh.detail;
         MarkFailed(repo_id);
         return;
     }
 
     auto db = GetDB();
     if (!db) {
-        ERROR(logger) << "SyncFromGitHub: GetDB failed after request";
+        ERROR(LOG_ROOT()) << "SyncFromGitHub: GetDB failed after request";
         return;
     }
     auto repo = OrganizationRepoRepository::Get(repo_id, db);
     if (!repo) {
-        ERROR(logger) << "SyncFromGitHub: repo " << repo_id << " disappeared";
+        ERROR(LOG_ROOT()) << "SyncFromGitHub: repo " << repo_id << " disappeared";
         return;
     }
 
@@ -443,13 +442,13 @@ void OrganizationRepoService::SyncFromGitHub(int64_t repo_id)
     repo->setUpdateTime(chen::TimeUtil::GetCurrentSec());
 
     if (!OrganizationRepoRepository::Update(repo, db)) {
-        ERROR(logger) << "SyncFromGitHub: DB update failed";
+        ERROR(LOG_ROOT()) << "SyncFromGitHub: DB update failed";
         repo->setSyncStatus("failed");
         OrganizationRepoRepository::Update(repo, db);
         return;
     }
     OrganizationRepoRepository::Put(repo);
-    INFO(logger) << "SyncFromGitHub: success for repo " << repo_id;
+    INFO(LOG_ROOT()) << "SyncFromGitHub: success for repo " << repo_id;
 }
 
 void OrganizationRepoService::SyncAll()

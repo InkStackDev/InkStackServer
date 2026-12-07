@@ -3,8 +3,6 @@
 #include <Chen/DB/QueryBuilder.hpp>
 #include <Chen/Log/Log.hpp>
 
-static chen::Logger::ptr logger = LOG_ROOT();
-
 static bool QueryOne(
     const std::string& column,
     const std::string& value,
@@ -52,7 +50,7 @@ bool SubscriptionRepository::Insert(DB::SubscriptionInfo::ptr info, chen::IDB::p
         return false;
     }
     if (DB::SubscriptionInfoDao::Insert(info, conn) != 0) {
-        ERROR(logger) << "insert subscription failed, email=" << info->getEmail();
+        ERROR(LOG_ROOT()) << "insert subscription failed, email=" << info->getEmail();
         return false;
     }
     return true;
@@ -64,7 +62,7 @@ bool SubscriptionRepository::Update(DB::SubscriptionInfo::ptr info, chen::IDB::p
         return false;
     }
     if (DB::SubscriptionInfoDao::Update(info, conn) != 0) {
-        ERROR(logger) << "update subscription failed, id=" << info->getId();
+        ERROR(LOG_ROOT()) << "update subscription failed, id=" << info->getId();
         return false;
     }
     return true;

@@ -11,7 +11,6 @@
 #include "../Repository/TaskRepository.hpp"
 #include "../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 TaskService::ViewResult TaskService::GetDetail(const Viewer& viewer, int64_t id, DB::TaskInfo::ptr& out)
 {
@@ -109,7 +108,7 @@ TaskService::SaveResult TaskService::Save(const Viewer& viewer, const TaskInput&
     info->setUpdateTime(chen::TimeUtil::GetCurrentSec());
 
     if (!TaskRepository::InsertOrUpdate(info, db)) {
-        ERROR(logger) << "TaskService::Save failed, id=" << input.id << " org=" << input.org_id;
+        ERROR(LOG_ROOT()) << "TaskService::Save failed, id=" << input.id << " org=" << input.org_id;
         return SaveResult::DbError;
     }
     out = info;
@@ -166,13 +165,13 @@ TaskService::DeleteResult TaskService::DeleteMany(
         info->setIsDeleted(1);
         info->setUpdateTime(now);
         if (!TaskRepository::Update(info, db)) {
-            ERROR(logger) << "TaskService::DeleteMany update failed, id=" << info->getId();
+            ERROR(LOG_ROOT()) << "TaskService::DeleteMany update failed, id=" << info->getId();
             trans->rollback();
             return DeleteResult::DbError;
         }
     }
     if (!trans->commit()) {
-        ERROR(logger) << "TaskService::DeleteMany commit failed";
+        ERROR(LOG_ROOT()) << "TaskService::DeleteMany commit failed";
         return DeleteResult::DbError;
     }
     return DeleteResult::Ok;

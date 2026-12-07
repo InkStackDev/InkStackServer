@@ -18,7 +18,6 @@
 #include "../Util/TotpUtil.hpp"
 #include "../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 std::string UserService::GenerateToken()
 {
@@ -108,13 +107,13 @@ bool UserService::EnsureSuperAdmin()
 {
     const AdminConf conf = GetAdminConf();
     if (conf.passwd.empty()) {
-        WARN(logger) << "admin.passwd is empty, skip super admin bootstrap";
+        WARN(LOG_ROOT()) << "admin.passwd is empty, skip super admin bootstrap";
         return true;
     }
 
     auto db = GetDB();
     if (!db) {
-        ERROR(logger) << "EnsureSuperAdmin: no db connection";
+        ERROR(LOG_ROOT()) << "EnsureSuperAdmin: no db connection";
         return false;
     }
 
@@ -125,10 +124,10 @@ bool UserService::EnsureSuperAdmin()
     }
     if (existing) {
         if (existing->getRole() != UserRole::ADMIN) {
-            WARN(logger) << "admin bootstrap skipped: account/email already used by a non-admin user, id="
-                         << existing->getId();
+            WARN(LOG_ROOT()) << "admin bootstrap skipped: account/email already used by a non-admin user, id="
+                             << existing->getId();
         } else {
-            DEBUG(logger) << "super admin already exists, skip bootstrap";
+            DEBUG(LOG_ROOT()) << "super admin already exists, skip bootstrap";
         }
         return true;
     }
@@ -143,17 +142,17 @@ bool UserService::EnsureSuperAdmin()
     DB::UserInfo::ptr out;
     auto rt = CreateUser(input, out);
     if (rt == CreateUserResult::Ok) {
-        INFO(logger) << "super admin created, account=" << conf.account << " id=" << out->getId();
+        INFO(LOG_ROOT()) << "super admin created, account=" << conf.account << " id=" << out->getId();
         return true;
     }
 
     // 多实例并发引导：唯一索引冲突后回查一次，视为已存在
     if (UserRepository::GetByEmail(conf.email, db) || UserRepository::GetByAccount(conf.account, db)) {
-        INFO(logger) << "super admin created by another instance, skip";
+        INFO(LOG_ROOT()) << "super admin created by another instance, skip";
         return true;
     }
 
-    ERROR(logger) << "super admin bootstrap failed, result=" << static_cast<int32_t>(rt);
+    ERROR(LOG_ROOT()) << "super admin bootstrap failed, result=" << static_cast<int32_t>(rt);
     return false;
 }
 
@@ -232,8 +231,8 @@ UserService::UpdateProfileResult UserService::UpdateProfile(
     info->setUpdateTime(chen::TimeUtil::GetCurrentSec());
 
     if (!UserRepository::Update(info, db)) {
-        ERROR(logger) << "UpdateProfile failed, uid=" << uid << " errno=" << db->getErrno()
-                      << " errstr=" << db->getErrStr();
+        ERROR(LOG_ROOT()) << "UpdateProfile failed, uid=" << uid << " errno=" << db->getErrno()
+                          << " errstr=" << db->getErrStr();
         return UpdateProfileResult::DbError;
     }
 
@@ -265,7 +264,7 @@ UserService::Disable2faResult UserService::Disable2FA(int64_t uid, const std::st
 
     auto trans = db->openTransaction();
     if (!trans) {
-        ERROR(logger) << "Disable2FA: open transaction failed, uid=" << uid;
+        ERROR(LOG_ROOT()) << "Disable2FA: open transaction failed, uid=" << uid;
         return Disable2faResult::DbError;
     }
 
@@ -273,18 +272,18 @@ UserService::Disable2faResult UserService::Disable2FA(int64_t uid, const std::st
     info->setTotpSecret("");
     info->setUpdateTime(chen::TimeUtil::GetCurrentSec());
     if (!UserRepository::Update(info, db)) {
-        ERROR(logger) << "Disable2FA: update user failed, uid=" << uid << " errno=" << db->getErrno()
-                      << " errstr=" << db->getErrStr();
+        ERROR(LOG_ROOT()) << "Disable2FA: update user failed, uid=" << uid << " errno=" << db->getErrno()
+                          << " errstr=" << db->getErrStr();
         return Disable2faResult::DbError;
     }
 
     if (!UserRecoveryCodeRepository::DeleteByUser(uid, db)) {
-        ERROR(logger) << "Disable2FA: clear recovery codes failed, uid=" << uid;
+        ERROR(LOG_ROOT()) << "Disable2FA: clear recovery codes failed, uid=" << uid;
         return Disable2faResult::DbError;
     }
 
     if (!trans->commit()) {
-        ERROR(logger) << "Disable2FA: commit failed, uid=" << uid;
+        ERROR(LOG_ROOT()) << "Disable2FA: commit failed, uid=" << uid;
         return Disable2faResult::DbError;
     }
 
@@ -317,8 +316,8 @@ UserService::SetPasswordResult UserService::SetPassword(int64_t uid, const std::
     info->setUpdateTime(chen::TimeUtil::GetCurrentSec());
 
     if (!UserRepository::Update(info, db)) {
-        ERROR(logger) << "SetPassword failed, uid=" << uid << " errno=" << db->getErrno()
-                      << " errstr=" << db->getErrStr();
+        ERROR(LOG_ROOT()) << "SetPassword failed, uid=" << uid << " errno=" << db->getErrno()
+                          << " errstr=" << db->getErrStr();
         return SetPasswordResult::DbError;
     }
     UserRepository::Put(info);
@@ -365,11 +364,11 @@ UserService::DeleteUserResult UserService::DeleteUser(int64_t uid)
     info->setState(UserState::INACTIVE);
     info->setUpdateTime(chen::TimeUtil::GetCurrentSec());
     if (!UserRepository::Update(info, db)) {
-        ERROR(logger) << "DeleteUser update failed, uid=" << uid;
+        ERROR(LOG_ROOT()) << "DeleteUser update failed, uid=" << uid;
         return DeleteUserResult::DbError;
     }
     if (!trans->commit()) {
-        ERROR(logger) << "DeleteUser commit failed, uid=" << uid;
+        ERROR(LOG_ROOT()) << "DeleteUser commit failed, uid=" << uid;
         return DeleteUserResult::DbError;
     }
     UserRepository::Put(info);
@@ -402,14 +401,14 @@ bool UserService::RecoverUsers(const std::vector<int64_t>& ids, std::vector<int6
         info->setState(UserState::ACTIVE);
         info->setUpdateTime(chen::TimeUtil::GetCurrentSec());
         if (!UserRepository::Update(info, db)) {
-            ERROR(logger) << "RecoverUsers update failed, uid=" << id;
+            ERROR(LOG_ROOT()) << "RecoverUsers update failed, uid=" << id;
             return false;
         }
         updated.push_back(info);
     }
 
     if (!trans->commit()) {
-        ERROR(logger) << "RecoverUsers commit failed";
+        ERROR(LOG_ROOT()) << "RecoverUsers commit failed";
         return false;
     }
     for (const auto& info : updated) {
@@ -485,8 +484,8 @@ UserService::AdminUpdateResult UserService::AdminUpdate(
 
     info->setUpdateTime(chen::TimeUtil::GetCurrentSec());
     if (!UserRepository::Update(info, db)) {
-        ERROR(logger) << "AdminUpdate failed, uid=" << uid << " errno=" << db->getErrno()
-                      << " errstr=" << db->getErrStr();
+        ERROR(LOG_ROOT()) << "AdminUpdate failed, uid=" << uid << " errno=" << db->getErrno()
+                          << " errstr=" << db->getErrStr();
         return AdminUpdateResult::DbError;
     }
     UserRepository::Put(info);
@@ -539,8 +538,8 @@ UserService::CreateUserResult UserService::CreateUser(const CreateUserInput& inp
     info->setName(input.account);
 
     if (!UserRepository::Insert(info, db)) {
-        ERROR(logger) << "CreateUser insert failed, account=" << input.account << " errno=" << db->getErrno()
-                      << " errstr=" << db->getErrStr();
+        ERROR(LOG_ROOT()) << "CreateUser insert failed, account=" << input.account << " errno=" << db->getErrno()
+                          << " errstr=" << db->getErrStr();
         return CreateUserResult::DbError;
     }
     UserRepository::Put(info);
@@ -605,13 +604,13 @@ UserService::Confirm2faResult UserService::ConfirmEnable2FA(
     info->setTotpEnabled(1);
     info->setUpdateTime(chen::TimeUtil::GetCurrentSec());
     if (!UserRepository::Update(info, db)) {
-        ERROR(logger) << "ConfirmEnable2FA update failed, uid=" << uid;
+        ERROR(LOG_ROOT()) << "ConfirmEnable2FA update failed, uid=" << uid;
         return Confirm2faResult::DbError;
     }
 
     // 清理历史恢复码，避免重复绑定后旧码仍然可用
     if (!UserRecoveryCodeRepository::DeleteByUser(uid, db)) {
-        ERROR(logger) << "ConfirmEnable2FA clear old recovery codes failed, uid=" << uid;
+        ERROR(LOG_ROOT()) << "ConfirmEnable2FA clear old recovery codes failed, uid=" << uid;
         return Confirm2faResult::DbError;
     }
 
@@ -623,13 +622,13 @@ UserService::Confirm2faResult UserService::ConfirmEnable2FA(
         rc->setCodeHash(hash);
         rc->setUsed(0);
         if (!UserRecoveryCodeRepository::Insert(rc, db)) {
-            ERROR(logger) << "ConfirmEnable2FA insert recovery code failed, uid=" << uid;
+            ERROR(LOG_ROOT()) << "ConfirmEnable2FA insert recovery code failed, uid=" << uid;
             return Confirm2faResult::DbError;
         }
     }
 
     if (!trans->commit()) {
-        ERROR(logger) << "ConfirmEnable2FA commit failed, uid=" << uid;
+        ERROR(LOG_ROOT()) << "ConfirmEnable2FA commit failed, uid=" << uid;
         return Confirm2faResult::DbError;
     }
     UserRepository::Put(info);
@@ -671,18 +670,18 @@ UserService::Reset2faResult UserService::Reset2FA(
     info->setTotpSecret("");
     info->setUpdateTime(chen::TimeUtil::GetCurrentSec());
     if (!UserRepository::Update(info, db)) {
-        ERROR(logger) << "Reset2FA update user failed, uid=" << uid;
+        ERROR(LOG_ROOT()) << "Reset2FA update user failed, uid=" << uid;
         return Reset2faResult::DbError;
     }
 
     // 旧恢复码已全部失效，直接清空，避免重新绑定后继续可用
     if (!UserRecoveryCodeRepository::DeleteByUser(uid, db)) {
-        ERROR(logger) << "Reset2FA clear recovery codes failed, uid=" << uid;
+        ERROR(LOG_ROOT()) << "Reset2FA clear recovery codes failed, uid=" << uid;
         return Reset2faResult::DbError;
     }
 
     if (!trans->commit()) {
-        ERROR(logger) << "Reset2FA commit failed, uid=" << uid;
+        ERROR(LOG_ROOT()) << "Reset2FA commit failed, uid=" << uid;
         return Reset2faResult::DbError;
     }
     UserRepository::Put(info);
@@ -720,11 +719,11 @@ UserService::ConsumeRecoveryResult UserService::ConsumeRecoveryCode(int64_t uid,
     }
     matched->setUsed(1);
     if (!UserRecoveryCodeRepository::Update(matched, db)) {
-        ERROR(logger) << "ConsumeRecoveryCode update failed, uid=" << uid;
+        ERROR(LOG_ROOT()) << "ConsumeRecoveryCode update failed, uid=" << uid;
         return ConsumeRecoveryResult::DbError;
     }
     if (!trans->commit()) {
-        ERROR(logger) << "ConsumeRecoveryCode commit failed, uid=" << uid;
+        ERROR(LOG_ROOT()) << "ConsumeRecoveryCode commit failed, uid=" << uid;
         return ConsumeRecoveryResult::DbError;
     }
     return ConsumeRecoveryResult::Ok;
@@ -771,8 +770,8 @@ UserService::FindOrCreateOAuthResult UserService::FindOrCreateOAuthUser(
     user->setUpdateTime(now);
 
     if (!UserRepository::Insert(user, db)) {
-        ERROR(logger) << "FindOrCreateOAuthUser insert failed, open_id=" << input.open_id << " errno=" << db->getErrno()
-                      << " errstr=" << db->getErrStr();
+        ERROR(LOG_ROOT()) << "FindOrCreateOAuthUser insert failed, open_id=" << input.open_id
+                          << " errno=" << db->getErrno() << " errstr=" << db->getErrStr();
         return FindOrCreateOAuthResult::DbError;
     }
     UserRepository::Put(user);

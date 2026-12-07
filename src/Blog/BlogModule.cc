@@ -88,22 +88,22 @@ bool BlogModule::onLoad()
 bool BlogModule::onUnload()
 {
     INFO(LOG_ROOT()) << "shutdown: onUnload begin";
-    RunShutdownStep("JobRunner::StopAll", []() {
+    RunShutdownStep("JobRunner::StopAll", []() -> void {
         JobRunner::StopAll();
     });
-    RunShutdownStep("ArticleCounterService::FlushDirty", []() {
+    RunShutdownStep("ArticleCounterService::FlushDirty", []() -> void {
         ArticleCounterService::FlushDirty();
     });
-    RunShutdownStep("HubClient::Shutdown", []() {
+    RunShutdownStep("HubClient::Shutdown", []() -> void {
         HubClient::Shutdown();
     });
-    RunShutdownStep("SearchSyncMgr::stop", []() {
+    RunShutdownStep("SearchSyncMgr::stop", []() -> void {
         SearchSyncMgr::GetInstance()->stop();
     });
-    RunShutdownStep("RedisMgr::freeAll", []() {
+    RunShutdownStep("RedisMgr::freeAll", []() -> void {
         chen::RedisMgr::GetInstance()->freeAll();
     });
-    RunShutdownStep("FoxThreadMgr::stop", []() {
+    RunShutdownStep("FoxThreadMgr::stop", []() -> void {
         chen::FoxThreadMgr::GetInstance()->stop();
     });
     INFO(LOG_ROOT()) << "shutdown: onUnload done";
@@ -130,7 +130,6 @@ bool BlogModule::onServerReady()
     for (auto& server : all_servers) {
         if (auto hs = std::dynamic_pointer_cast<chen::http::HttpServer>(server)) {
             http_servers.push_back(hs);
-            continue;
         }
     }
 
