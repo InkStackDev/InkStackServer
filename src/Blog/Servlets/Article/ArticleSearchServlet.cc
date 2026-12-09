@@ -5,7 +5,6 @@
 
 #include <Chen/Log/Log.hpp>
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 ArticleSearchServlet::ArticleSearchServlet()
     : BlogServlet("ArticleSearchServlet")
@@ -55,7 +54,7 @@ int32_t ArticleSearchServlet::handle(
 
         ArticleSearchService::Result data;
         if (!ArticleSearchService::Search(query, data)) {
-            WARN(logger) << "article search unavailable, keyword=" << keyword;
+            WARN(LOG_ROOT()) << "article search unavailable, keyword=" << keyword;
             result->setErrno(ARTICLE_SEARCH_UNAVAILABLE);
             result->set("total", 0);
             result->set("list", Json::Value(Json::arrayValue));

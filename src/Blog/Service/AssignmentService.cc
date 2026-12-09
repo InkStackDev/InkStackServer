@@ -12,7 +12,6 @@
 #include "../Repository/UserRepository.hpp"
 #include "../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 /**
  * @brief 按 input 填充作业字段；返回是否新建/复活了记录
@@ -75,7 +74,7 @@ AssignmentService::CreateResult AssignmentService::CreateOrUpdate(
     ApplyInput(input, info);
 
     if (!AssignmentRepository::InsertOrUpdate(info, db)) {
-        ERROR(logger) << "CreateOrUpdate failed, name=" << input.name;
+        ERROR(LOG_ROOT()) << "CreateOrUpdate failed, name=" << input.name;
         return CreateResult::DbError;
     }
     AssignmentRepository::Put(info);
@@ -118,7 +117,7 @@ AssignmentService::OrgCreateResult AssignmentService::CreateForOrganization(
     created = ApplyInput(input, info);
 
     if (!AssignmentRepository::InsertOrUpdate(info, db)) {
-        ERROR(logger) << "CreateForOrganization assignment upsert failed, name=" << input.name;
+        ERROR(LOG_ROOT()) << "CreateForOrganization assignment upsert failed, name=" << input.name;
         return OrgCreateResult::DbError;
     }
     AssignmentRepository::Put(info);
@@ -139,7 +138,7 @@ AssignmentService::OrgCreateResult AssignmentService::CreateForOrganization(
         rel->setIsDeleted(0);
         rel->setUpdateTime(chen::TimeUtil::GetCurrentSec());
         if (!AssignmentOrganizationRelRepository::InsertOrUpdate(rel, db)) {
-            ERROR(logger) << "CreateForOrganization rel upsert failed, org_id=" << org_id;
+            ERROR(LOG_ROOT()) << "CreateForOrganization rel upsert failed, org_id=" << org_id;
             return OrgCreateResult::DbError;
         }
     }
@@ -171,14 +170,14 @@ bool AssignmentService::DeleteMany(const std::vector<int64_t>& ids, std::vector<
         info->setIsDeleted(1);
         info->setUpdateTime(now);
         if (!AssignmentRepository::Update(info, db)) {
-            ERROR(logger) << "DeleteMany update failed, id=" << id;
+            ERROR(LOG_ROOT()) << "DeleteMany update failed, id=" << id;
             trans->rollback();
             return false;
         }
         deleted.push_back(info);
     }
     if (!trans->commit()) {
-        ERROR(logger) << "DeleteMany commit failed";
+        ERROR(LOG_ROOT()) << "DeleteMany commit failed";
         return false;
     }
     for (auto& info : deleted) {

@@ -7,7 +7,6 @@
 
 #include <json/json.h>
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 UserAchievementsServlet::UserAchievementsServlet()
     : BlogLoginedServlet("UserAchievementsServlet")
@@ -70,7 +69,7 @@ int32_t UserAchievementsServlet::handle(
         result->setErrno(SUCCESS);
     } while (0);
 
-    DEBUG(logger) << "UserAchievementsServlet handle result: " << result->toJsonString();
+    DEBUG(LOG_ROOT()) << "UserAchievementsServlet handle result: " << result->toJsonString();
     response->setBody(result->toJsonString());
     return 0;
 }

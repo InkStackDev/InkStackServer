@@ -1,6 +1,5 @@
 #include "AccessScopeResolver.hpp"
 
-#include "../Domain/OrganizationTypes.hpp"
 #include "../Repository/OrganizationRepository.hpp"
 
 #include <Chen/Log/Log.hpp>
@@ -8,7 +7,6 @@
 #include <utility>
 #include <vector>
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 bool AccessScopeResolver::ResolveOrgs(OrgScope& scope, const Viewer& viewer, chen::IDB::ptr conn)
 {
@@ -25,7 +23,7 @@ bool AccessScopeResolver::ResolveOrgs(OrgScope& scope, const Viewer& viewer, che
 
     std::vector<std::pair<int64_t, int32_t>> rows;
     if (!OrganizationQueryRepository::ListUserOrgGrants(rows, viewer.user_id, conn)) {
-        ERROR(logger) << "resolve org scope failed, user_id=" << viewer.user_id;
+        ERROR(LOG_ROOT()) << "resolve org scope failed, user_id=" << viewer.user_id;
         return false;
     }
 

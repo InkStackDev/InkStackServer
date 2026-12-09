@@ -4,7 +4,6 @@
 #include "../../Service/ArticleCounterService.hpp"
 #include <Chen/Log/Log.hpp>
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 StatsServlet::StatsServlet()
     : BlogServlet("StatsServlet")

@@ -8,6 +8,10 @@ ai:
   timeout_ms: 60000
   max_attempts: 3
 
+# 站点公网地址：用于邮件中的确认/退订等绝对链接；留空时从请求 Host 推导
+site:
+  public_base_url: ${PUBLIC_BASE_URL}
+
 # 默认超级管理员：服务启动时若该邮箱/账号不存在则创建（已存在不会被覆盖）。
 # 必须显式设置 ADMIN_PASSWD（>=6 位）；留空则跳过引导，首次部署需自行建号。
 admin:

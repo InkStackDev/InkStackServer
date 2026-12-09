@@ -12,7 +12,6 @@
 #include <Chen/Log/Log.hpp>
 #include <Chen/Util/JsonUtil.hpp>
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 ArticleAISummaryServlet::ArticleAISummaryServlet()
     : chen::http::SSEServlet("ArticleAISummaryServlet")
@@ -91,7 +90,7 @@ int32_t ArticleAISummaryServlet::onConnect(chen::http::HttpRequest::ptr request,
         break;
     }
 
-    ERROR(logger) << "article ai summary failed, article_id=" << article_id << " result=" << (int)rt;
+    ERROR(LOG_ROOT()) << "article ai summary failed, article_id=" << article_id << " result=" << (int)rt;
     return -1;
 }
 

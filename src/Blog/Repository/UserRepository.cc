@@ -9,7 +9,6 @@
 #include "../Cache/CacheUtil.hpp"
 #include "../Cache/EntityCache.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 struct UserRepositoryCodec {
     static DB::UserInfo::ptr Decode(const Json::Value& v)
@@ -154,12 +153,12 @@ UserRepository::SignupStats UserRepository::GetSignupStats(
 void UserRepository::GetAllIds(std::vector<int64_t>& ids, bool is_valid, chen::IDB::ptr conn)
 {
     if (!conn) {
-        ERROR(logger) << "GetAllIds: null connection";
+        ERROR(LOG_ROOT()) << "GetAllIds: null connection";
         return;
     }
     auto qb = DB::UserInfoDao::newQuery();
     if (!qb) {
-        ERROR(logger) << "GetAllIds: create query failed";
+        ERROR(LOG_ROOT()) << "GetAllIds: create query failed";
         return;
     }
     qb->select("id");
@@ -178,7 +177,7 @@ uint64_t UserRepository::ListByPages(
     chen::IDB::ptr conn)
 {
     if (!conn) {
-        ERROR(logger) << "ListByPages: null connection";
+        ERROR(LOG_ROOT()) << "ListByPages: null connection";
         return 0;
     }
 
@@ -189,7 +188,7 @@ uint64_t UserRepository::ListByPages(
 
     auto qb = DB::UserInfoDao::newQuery();
     if (!qb) {
-        ERROR(logger) << "ListByPages: create query failed";
+        ERROR(LOG_ROOT()) << "ListByPages: create query failed";
         return 0;
     }
     qb->whereIf(role != -1, "role", "=", (int64_t)role);

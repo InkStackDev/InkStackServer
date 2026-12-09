@@ -38,7 +38,8 @@ struct RpcBusId {
     std::string toString() const
     {
         std::vector parts = {
-            std::to_string(zone), std::to_string(group), std::to_string(service), std::to_string(instance)};
+            std::to_string(zone), std::to_string(group), std::to_string(service), std::to_string(instance)
+        };
         return chen::StringUtil::Join(parts, ".");
     }
 

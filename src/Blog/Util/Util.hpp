@@ -302,3 +302,9 @@ inline void SendSSEJson(
 }
 
 std::string GetRemoteIP(chen::http::HttpRequest::ptr request, chen::http::HttpSession::ptr session);
+
+/**
+ * @brief 对 query 中的敏感参数值做脱敏
+ * @details 订阅确认 token、验证码等不应以明文写入访问日志。
+ */
+std::string MaskSensitiveQuery(const std::string& query);

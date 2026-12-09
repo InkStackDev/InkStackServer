@@ -21,7 +21,6 @@
 #include "../Search/SearchSync.hpp"
 #include "../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 static const char* kScheduleKey = "article:schedule";
 
@@ -56,7 +55,7 @@ void ArticleScheduleService::PublishDue()
 
     auto db = GetDB();
     if (!db) {
-        ERROR(logger) << "PublishDue: get db failed";
+        ERROR(LOG_ROOT()) << "PublishDue: get db failed";
         return;
     }
 
@@ -69,7 +68,7 @@ void ArticleScheduleService::PublishDue()
 
     auto trans = db->openTransaction();
     if (!trans) {
-        ERROR(logger) << "PublishDue: open transaction failed";
+        ERROR(LOG_ROOT()) << "PublishDue: open transaction failed";
         return;
     }
 
@@ -87,14 +86,14 @@ void ArticleScheduleService::PublishDue()
         info->setState(ArticleStatus::PUBLISHED);
         info->setUpdateTime(now);
         if (!ArticleRepository::Update(info, db)) {
-            ERROR(logger) << "PublishDue update failed, id=" << id;
+            ERROR(LOG_ROOT()) << "PublishDue update failed, id=" << id;
             continue;
         }
         published.push_back(info);
         published_ids.push_back(info->getId());
     }
     if (!trans->commit()) {
-        ERROR(logger) << "PublishDue commit failed";
+        ERROR(LOG_ROOT()) << "PublishDue commit failed";
         return;
     }
 
@@ -134,7 +133,7 @@ void ArticleScheduleService::GetCalendarDays(int64_t user_id, int32_t year, int3
 
     auto db = GetDB();
     if (!db) {
-        ERROR(logger) << "GetCalendarDays: get db failed";
+        ERROR(LOG_ROOT()) << "GetCalendarDays: get db failed";
         return;
     }
     ArticleQueryRepository::ListPublishedDays(user_id, start_str, end_str, days, db);

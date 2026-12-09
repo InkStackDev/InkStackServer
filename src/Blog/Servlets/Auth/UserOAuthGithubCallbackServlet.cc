@@ -13,7 +13,6 @@
 #include "../../Util/Util.hpp"
 #include "DB/UserInfo.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 /// Redis state key 前缀（与入口 servlet 保持一致）
 static const char* kOAuthStatePrefix = "oauth:github:state:";
@@ -80,14 +79,15 @@ int32_t UserOAuthGithubCallbackServlet::handle(
         // 换取 GitHub 身份
         auto token = GitHubClient::ExchangeOAuthCode(client_id, client_secret, code, callback_url);
         if (!token.ok()) {
-            ERROR(logger) << "github oauth token failed, error=" << (int)token.error << " detail=" << token.detail;
+            ERROR(LOG_ROOT()) << "github oauth token failed, error=" << (int)token.error << " detail=" << token.detail;
             error = GITHUB_OAUTH_FAILED;
             break;
         }
 
         auto gh_user = GitHubClient::GetOAuthUser(token.value.access_token);
         if (!gh_user.ok()) {
-            ERROR(logger) << "github oauth user failed, error=" << (int)gh_user.error << " detail=" << gh_user.detail;
+            ERROR(LOG_ROOT()) << "github oauth user failed, error=" << (int)gh_user.error
+                              << " detail=" << gh_user.detail;
             error = GITHUB_OAUTH_FAILED;
             break;
         }
@@ -143,7 +143,7 @@ int32_t UserOAuthGithubCallbackServlet::handle(
             error = ret;
             break;
         }
-        INFO(logger) << "github oauth login user=" << user->getId() << " login=" << profile.login;
+        INFO(LOG_ROOT()) << "github oauth login user=" << user->getId() << " login=" << profile.login;
 
         success = true;
     } while (0);

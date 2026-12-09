@@ -12,7 +12,6 @@
 #include "../../Service/RecordService.hpp"
 #include "../../Service/UserQueryService.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 BackupCreateServlet::BackupCreateServlet()
     : BlogAdminServlet("BackupCreateServlet")
@@ -49,7 +48,7 @@ int32_t BackupCreateServlet::handle(
 
         std::string storage_path = GetServerDataPath();
         if (storage_path.empty()) {
-            ERROR(logger) << "storage_path is empty";
+            ERROR(LOG_ROOT()) << "storage_path is empty";
             result->setErrno(INTERNAL_ERROR);
             break;
         }

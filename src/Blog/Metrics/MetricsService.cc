@@ -21,7 +21,6 @@
 #include "../Message/MessagePush.hpp"
 #include "../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 /**
  * @brief 路由指标注册表：key 为 `route` + `method`
@@ -103,8 +102,8 @@ void Init(
         return chen::Fiber::TotalFibers();
     });
 
-    s_http_rx_bytes = registry->getCounter(
-        "blog_http_network_receive_bytes_total", "Blog HTTP application receive bytes total", {});
+    s_http_rx_bytes =
+        registry->getCounter("blog_http_network_receive_bytes_total", "Blog HTTP application receive bytes total", {});
     s_http_tx_bytes = registry->getCounter(
         "blog_http_network_transmit_bytes_total", "Blog HTTP application transmit bytes total", {});
 
@@ -179,7 +178,11 @@ RouteMetrics GetRouteMetrics(const std::string& route, const std::string& method
 }
 
 void RecordRequest(
-    const RouteMetrics& route_metrics, uint64_t used_us, int32_t err, uint64_t rx_bytes, uint64_t tx_bytes)
+    const RouteMetrics& route_metrics,
+    uint64_t used_us,
+    int32_t err,
+    uint64_t rx_bytes,
+    uint64_t tx_bytes)
 {
     if (s_http_rx_bytes && rx_bytes > 0) {
         s_http_rx_bytes->inc(rx_bytes);
@@ -292,9 +295,8 @@ static MetricsServiceMergeMode ModeFor(const std::string& name)
     if (name == "blog_info") {
         return MetricsServiceMergeMode::First;
     }
-    if (name == "blog_online_users" || name == "blog_ws_active_connections"
-        || name == "blog_ws_online_devices" || name.rfind("blog_system_memory_", 0) == 0
-        || name == "blog_metrics_snapshot_age_seconds") {
+    if (name == "blog_online_users" || name == "blog_ws_active_connections" || name == "blog_ws_online_devices"
+        || name.rfind("blog_system_memory_", 0) == 0 || name == "blog_metrics_snapshot_age_seconds") {
         return MetricsServiceMergeMode::Max;
     }
     if (name == "blog_process_uptime_seconds") {
@@ -410,7 +412,7 @@ static bool LoadMetricSnapshots(std::vector<MetricsSnapshotEntry>& snapshots, bo
         int64_t last_warn = s_last_degraded_warn_sec.load(std::memory_order_relaxed);
         if (now - last_warn >= 60) {
             s_last_degraded_warn_sec.store(now, std::memory_order_relaxed);
-            WARN(logger) << "metrics aggregation degraded: redis snapshot index unavailable";
+            WARN(LOG_ROOT()) << "metrics aggregation degraded: redis snapshot index unavailable";
         }
     }
     if (index && index->type == REDIS_REPLY_ARRAY) {
@@ -676,12 +678,10 @@ bool CollectInstanceMetrics(Json::Value& out)
         item["ws_connections"] = gateway ? MetricGauge(metrics, "gateway_ws_active_connections") : 0;
         item["online_users"] = MetricGauge(metrics, prefix + "online_users");
         item["snapshot_age_seconds"] = MetricGauge(metrics, prefix + "metrics_snapshot_age_seconds");
-        item["rx_bytes"] = gateway
-            ? MetricGauge(metrics, "gateway_ws_receive_bytes_total")
-            : MetricGauge(metrics, "blog_http_network_receive_bytes_total");
-        item["tx_bytes"] = gateway
-            ? MetricGauge(metrics, "gateway_ws_transmit_bytes_total")
-            : MetricGauge(metrics, "blog_http_network_transmit_bytes_total");
+        item["rx_bytes"] = gateway ? MetricGauge(metrics, "gateway_ws_receive_bytes_total")
+                                   : MetricGauge(metrics, "blog_http_network_receive_bytes_total");
+        item["tx_bytes"] = gateway ? MetricGauge(metrics, "gateway_ws_transmit_bytes_total")
+                                   : MetricGauge(metrics, "blog_http_network_transmit_bytes_total");
 
         std::string group = item["role"].asString();
         group += '\x1f';

@@ -4,7 +4,6 @@
 
 #include "protocol_gw_chat.h" // IWYU pragma: keep
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 size_t GatewaySendToUser(int64_t uid, const std::string& message);
 size_t GatewayBroadcast(const std::string& message);
@@ -45,7 +44,7 @@ bool GatewayPushRpcInit(const chen::rpc::RpcClient::ptr& client)
     client->registerMethod(GW_CMD_BROADCAST, HandleBroadcast);
     client->registerMethod(GW_CMD_CLOSE_USER, HandleCloseUser);
     client->registerMethod(GW_CMD_CLOSE_DEVICE, HandleCloseDevice);
-    INFO(logger) << "GatewayPushRpc registered: push=" << GW_CMD_PUSH << " broadcast=" << GW_CMD_BROADCAST
-                 << " close_user=" << GW_CMD_CLOSE_USER << " close_device=" << GW_CMD_CLOSE_DEVICE;
+    INFO(LOG_ROOT()) << "GatewayPushRpc registered: push=" << GW_CMD_PUSH << " broadcast=" << GW_CMD_BROADCAST
+                     << " close_user=" << GW_CMD_CLOSE_USER << " close_device=" << GW_CMD_CLOSE_DEVICE;
     return true;
 }

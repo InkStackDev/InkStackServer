@@ -9,7 +9,6 @@
 #include "../../Service/UserService.hpp"
 #include "../../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 /// Redis 2FA 临时凭证 key 前缀（5分钟有效）
 static const char* k2faPendingPrefix = "2fa_pending:";
@@ -69,7 +68,7 @@ int32_t UserLoginServlet::handle(
                 if (UserService::UpgradePasswordHash(info->getId(), old_hash, passwd_hash)) {
                     info->setPasswd(passwd_hash);
                 } else {
-                    ERROR(logger) << "upgrade password hash failed user=" << info->getId();
+                    ERROR(LOG_ROOT()) << "upgrade password hash failed user=" << info->getId();
                 }
             }
         }
@@ -82,7 +81,7 @@ int32_t UserLoginServlet::handle(
                 GetRedisPoolName(), "setex %s %d %lld", redisKey.c_str(), k2faPendingTTL, (long long)info->getId());
             result->set("require_2fa", true);
             result->set("temp_token", tempToken);
-            INFO(logger) << "login user=" << info->getId() << " require 2fa verification";
+            INFO(LOG_ROOT()) << "login user=" << info->getId() << " require 2fa verification";
             break;
         }
 
@@ -92,7 +91,7 @@ int32_t UserLoginServlet::handle(
             result->setErrno(ret);
             break;
         }
-        INFO(logger) << "login user=" << info->getId();
+        INFO(LOG_ROOT()) << "login user=" << info->getId();
     } while (0);
     response->setBody(result->toJsonString());
     return 0;

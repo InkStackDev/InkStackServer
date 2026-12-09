@@ -40,7 +40,7 @@ are going to use (§0.2).**
 
 硬性要求（与 SDK 文档冲突时取更严格的一方）：
 
-- 基础设施先用框架封装，再考虑标准库，最后才自己写：日志 `INFO(logger)`、配置 `Config::Lookup<T>`、时间 `TimeUtil`、文件
+- 基础设施先用框架封装，再考虑标准库，最后才自己写：日志 `INFO(LOG_ROOT())`、配置 `Config::Lookup<T>`、时间 `TimeUtil`、文件
   `FSUtil`、字符串 `StringUtil`、随机 `RandomUtil`、加密 `EncryptorUtil`、DB `*Mgr` + `QueryBuilder` + ORM Dao、并发
   `IOManager::schedule/addTimer` + `FiberSemaphore`、缓存 `LruCache`、事件 `EventBusMgr`。
 - 禁止在业务代码出现：`printf` / `std::cout`、`std::thread` / `pthread_create`、`std::this_thread::sleep_for`、
@@ -50,6 +50,9 @@ are going to use (§0.2).**
   `libchen.so`，不要再链接或新增第三方依赖。
 - 不要复制 SDK 框架源码进业务目录（升级 SDK 会失配）；框架确实缺能力时，先按 `framework-first.md` 的流程确认，再决定是否补框架。
 - 模块在 `onUnload` 里注销 `registerMethod` / servlet / EventBus 回调。
+- 日志直接使用 `INFO(LOG_ROOT())` / `WARN(LOG_ROOT())` / `ERROR(LOG_ROOT())`，**不要**为根 logger 再定义
+  `static chen::Logger::ptr logger = LOG_ROOT();`。只有确实需要独立日志通道时才使用 `LOG_NAME("xxx")`（例如访问日志的
+  `access_logger`）。
 
 ### 0.3 代码布局
 

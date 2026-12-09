@@ -1,0 +1,17 @@
+<table name="media_folder" namespace="DB" db="mysql" desc="媒体库文件夹">
+    <columns>
+        <column name="id" type="int64" auto_increment="true" desc="主键ID"/>
+        <column name="name" type="string" length="100" desc="文件夹名称"/>
+        <column name="path" type="string" length="512" desc="文件夹路径"/>
+        <column name="parent_id" type="int64" default="0" desc="父文件夹ID，0 表示根目录"/>
+        <column name="sort" type="int32" default="0" desc="排序值"/>
+        <column name="is_deleted" type="int32" default="0" desc="是否删除"/>
+        <column name="create_time" type="datetime" default="current_timestamp" desc="创建时间"/>
+        <column name="update_time" type="datetime" update="current_timestamp" desc="更新时间"/>
+    </columns>
+    <indexs>
+        <index name="pk" cols="id" type="pk"/>
+        <index name="uniq_path" cols="path" type="uniq"/>
+        <index name="idx_parent" cols="parent_id" type="index"/>
+    </indexs>
+</table>

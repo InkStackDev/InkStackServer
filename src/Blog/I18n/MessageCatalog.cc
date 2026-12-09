@@ -10,7 +10,6 @@
 
 #include "I18n.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 MessageCatalog::MessageCatalog()
     : data_()
@@ -22,7 +21,7 @@ bool MessageCatalog::load(const std::string& dir)
     std::vector<std::string> files;
     chen::FSUtil::ListAllFile(files, dir, ".json");
     if (files.empty()) {
-        ERROR(logger) << "MessageCatalog: no language config found in " << dir;
+        ERROR(LOG_ROOT()) << "MessageCatalog: no language config found in " << dir;
         return false;
     }
 
@@ -30,20 +29,20 @@ bool MessageCatalog::load(const std::string& dir)
     for (const auto& file : files) {
         const std::string content = chen::FSUtil::ReadFileToString(file);
         if (content.empty()) {
-            ERROR(logger) << "MessageCatalog: failed to read " << file;
+            ERROR(LOG_ROOT()) << "MessageCatalog: failed to read " << file;
             continue;
         }
 
         Json::Value root;
         if (!chen::JsonUtil::FromString(root, content) || !root.isObject()) {
-            ERROR(logger) << "MessageCatalog: invalid JSON " << file;
+            ERROR(LOG_ROOT()) << "MessageCatalog: invalid JSON " << file;
             continue;
         }
 
         const std::string declared_lang = root.get("lang", "").asString();
         const std::string normalized = I18n::NormalizeLanguage(declared_lang);
         if (normalized.empty()) {
-            ERROR(logger) << "MessageCatalog: invalid lang in " << file << " lang=" << declared_lang;
+            ERROR(LOG_ROOT()) << "MessageCatalog: invalid lang in " << file << " lang=" << declared_lang;
             continue;
         }
 
@@ -56,18 +55,18 @@ bool MessageCatalog::load(const std::string& dir)
 
         auto config = std::make_shared<Json::Value>(std::move(root));
         data->configs[normalized] = config;
-        INFO(logger) << "MessageCatalog: loaded " << file << " lang=" << normalized
-                     << " errors=" << (*config)["errors"].size() << " messages=" << (*config)["messages"].size();
+        INFO(LOG_ROOT()) << "MessageCatalog: loaded " << file << " lang=" << normalized
+                         << " errors=" << (*config)["errors"].size() << " messages=" << (*config)["messages"].size();
     }
 
     if (data->configs.find(DefaultLanguage()) == data->configs.end()) {
-        ERROR(logger) << "MessageCatalog: default language " << DefaultLanguage() << " not found in " << dir;
+        ERROR(LOG_ROOT()) << "MessageCatalog: default language " << DefaultLanguage() << " not found in " << dir;
         return false;
     }
 
     const size_t count = data->configs.size();
     data_.store(std::shared_ptr<const CatalogData>(std::move(data)));
-    INFO(logger) << "MessageCatalog: loaded " << count << " languages from " << dir;
+    INFO(LOG_ROOT()) << "MessageCatalog: loaded " << count << " languages from " << dir;
     return true;
 }
 
@@ -175,7 +174,7 @@ std::string MessageCatalog::render(
     }
 
     if (text.empty()) {
-        WARN(logger) << "MessageCatalog: missing message key=" << key << " lang=" << lang;
+        WARN(LOG_ROOT()) << "MessageCatalog: missing message key=" << key << " lang=" << lang;
         return key;
     }
 

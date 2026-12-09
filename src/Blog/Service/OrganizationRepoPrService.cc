@@ -16,7 +16,6 @@
 #include "../Repository/OrganizationRepoRepository.hpp"
 #include "../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 void OrganizationRepoPrService::SyncAll()
 {
@@ -204,14 +203,14 @@ static int WritePullRequests(const std::vector<GitHubPullRequest>& items, int64_
 
         if (existing) {
             if (!OrganizationRepoPrRepository::Update(info, db)) {
-                ERROR(logger) << "SyncFromGitHub: Update failed for PR #" << info->getGithubPrId()
-                              << ", errstr=" << db->getErrStr() << ", errno=" << db->getErrno();
+                ERROR(LOG_ROOT()) << "SyncFromGitHub: Update failed for PR #" << info->getGithubPrId()
+                                  << ", errstr=" << db->getErrStr() << ", errno=" << db->getErrno();
                 continue;
             }
         } else {
             if (!OrganizationRepoPrRepository::Insert(info, db)) {
-                ERROR(logger) << "SyncFromGitHub: Insert failed for PR #" << info->getGithubPrId()
-                              << ", errstr=" << db->getErrStr() << ", errno=" << db->getErrno();
+                ERROR(LOG_ROOT()) << "SyncFromGitHub: Insert failed for PR #" << info->getGithubPrId()
+                                  << ", errstr=" << db->getErrStr() << ", errno=" << db->getErrno();
                 continue;
             }
         }
@@ -229,7 +228,7 @@ void OrganizationRepoPrService::SyncFromGitHub(
 {
     std::string repo_path = ExtractGithubRepo(repo_url);
     if (repo_path.empty()) {
-        ERROR(logger) << "SyncFromGitHub: invalid repo url=" << repo_url;
+        ERROR(LOG_ROOT()) << "SyncFromGitHub: invalid repo url=" << repo_url;
         return;
     }
 
@@ -251,8 +250,8 @@ void OrganizationRepoPrService::SyncFromGitHub(
     int max_pages = max_prs > 0 ? 1 : 10;
     auto list = GitHubClient::ListPullRequests(token, repo_path, per_page, max_pages);
     if (!list.ok()) {
-        ERROR(logger) << "SyncFromGitHub: list PR failed repo_id=" << repo_id << " error=" << (int)list.error
-                      << " detail=" << list.detail;
+        ERROR(LOG_ROOT()) << "SyncFromGitHub: list PR failed repo_id=" << repo_id << " error=" << (int)list.error
+                          << " detail=" << list.detail;
         auto repo = OrganizationRepoRepository::Get(repo_id, GetDB());
         if (repo) {
             auto repoDb = GetDB();
@@ -286,7 +285,7 @@ void OrganizationRepoPrService::SyncFromGitHub(
                     pr.reviewers = reviews.value.reviewers;
                     pr.has_reviews = true;
                 } else if (reviews.error == ClientError::RateLimited) {
-                    WARN(logger) << "SyncFromGitHub: reviews rate limited PR #" << pr.number;
+                    WARN(LOG_ROOT()) << "SyncFromGitHub: reviews rate limited PR #" << pr.number;
                 }
             });
         }
@@ -297,7 +296,7 @@ void OrganizationRepoPrService::SyncFromGitHub(
     {
         auto db = GetDB();
         if (!db) {
-            ERROR(logger) << "SyncFromGitHub: GetDB failed before write";
+            ERROR(LOG_ROOT()) << "SyncFromGitHub: GetDB failed before write";
             return;
         }
         total_synced = WritePullRequests(list.value, repo_id, db);
@@ -318,7 +317,7 @@ void OrganizationRepoPrService::SyncFromGitHub(
         }
     }
 
-    INFO(logger) << "SyncFromGitHub: synced " << total_synced << " PRs for repo " << repo_id;
+    INFO(LOG_ROOT()) << "SyncFromGitHub: synced " << total_synced << " PRs for repo " << repo_id;
 }
 
 OrganizationRepoPrService::SyncStatus OrganizationRepoPrService::SyncPrFromGitHub(
@@ -342,13 +341,13 @@ OrganizationRepoPrService::SyncStatus OrganizationRepoPrService::SyncPrFromGitHu
 
     std::string repo_path = ExtractGithubRepo(repo->getUrl());
     if (repo_path.empty()) {
-        ERROR(logger) << "SyncPrFromGitHub: invalid repo url=" << repo->getUrl();
+        ERROR(LOG_ROOT()) << "SyncPrFromGitHub: invalid repo url=" << repo->getUrl();
         return SyncStatus::HTTP_ERROR;
     }
 
     int32_t number = pr->getGithubPrId();
     if (number <= 0) {
-        ERROR(logger) << "SyncPrFromGitHub: invalid github_pr_id for pr_id=" << pr_id;
+        ERROR(LOG_ROOT()) << "SyncPrFromGitHub: invalid github_pr_id for pr_id=" << pr_id;
         return SyncStatus::HTTP_ERROR;
     }
 
@@ -366,7 +365,8 @@ OrganizationRepoPrService::SyncStatus OrganizationRepoPrService::SyncPrFromGitHu
         if (detail.error == ClientError::RateLimited) {
             return SyncStatus::RATE_LIMITED;
         }
-        ERROR(logger) << "SyncPrFromGitHub: detail request failed pr_id=" << pr_id << " error=" << (int)detail.error;
+        ERROR(LOG_ROOT()) << "SyncPrFromGitHub: detail request failed pr_id=" << pr_id
+                          << " error=" << (int)detail.error;
         return SyncStatus::HTTP_ERROR;
     }
 
@@ -398,26 +398,26 @@ OrganizationRepoPrService::SyncStatus OrganizationRepoPrService::SyncPrFromGitHu
         pr->setReviewStatus(reviews.value.status);
         pr->setReviewers(reviews.value.reviewers);
     } else if (reviews.error == ClientError::RateLimited) {
-        WARN(logger) << "SyncPrFromGitHub: reviews rate limited pr_id=" << pr_id;
+        WARN(LOG_ROOT()) << "SyncPrFromGitHub: reviews rate limited pr_id=" << pr_id;
     }
 
     pr->setUpdateTime(time(0));
 
     auto db = GetDB();
     if (!db) {
-        ERROR(logger) << "SyncPrFromGitHub: GetDB failed pr_id=" << pr_id;
+        ERROR(LOG_ROOT()) << "SyncPrFromGitHub: GetDB failed pr_id=" << pr_id;
         return SyncStatus::DB_ERROR;
     }
     if (!OrganizationRepoPrRepository::Update(pr, db)) {
-        ERROR(logger) << "SyncPrFromGitHub: Update failed for PR #" << pr->getGithubPrId()
-                      << ", errstr=" << db->getErrStr() << ", errno=" << db->getErrno();
+        ERROR(LOG_ROOT()) << "SyncPrFromGitHub: Update failed for PR #" << pr->getGithubPrId()
+                          << ", errstr=" << db->getErrStr() << ", errno=" << db->getErrno();
         return SyncStatus::DB_ERROR;
     }
     OrganizationRepoPrRepository::Put(pr);
     out = pr;
 
-    INFO(logger) << "SyncPrFromGitHub: synced pr_id=" << pr_id << " PR #" << pr->getGithubPrId()
-                 << " state=" << pr->getState();
+    INFO(LOG_ROOT()) << "SyncPrFromGitHub: synced pr_id=" << pr_id << " PR #" << pr->getGithubPrId()
+                     << " state=" << pr->getState();
     return SyncStatus::OK;
 }
 
@@ -432,13 +432,13 @@ DB::OrganizationReposInfo::ptr OrganizationRepoPrService::FindRepoByOwnerAndName
 
     auto db = GetDB();
     if (!db) {
-        ERROR(logger) << "findRepoByOwnerAndName: GetDB failed for " << full_name;
+        ERROR(LOG_ROOT()) << "findRepoByOwnerAndName: GetDB failed for " << full_name;
         return nullptr;
     }
 
     int64_t repoId = OrganizationRepoRepository::FindIdByGithubFullName(full_name, db);
     if (!repoId) {
-        DEBUG(logger) << "findRepoByOwnerAndName: no repo found for " << full_name;
+        DEBUG(LOG_ROOT()) << "findRepoByOwnerAndName: no repo found for " << full_name;
         return nullptr;
     }
     return OrganizationRepoRepository::Get(repoId, db);

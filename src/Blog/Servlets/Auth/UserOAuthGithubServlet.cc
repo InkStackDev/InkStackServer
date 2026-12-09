@@ -10,7 +10,6 @@
 #include "../../Service/UserService.hpp"
 #include "../../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 /// state 有效期（秒）
 static const int kOAuthStateTTL = 600;

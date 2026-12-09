@@ -5,7 +5,6 @@
 
 #include <Chen/Log/Log.hpp>
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 static bool ResolveScope(const Viewer& viewer, OrgScope& scope, chen::IDB::ptr& db)
 {
@@ -35,7 +34,7 @@ bool RdListService::ListTasks(
         return false;
     }
     if (!RdListQueryRepository::ListTasks(out, total, viewer, scope, org_id, filter, db)) {
-        ERROR(logger) << "list tasks failed, org_id=" << org_id;
+        ERROR(LOG_ROOT()) << "list tasks failed, org_id=" << org_id;
         return false;
     }
     return true;
@@ -54,7 +53,7 @@ bool RdListService::ListRequirements(
         return false;
     }
     if (!RdListQueryRepository::ListRequirements(out, total, scope, org_id, filter, db)) {
-        ERROR(logger) << "list requirements failed, org_id=" << org_id;
+        ERROR(LOG_ROOT()) << "list requirements failed, org_id=" << org_id;
         return false;
     }
     return true;
@@ -73,7 +72,7 @@ bool RdListService::ListBugs(
         return false;
     }
     if (!RdListQueryRepository::ListBugs(out, total, scope, org_id, filter, db)) {
-        ERROR(logger) << "list bugs failed, org_id=" << org_id;
+        ERROR(LOG_ROOT()) << "list bugs failed, org_id=" << org_id;
         return false;
     }
     return true;

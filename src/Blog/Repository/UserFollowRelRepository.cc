@@ -10,7 +10,6 @@
 #include "../Cache/CacheUtil.hpp"
 #include "../Cache/EntityCache.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 struct UserFollowRelRepositoryCodec {
     static DB::UserFollowRelInfo::ptr Decode(const Json::Value& v)
@@ -198,7 +197,7 @@ void UserFollowRelRepository::ListMutualFollowing(std::vector<int64_t>& user_ids
     qb->where("is_deleted", "=", (int64_t)0);
     std::vector<int64_t> following_ids;
     if (qb->queryColumn<int64_t>(following_ids, conn, "following_id")) {
-        ERROR(logger) << "ListMutualFollowing queryColumn fail";
+        ERROR(LOG_ROOT()) << "ListMutualFollowing queryColumn fail";
         return;
     }
     if (following_ids.empty()) {
@@ -216,7 +215,7 @@ void UserFollowRelRepository::ListMutualFollowing(std::vector<int64_t>& user_ids
     qb2->orderBy("id", "DESC");
     std::vector<int64_t> follower_ids;
     if (qb2->queryColumn<int64_t>(follower_ids, conn, "follower_id")) {
-        ERROR(logger) << "ListMutualFollowing queryColumn fail";
+        ERROR(LOG_ROOT()) << "ListMutualFollowing queryColumn fail";
         return;
     }
     user_ids.reserve(std::min(following_ids.size(), follower_ids.size()));

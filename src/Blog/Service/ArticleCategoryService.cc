@@ -9,7 +9,6 @@
 #include "../Repository/CategoryRepository.hpp"
 #include "../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 bool ArticleCategoryService::UpdateForArticle(
     int64_t article_id,
@@ -32,7 +31,7 @@ bool ArticleCategoryService::UpdateForArticle(
     for (auto cid : add_ids) {
         auto category = CategoryRepository::Get(cid, db);
         if (!category || category->getUserId() != uid) {
-            WARN(logger) << "skip category not owned by user, user_id=" << uid << " category_id=" << cid;
+            WARN(LOG_ROOT()) << "skip category not owned by user, user_id=" << uid << " category_id=" << cid;
             continue;
         }
         auto rel = ArticleCategoryRelRepository::GetByArticleAndCategory(article_id, cid, db);
@@ -41,7 +40,7 @@ bool ArticleCategoryService::UpdateForArticle(
                 rel->setIsDeleted(0);
                 rel->setUpdateTime(now);
                 if (!ArticleCategoryRelRepository::Update(rel, db)) {
-                    WARN(logger) << "reactivate category rel failed, article=" << article_id << " category=" << cid;
+                    WARN(LOG_ROOT()) << "reactivate category rel failed, article=" << article_id << " category=" << cid;
                     continue;
                 }
                 added.push_back(cid);
@@ -54,7 +53,7 @@ bool ArticleCategoryService::UpdateForArticle(
         rel->setCategoryId(cid);
         rel->setUpdateTime(now);
         if (!ArticleCategoryRelRepository::Insert(rel, db)) {
-            WARN(logger) << "insert category rel failed, article=" << article_id << " category=" << cid;
+            WARN(LOG_ROOT()) << "insert category rel failed, article=" << article_id << " category=" << cid;
             continue;
         }
         added.push_back(cid);
@@ -63,7 +62,7 @@ bool ArticleCategoryService::UpdateForArticle(
     for (auto cid : del_ids) {
         auto category = CategoryRepository::Get(cid, db);
         if (!category || category->getUserId() != uid) {
-            WARN(logger) << "skip category not owned by user, user_id=" << uid << " category_id=" << cid;
+            WARN(LOG_ROOT()) << "skip category not owned by user, user_id=" << uid << " category_id=" << cid;
             continue;
         }
         auto rel = ArticleCategoryRelRepository::GetByArticleAndCategory(article_id, cid, db);
@@ -73,14 +72,14 @@ bool ArticleCategoryService::UpdateForArticle(
         rel->setIsDeleted(1);
         rel->setUpdateTime(now);
         if (!ArticleCategoryRelRepository::Update(rel, db)) {
-            WARN(logger) << "remove category rel failed, article=" << article_id << " category=" << cid;
+            WARN(LOG_ROOT()) << "remove category rel failed, article=" << article_id << " category=" << cid;
             continue;
         }
         removed.push_back(cid);
     }
 
     if (!trans->commit()) {
-        ERROR(logger) << "ArticleCategoryService commit failed, article=" << article_id;
+        ERROR(LOG_ROOT()) << "ArticleCategoryService commit failed, article=" << article_id;
         return false;
     }
     return true;

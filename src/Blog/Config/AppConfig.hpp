@@ -97,6 +97,12 @@ int32_t GetServerInstanceId();
 std::map<std::string, std::map<std::string, std::string>> GetMysqlDbs();
 
 /**
+ * @brief 站点公网访问地址（site.public_base_url）
+ * @details 用于邮件确认/退订等需要绝对链接的场景；为空时由调用方从请求 Host 推导
+ */
+std::string GetPublicBaseUrl();
+
+/**
  * @brief 是否启用 Redis 对象缓存（cache.obj.enabled）
  */
 bool GetObjCacheEnabled();

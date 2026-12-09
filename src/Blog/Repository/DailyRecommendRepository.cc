@@ -2,7 +2,6 @@
 
 #include <Chen/Log/Log.hpp>
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 bool DailyRecommendRepository::HasDate(const std::string& recommend_date, chen::IDB::ptr conn)
 {
@@ -19,7 +18,7 @@ bool DailyRecommendRepository::HasDate(const std::string& recommend_date, chen::
 
     int64_t total = 0;
     if (qb->queryScalarInt64(total, conn) != 0) {
-        ERROR(logger) << "DailyRecommendRepository::HasDate failed, date=" << recommend_date;
+        ERROR(LOG_ROOT()) << "DailyRecommendRepository::HasDate failed, date=" << recommend_date;
         return false;
     }
     return total > 0;
@@ -43,7 +42,7 @@ bool DailyRecommendRepository::ListByDate(
     qb->orderBy("r.rank_no", "ASC");
 
     if (DB::ArticleDailyRecommendInfoDao::QueryByBuilder(rows, qb, conn) != 0) {
-        ERROR(logger) << "DailyRecommendRepository::ListByDate failed, date=" << recommend_date;
+        ERROR(LOG_ROOT()) << "DailyRecommendRepository::ListByDate failed, date=" << recommend_date;
         return false;
     }
     return true;
@@ -58,7 +57,7 @@ bool DailyRecommendRepository::ReplaceDate(
         return false;
     }
     if (DB::ArticleDailyRecommendInfoDao::DeleteByRecommendDate(recommend_date, conn) != 0) {
-        ERROR(logger) << "DailyRecommendRepository::ReplaceDate delete failed, date=" << recommend_date;
+        ERROR(LOG_ROOT()) << "DailyRecommendRepository::ReplaceDate delete failed, date=" << recommend_date;
         return false;
     }
     for (const auto& row : rows) {
@@ -66,8 +65,8 @@ bool DailyRecommendRepository::ReplaceDate(
             continue;
         }
         if (DB::ArticleDailyRecommendInfoDao::Insert(row, conn) != 0) {
-            ERROR(logger) << "DailyRecommendRepository::ReplaceDate insert failed, date=" << recommend_date
-                          << " article_id=" << row->getArticleId();
+            ERROR(LOG_ROOT()) << "DailyRecommendRepository::ReplaceDate insert failed, date=" << recommend_date
+                              << " article_id=" << row->getArticleId();
             return false;
         }
     }

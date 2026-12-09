@@ -17,7 +17,6 @@
 #include <utility>
 #include <vector>
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 static std::map<std::string, std::string> BuildHeaders(const std::string& token, const GitHubConf& conf)
 {
@@ -78,7 +77,7 @@ static bool DoRequestWithRetry(
         if (!result) {
             error = ClientError::ConnectFailed;
             if (attempt + 1 < attempts) {
-                WARN(logger) << "github request retry " << (attempt + 1) << "/" << attempts << " url=" << url;
+                WARN(LOG_ROOT()) << "github request retry " << (attempt + 1) << "/" << attempts << " url=" << url;
                 int64_t backoff = conf.backoff_ms * (attempt + 1);
                 if (backoff > 5000) {
                     backoff = 5000;
@@ -94,7 +93,7 @@ static bool DoRequestWithRetry(
             error = result->result == (int)chen::http::HttpResult::Error::TIMEOUT ? ClientError::Timeout
                                                                                   : ClientError::ConnectFailed;
             if (attempt + 1 < attempts) {
-                WARN(logger) << "github request retry " << (attempt + 1) << "/" << attempts << " url=" << url;
+                WARN(LOG_ROOT()) << "github request retry " << (attempt + 1) << "/" << attempts << " url=" << url;
                 int64_t backoff = conf.backoff_ms * (attempt + 1);
                 if (backoff > 5000) {
                     backoff = 5000;
@@ -132,8 +131,8 @@ static bool DoRequestWithRetry(
         if (status >= 500) {
             error = ClientError::ServerError;
             if (attempt + 1 < attempts) {
-                WARN(logger) << "github request retry " << (attempt + 1) << "/" << attempts << " status=" << status
-                             << " url=" << url;
+                WARN(LOG_ROOT()) << "github request retry " << (attempt + 1) << "/" << attempts << " status=" << status
+                                 << " url=" << url;
                 int64_t backoff = conf.backoff_ms * (attempt + 1);
                 if (backoff > 5000) {
                     backoff = 5000;

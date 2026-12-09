@@ -12,7 +12,6 @@
 #include "../Repository/CommentRepository.hpp"
 #include "../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 static void InvalidateAfterChange(const DB::CommentInfo::ptr& info)
 {
@@ -64,7 +63,7 @@ CommentService::CreateCommentResult CommentService::CreateComment(
     info->setUpdateTime(now);
 
     if (!CommentRepository::Insert(info, db)) {
-        ERROR(logger) << "CreateComment insert failed, article_id=" << input.article_id;
+        ERROR(LOG_ROOT()) << "CreateComment insert failed, article_id=" << input.article_id;
         return CreateCommentResult::DbError;
     }
     CommentRepository::Put(info);
@@ -96,7 +95,7 @@ CommentService::UpdateCommentResult CommentService::UpdateComment(
     info->setContent(content);
     info->setUpdateTime(chen::TimeUtil::GetCurrentSec());
     if (!CommentRepository::Update(info, db)) {
-        ERROR(logger) << "UpdateComment update failed, id=" << comment_id;
+        ERROR(LOG_ROOT()) << "UpdateComment update failed, id=" << comment_id;
         return UpdateCommentResult::DbError;
     }
     CommentRepository::Put(info);
@@ -122,7 +121,7 @@ CommentService::DeleteCommentResult CommentService::DeleteComment(int64_t uid, i
     info->setIsDeleted(1);
     info->setUpdateTime(chen::TimeUtil::GetCurrentSec());
     if (!CommentRepository::Update(info, db)) {
-        ERROR(logger) << "DeleteComment update failed, id=" << comment_id;
+        ERROR(LOG_ROOT()) << "DeleteComment update failed, id=" << comment_id;
         return DeleteCommentResult::DbError;
     }
     CommentRepository::Put(info);
@@ -154,7 +153,7 @@ int64_t CommentService::BatchUpdateStatus(const std::vector<int64_t>& ids, int32
 
     int64_t now = chen::TimeUtil::GetCurrentSec();
     if (!CommentRepository::BatchSetStatus(ids, status, now, db)) {
-        ERROR(logger) << "BatchUpdateStatus executeUpdate fail errno=" << db->getErrno();
+        ERROR(LOG_ROOT()) << "BatchUpdateStatus executeUpdate fail errno=" << db->getErrno();
         return 0;
     }
 
@@ -191,7 +190,7 @@ int64_t CommentService::BatchDelete(const std::vector<int64_t>& ids)
 
     int64_t now = chen::TimeUtil::GetCurrentSec();
     if (!CommentRepository::BatchSoftDelete(ids, now, db)) {
-        ERROR(logger) << "BatchDelete executeUpdate fail errno=" << db->getErrno();
+        ERROR(LOG_ROOT()) << "BatchDelete executeUpdate fail errno=" << db->getErrno();
         return 0;
     }
 
@@ -230,7 +229,7 @@ CommentService::PraiseResult CommentService::TogglePraise(
         existing->setIsDeleted(praising ? 1 : 0);
         existing->setUpdateTime(now);
         if (!CommentPraiseRepository::Update(existing, db)) {
-            ERROR(logger) << "TogglePraise update failed, user=" << uid << " comment=" << comment_id;
+            ERROR(LOG_ROOT()) << "TogglePraise update failed, user=" << uid << " comment=" << comment_id;
             return PraiseResult::DbError;
         }
         CommentPraiseRepository::Put(existing);
@@ -245,7 +244,7 @@ CommentService::PraiseResult CommentService::TogglePraise(
     info->setCreateTime(now);
     info->setUpdateTime(now);
     if (!CommentPraiseRepository::Insert(info, db)) {
-        ERROR(logger) << "TogglePraise insert failed, user=" << uid << " comment=" << comment_id;
+        ERROR(LOG_ROOT()) << "TogglePraise insert failed, user=" << uid << " comment=" << comment_id;
         return PraiseResult::DbError;
     }
     CommentPraiseRepository::Put(info);

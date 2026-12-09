@@ -16,6 +16,8 @@
 #include "DB/AssignmentUserRelInfo.hpp"
 #include "DB/BackupRecordInfo.hpp"
 #include "DB/BadgeInfo.hpp"
+#include "DB/BookmarkFolderInfo.hpp"
+#include "DB/BookmarkInfo.hpp"
 #include "DB/BugInfo.hpp"
 #include "DB/CategoryInfo.hpp"
 #include "DB/CommentInfo.hpp"
@@ -26,14 +28,18 @@
 #include "DB/ExportRecordInfo.hpp"
 #include "DB/HelpFaqsInfo.hpp"
 #include "DB/LabelInfo.hpp"
+#include "DB/MediaFileInfo.hpp"
+#include "DB/MediaFolderInfo.hpp"
 #include "DB/NotificationInfo.hpp"
 #include "DB/OrganizationApplyInfo.hpp"
 #include "DB/OrganizationInfo.hpp"
 #include "DB/OrganizationRepoPrsInfo.hpp"
 #include "DB/OrganizationReposInfo.hpp"
 #include "DB/OrganizationUserRelInfo.hpp"
+#include "DB/ReadLaterInfo.hpp"
 #include "DB/RequirementInfo.hpp"
 #include "DB/ResourceInfo.hpp"
+#include "DB/SubscriptionInfo.hpp"
 #include "DB/SystemSettingsInfo.hpp"
 #include "DB/TaskInfo.hpp"
 #include "DB/UserAiConfigInfo.hpp"
@@ -45,7 +51,6 @@
 #include "DB/UserPasskeyInfo.hpp"
 #include "DB/UserRecoveryCodeInfo.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 bool DBManager::CreateAllTables()
 {
@@ -53,13 +58,13 @@ bool DBManager::CreateAllTables()
     for (const auto& params : mysql_dbs | std::views::values) {
         auto mysql = std::make_shared<chen::MySQL>(params);
         if (!mysql->connect()) {
-            ERROR(logger) << "connect mysql failed";
+            ERROR(LOG_ROOT()) << "connect mysql failed";
             return false;
         }
 
 #define XX(class_name, table_name)                                                                                     \
     if (DB::class_name::CreateTableMySQL(mysql)) {                                                                     \
-        ERROR(logger) << "create " table_name " table failed";                                                         \
+        ERROR(LOG_ROOT()) << "create " table_name " table failed";                                                     \
         return false;                                                                                                  \
     }
         XX(EmailVerificationInfoDao, "email_verification")
@@ -82,6 +87,12 @@ bool DBManager::CreateAllTables()
         XX(NotificationInfoDao, "notification")
         XX(UserFollowRelInfoDao, "user_follow_rel")
         XX(ArticlePraiseRelInfoDao, "article_praise_rel")
+        XX(BookmarkFolderInfoDao, "bookmark_folder")
+        XX(BookmarkInfoDao, "bookmark")
+        XX(ReadLaterInfoDao, "read_later")
+        XX(SubscriptionInfoDao, "subscription")
+        XX(MediaFolderInfoDao, "media_folder")
+        XX(MediaFileInfoDao, "media_file")
         XX(BackupRecordInfoDao, "backup_record")
         XX(ExportRecordInfoDao, "export_record")
         XX(CommentInfoDao, "comment")
@@ -108,18 +119,18 @@ bool DBManager::CreateAllTables()
 
 bool DBManager::MigrateAllTables()
 {
-    INFO(logger) << "migrate database begin";
+    INFO(LOG_ROOT()) << "migrate database begin";
 
     const auto mysql_dbs = GetMysqlDbs();
     for (const auto& params : mysql_dbs | std::views::values) {
         auto mysql = std::make_shared<chen::MySQL>(params);
         if (!mysql->connect()) {
-            ERROR(logger) << "connect mysql failed";
+            ERROR(LOG_ROOT()) << "connect mysql failed";
             return false;
         }
 #define XX(clazz)                                                                                                      \
     if (DB::clazz::MigrateTableMySQL(mysql) != 0) {                                                                    \
-        ERROR(logger) << "migrate table mysql failed";                                                                 \
+        ERROR(LOG_ROOT()) << "migrate table mysql failed";                                                             \
         return false;                                                                                                  \
     }
         XX(EmailVerificationInfoDao)
@@ -142,6 +153,12 @@ bool DBManager::MigrateAllTables()
         XX(NotificationInfoDao)
         XX(UserFollowRelInfoDao)
         XX(ArticlePraiseRelInfoDao)
+        XX(BookmarkFolderInfoDao)
+        XX(BookmarkInfoDao)
+        XX(ReadLaterInfoDao)
+        XX(SubscriptionInfoDao)
+        XX(MediaFolderInfoDao)
+        XX(MediaFileInfoDao)
         XX(CommentInfoDao)
         XX(CommentPraiseRelInfoDao)
         XX(ConversationInfoDao)
@@ -161,7 +178,7 @@ bool DBManager::MigrateAllTables()
         XX(UserPasskeyInfoDao)
         XX(UserRecoveryCodeInfoDao)
 #undef XX
-        INFO(logger) << "migrate database end";
+        INFO(LOG_ROOT()) << "migrate database end";
     }
 
     return true;

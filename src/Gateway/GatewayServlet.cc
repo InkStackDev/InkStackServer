@@ -23,7 +23,6 @@
 #include <utility>
 #include <vector>
 
-static chen::Logger::ptr logger = LOG_ROOT();
 static std::atomic<uint64_t> s_ws_rx_bytes{0};
 static std::atomic<uint64_t> s_ws_tx_bytes{0};
 
@@ -92,8 +91,7 @@ static void PresenceAdd(int64_t uid, const std::string& device_id)
     chen::RedisUtil::Cmd(
         g_gateway_redis_name->getValue(), "sadd ws:user:%lld %s", static_cast<long long>(uid), member.c_str());
     chen::RedisUtil::Cmd(g_gateway_redis_name->getValue(), "sadd ws:online:users %lld", static_cast<long long>(uid));
-    chen::RedisUtil::Cmd(
-        g_gateway_redis_name->getValue(), "sadd ws:online:devices %s", device_id.c_str());
+    chen::RedisUtil::Cmd(g_gateway_redis_name->getValue(), "sadd ws:online:devices %s", device_id.c_str());
     chen::RedisUtil::Cmd(
         g_gateway_redis_name->getValue(), "sadd ws:owner:%lld %u", static_cast<long long>(uid), peer_id);
 }
@@ -109,8 +107,7 @@ static void PresenceRemove(int64_t uid, const std::string& device_id, bool remov
     chen::RedisUtil::Cmd(
         g_gateway_redis_name->getValue(), "srem ws:user:%lld %s", static_cast<long long>(uid), member.c_str());
     chen::RedisUtil::Cmd(g_gateway_redis_name->getValue(), "del %s", PresenceDeviceKey(device_id).c_str());
-    chen::RedisUtil::Cmd(
-        g_gateway_redis_name->getValue(), "srem ws:online:devices %s", device_id.c_str());
+    chen::RedisUtil::Cmd(g_gateway_redis_name->getValue(), "srem ws:online:devices %s", device_id.c_str());
 
     if (!PresenceUserOnline(uid)) {
         chen::RedisUtil::Cmd(
@@ -538,7 +535,7 @@ void GatewayBroadcastPresence()
     Json::Value presence;
     presence["channel"] = "presence";
     presence["type"] = "online_count";
-    presence["count"] = static_cast<Json::Int64>(GatewayOnlineUserCount());
+    presence["count"] = GatewayOnlineUserCount();
     g_connections.broadcast(chen::JsonUtil::ToString(presence));
 }
 
@@ -635,7 +632,7 @@ public:
         const std::string session_id = header->getCookie("SESSIONID");
         int64_t uid = 0;
         if (!ResolveSession(session_id, uid)) {
-            INFO(logger) << "[GatewayWS] onConnect rejected: invalid session";
+            INFO(LOG_ROOT()) << "[GatewayWS] onConnect rejected: invalid session";
             SendError(session, NOT_LOGIN, "Please login first");
             return -1;
         }
@@ -661,11 +658,11 @@ public:
         connected["type"] = "connected";
         connected["uid"] = uid;
         connected["device_id"] = device_id;
-        connected["online_users"] = static_cast<Json::Int64>(GatewayOnlineUserCount());
+        connected["online_users"] = GatewayOnlineUserCount();
         SendFrame(session, chen::JsonUtil::ToString(connected));
 
         GatewayBroadcastPresence();
-        INFO(logger) << "[GatewayWS] onConnect OK: uid=" << uid << " device=" << device_id.substr(0, 12);
+        INFO(LOG_ROOT()) << "[GatewayWS] onConnect OK: uid=" << uid << " device=" << device_id.substr(0, 12);
         return 0;
     }
 
@@ -739,16 +736,16 @@ public:
             const bool recipient_online = rsp.RecipientOnline || GatewayIsUserOnline(rsp.PeerId);
 
             Json::Value message;
-            message["id"] = static_cast<Json::Int64>(rsp.MessageId);
+            message["id"] = rsp.MessageId;
             message["from_me"] = true;
             message["text"] = rsp.MessageText;
-            message["create_time"] = static_cast<Json::Int64>(rsp.MessageCreateTime);
+            message["create_time"] = rsp.MessageCreateTime;
 
             Json::Value ack;
             ack["channel"] = "chat";
             ack["type"] = "message_ack";
             ack["client_id"] = client_id;
-            ack["conversation_id"] = static_cast<Json::Int64>(rsp.ConversationId);
+            ack["conversation_id"] = rsp.ConversationId;
             ack["message"] = message;
             ack["recipient_online"] = recipient_online;
             SendFrame(session, chen::JsonUtil::ToString(ack));
@@ -786,10 +783,10 @@ void InstallGatewayWsServlet(chen::http::WSServer::ptr server)
 
     chen::http::ServletDispatch::ptr dispatch = server->getWSServletDispatch();
     if (!dispatch) {
-        ERROR(logger) << "GatewayWsServlet: null WS servlet dispatch";
+        ERROR(LOG_ROOT()) << "GatewayWsServlet: null WS servlet dispatch";
         return;
     }
 
     dispatch->addServlet("/ws/v1/session", std::make_shared<GatewayWsServlet>());
-    INFO(logger) << "GatewayWsServlet installed at /ws/v1/session";
+    INFO(LOG_ROOT()) << "GatewayWsServlet installed at /ws/v1/session";
 }

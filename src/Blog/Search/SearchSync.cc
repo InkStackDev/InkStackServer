@@ -25,7 +25,6 @@
 #include "../Repository/ArticleRepository.hpp"
 #include "../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 static bool ParseDirtyValue(const std::string& value, int32_t& op, int64_t& ts)
 {
@@ -45,14 +44,14 @@ bool SearchSync::init()
     const SearchConf conf = GetSearchConf();
     enabled_.store(conf.enabled);
     if (!enabled_.load()) {
-        INFO(logger) << "search client disabled";
+        INFO(LOG_ROOT()) << "search client disabled";
         return true;
     }
 
     stopped_.store(false);
     auto iom = chen::IOManager::GetThis();
     if (!iom) {
-        ERROR(logger) << "search client init failed: no IOManager";
+        ERROR(LOG_ROOT()) << "search client init failed: no IOManager";
         enabled_.store(false);
         return false;
     }
@@ -75,7 +74,7 @@ bool SearchSync::init()
         },
         true);
     wake();
-    INFO(logger) << "search client initialized, hub=" << conf.hub_address;
+    INFO(LOG_ROOT()) << "search client initialized, hub=" << conf.hub_address;
     return true;
 }
 
@@ -143,8 +142,8 @@ void SearchSync::syncLoop()
                     break;
                 }
                 if (!stats.Ready || stats.IndexVersion != SS_SEARCH_INDEX_VERSION) {
-                    INFO(logger) << "search index not ready, ready=" << stats.Ready << " version=" << stats.IndexVersion
-                                 << ", start snapshot";
+                    INFO(LOG_ROOT()) << "search index not ready, ready=" << stats.Ready
+                                     << " version=" << stats.IndexVersion << ", start snapshot";
                     if (!runSnapshot()) {
                         last_stats_ms_.store(0);
                         break;
@@ -156,11 +155,11 @@ void SearchSync::syncLoop()
             flushDirty();
         } while (0);
     } catch (const std::exception& e) {
-        ERROR(logger) << "search sync loop failed: " << e.what();
+        ERROR(LOG_ROOT()) << "search sync loop failed: " << e.what();
         last_stats_ms_.store(0);
         client_.Close();
     } catch (...) {
-        ERROR(logger) << "search sync loop failed: unknown error";
+        ERROR(LOG_ROOT()) << "search sync loop failed: unknown error";
         last_stats_ms_.store(0);
         client_.Close();
     }
@@ -217,7 +216,7 @@ void SearchSync::cacheDirty(uint64_t article_id, const DirtyEntry& entry)
         GetRedisPoolName(), "eval %s 1 %s %llu %lld %s", kCacheScript, conf.dirty_key.c_str(),
         (unsigned long long)article_id, (long long)entry.ts, value.c_str());
     if (!rpy) {
-        WARN(logger) << "cache dirty article to redis failed, article_id=" << article_id;
+        WARN(LOG_ROOT()) << "cache dirty article to redis failed, article_id=" << article_id;
     }
 }
 
@@ -317,7 +316,7 @@ bool SearchSync::flushDirty()
     }
 
     if (!GetDB()) {
-        WARN(logger) << "flush search dirty failed: no db connection";
+        WARN(LOG_ROOT()) << "flush search dirty failed: no db connection";
         return false;
     }
 
@@ -355,7 +354,7 @@ bool SearchSync::flushDirty()
             } else if (missing) {
                 rt = client_.Remove(article_id, entry.ts);
             } else {
-                WARN(logger) << "build search doc failed, retry later, article_id=" << article_id;
+                WARN(LOG_ROOT()) << "build search doc failed, retry later, article_id=" << article_id;
                 return false;
             }
         }
@@ -381,7 +380,7 @@ bool SearchSync::runSnapshot()
     // 全量重建只允许一个 worker 执行，避免多 worker 同时推快照
     RedisLease lease("search:snapshot", 1800);
     if (!lease.TryAcquire()) {
-        INFO(logger) << "search snapshot is running on another worker, skip";
+        INFO(LOG_ROOT()) << "search snapshot is running on another worker, skip";
         return true;
     }
 
@@ -392,7 +391,7 @@ bool SearchSync::runSnapshot()
         int64_t started_at = static_cast<int64_t>(chen::TimeUtil::GetCurrentMs());
         int32_t rt = client_.RebuildBegin(snapshot_id, started_at);
         if (rt != SEARCH_OK) {
-            WARN(logger) << "search rebuild begin rejected, code=" << rt;
+            WARN(LOG_ROOT()) << "search rebuild begin rejected, code=" << rt;
             return false;
         }
 
@@ -407,7 +406,7 @@ bool SearchSync::runSnapshot()
             }
             int32_t code = client_.RebuildDocs(snapshot_id, batch);
             if (code != SEARCH_OK) {
-                WARN(logger) << "search rebuild docs rejected, snapshot_id=" << snapshot_id << ", code=" << code;
+                WARN(LOG_ROOT()) << "search rebuild docs rejected, snapshot_id=" << snapshot_id << ", code=" << code;
                 return false;
             }
             total_docs += batch.size();
@@ -427,18 +426,18 @@ bool SearchSync::runSnapshot()
 
         while (true) {
             if (stopped_.load()) {
-                WARN(logger) << "search snapshot aborted: client stopped";
+                WARN(LOG_ROOT()) << "search snapshot aborted: client stopped";
                 return false;
             }
             auto db = GetDB();
             if (!db) {
-                ERROR(logger) << "search snapshot failed: no db connection";
+                ERROR(LOG_ROOT()) << "search snapshot failed: no db connection";
                 return false;
             }
 
             std::vector<DB::ArticleInfo::ptr> infos;
             if (!ArticleQueryRepository::ListSnapshotAfter(last_id, page_size, infos, db)) {
-                ERROR(logger) << "search snapshot query article failed, last_id=" << last_id;
+                ERROR(LOG_ROOT()) << "search snapshot query article failed, last_id=" << last_id;
                 return false;
             }
             if (infos.empty()) {
@@ -454,7 +453,7 @@ bool SearchSync::runSnapshot()
             std::map<int64_t, std::vector<uint64_t>> category_map;
             std::vector<DB::ArticleCategoryRelInfo::ptr> categories;
             if (!ArticleCategoryRelRepository::ListByArticles(categories, ids, db)) {
-                ERROR(logger) << "search snapshot query category rel failed";
+                ERROR(LOG_ROOT()) << "search snapshot query category rel failed";
                 return false;
             }
             for (auto& rel : categories) {
@@ -464,7 +463,7 @@ bool SearchSync::runSnapshot()
             std::map<int64_t, std::vector<uint64_t>> label_map;
             std::vector<DB::ArticleLabelRelInfo::ptr> labels;
             if (!ArticleLabelRelRepository::ListByArticles(labels, ids, db)) {
-                ERROR(logger) << "search snapshot query label rel failed";
+                ERROR(LOG_ROOT()) << "search snapshot query label rel failed";
                 return false;
             }
             for (auto& rel : labels) {
@@ -519,14 +518,14 @@ bool SearchSync::runSnapshot()
         int64_t finished_at = static_cast<int64_t>(chen::TimeUtil::GetCurrentMs());
         int32_t commit_rt = client_.RebuildCommit(snapshot_id, finished_at);
         if (commit_rt != SEARCH_OK) {
-            WARN(logger) << "search rebuild commit rejected, snapshot_id=" << snapshot_id << ", code=" << commit_rt;
+            WARN(LOG_ROOT()) << "search rebuild commit rejected, snapshot_id=" << snapshot_id << ", code=" << commit_rt;
             return false;
         }
 
-        INFO(logger) << "search snapshot done, snapshot_id=" << snapshot_id << ", docs=" << total_docs;
+        INFO(LOG_ROOT()) << "search snapshot done, snapshot_id=" << snapshot_id << ", docs=" << total_docs;
         return true;
     } catch (const std::exception& e) {
-        WARN(logger) << "search snapshot failed: " << e.what();
+        WARN(LOG_ROOT()) << "search snapshot failed: " << e.what();
         client_.Close();
         return false;
     }

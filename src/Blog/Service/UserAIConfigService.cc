@@ -6,7 +6,6 @@
 #include "../Repository/UserAIConfigRepository.hpp"
 #include "../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 DB::UserAiConfigInfo::ptr UserAIConfigService::Get(int64_t user_id)
 {
@@ -24,7 +23,7 @@ bool UserAIConfigService::Save(DB::UserAiConfigInfo::ptr info)
     }
     auto db = GetDB();
     if (!db) {
-        ERROR(logger) << "Get DB connection fail";
+        ERROR(LOG_ROOT()) << "Get DB connection fail";
         return false;
     }
 
@@ -35,7 +34,7 @@ bool UserAIConfigService::Save(DB::UserAiConfigInfo::ptr info)
     }
 
     if (!UserAIConfigRepository::InsertOrUpdate(info, db)) {
-        ERROR(logger) << "UserAIConfigService::Save failed, user_id=" << info->getUserId();
+        ERROR(LOG_ROOT()) << "UserAIConfigService::Save failed, user_id=" << info->getUserId();
         return false;
     }
 

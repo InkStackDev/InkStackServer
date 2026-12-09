@@ -10,7 +10,6 @@
 #include "../../Util/TotpUtil.hpp"
 #include "../../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 /// Redis 2FA 临时凭证 key 前缀（5分钟有效）
 static const char* k2faPendingPrefix = "2fa_pending:";
@@ -73,7 +72,7 @@ int32_t User2FAVerifyServlet::handle(
             result->setErrno(ret);
             break;
         }
-        INFO(logger) << "2fa login user=" << info->getId();
+        INFO(LOG_ROOT()) << "2fa login user=" << info->getId();
     } while (0);
     response->setBody(result->toJsonString());
     return 0;

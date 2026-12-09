@@ -1,0 +1,15 @@
+<table name="read_later" namespace="DB" db="mysql" desc="用户稍后读">
+    <columns>
+        <column name="id" type="int64" auto_increment="true" desc="主键ID"/>
+        <column name="user_id" type="int64" desc="用户ID"/>
+        <column name="article_id" type="int64" desc="文章ID"/>
+        <column name="is_read" type="int32" default="0" desc="是否已读：0 未读、1 已读"/>
+        <column name="create_time" type="datetime" default="current_timestamp" desc="加入时间"/>
+        <column name="update_time" type="datetime" update="current_timestamp" desc="更新时间"/>
+    </columns>
+    <indexs>
+        <index name="pk" cols="id" type="pk"/>
+        <index name="uniq_user_article" cols="user_id,article_id" type="uniq"/>
+        <index name="idx_user" cols="user_id" type="index"/>
+    </indexs>
+</table>

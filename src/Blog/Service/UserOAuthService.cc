@@ -8,7 +8,6 @@
 #include "../Repository/UserOAuthRepository.hpp"
 #include "../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 DB::UserOauthInfo::ptr UserOAuthService::GetByOpenId(const std::string& provider, const std::string& open_id)
 {
@@ -26,7 +25,7 @@ int UserOAuthService::Bind(
     }
     auto db = GetDB();
     if (!db) {
-        ERROR(logger) << "bind: GetDB failed";
+        ERROR(LOG_ROOT()) << "bind: GetDB failed";
         return -1;
     }
     auto info = std::make_shared<DB::UserOauthInfo>();
@@ -38,8 +37,8 @@ int UserOAuthService::Bind(
     info->setCreateTime(now);
     info->setUpdateTime(now);
     if (!UserOAuthRepository::Insert(info, db)) {
-        ERROR(logger) << "bind: Insert failed"
-                      << ", errstr=" << db->getErrStr() << ", errno=" << db->getErrno();
+        ERROR(LOG_ROOT()) << "bind: Insert failed"
+                          << ", errstr=" << db->getErrStr() << ", errno=" << db->getErrno();
         return -1;
     }
     return 0;

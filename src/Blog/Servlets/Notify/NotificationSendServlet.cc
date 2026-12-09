@@ -11,7 +11,6 @@
 #include "../../Service/UserQueryService.hpp"
 #include <vector>
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 NotificationSendServlet::NotificationSendServlet()
     : BlogLoginedServlet("NotificationSendServlet")
@@ -115,8 +114,8 @@ int32_t NotificationSendServlet::handle(
                 BroadcastNotification(msg);
             });
 
-            INFO(logger) << "[NOTIFY] broadcast scheduled: type=" << type << " title=" << title
-                         << " count=" << user_ids.size();
+            INFO(LOG_ROOT()) << "[NOTIFY] broadcast scheduled: type=" << type << " title=" << title
+                             << " count=" << user_ids.size();
         } else if (target == "users") {
             std::string user_ids_str = request->getParam("user_ids");
             if (user_ids_str.empty()) {
@@ -148,8 +147,8 @@ int32_t NotificationSendServlet::handle(
                     sent++;
                 }
             }
-            INFO(logger) << "[NOTIFY] send to users: count=" << ids.size() << " sent=" << sent << " type=" << type
-                         << " title=" << title;
+            INFO(LOG_ROOT()) << "[NOTIFY] send to users: count=" << ids.size() << " sent=" << sent << " type=" << type
+                             << " title=" << title;
         } else {
             result->setErrno(NOTIFICATION_INVALID_TARGET);
             break;

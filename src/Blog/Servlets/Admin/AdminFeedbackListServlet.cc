@@ -8,7 +8,6 @@
 
 #include <Chen/Log/Log.hpp>
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 AdminFeedbackListServlet::AdminFeedbackListServlet()
     : BlogAdminServlet("AdminFeedbackListServlet")

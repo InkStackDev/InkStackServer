@@ -1,18 +1,15 @@
 #include "ConversationService.hpp"
 
-#include <algorithm>
 #include <memory>
-#include <mutex>
 
 #include <Chen/Log/Log.hpp>
 #include <Chen/Util/TimeUtil.hpp>
 
+#include "../../Common/FiberMutex.hpp"
 #include "../Repository/ConversationMessageRepository.hpp"
 #include "../Repository/ConversationRepository.hpp"
-#include "../../Common/FiberMutex.hpp"
 #include "../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 /// 会话读改写锁（未读数、隐藏标志），避免同一 worker 内并发丢更新
 static FiberMutex g_conversation_mutex;
@@ -25,7 +22,7 @@ DB::ConversationInfo::ptr ConversationService::GetOrCreate(int64_t uid_a, int64_
     FiberMutex::Lock lock(g_conversation_mutex);
     auto db = GetDB();
     if (!db) {
-        ERROR(logger) << "GetOrCreate: get db failed";
+        ERROR(LOG_ROOT()) << "GetOrCreate: get db failed";
         return nullptr;
     }
 
@@ -51,7 +48,7 @@ DB::ConversationInfo::ptr ConversationService::GetOrCreate(int64_t uid_a, int64_
             // 并发下唯一索引冲突时回查
             conv = ConversationRepository::GetByUsers(uid_a, uid_b, db);
             if (!conv) {
-                ERROR(logger) << "GetOrCreate insert failed, a=" << uid_a << " b=" << uid_b;
+                ERROR(LOG_ROOT()) << "GetOrCreate insert failed, a=" << uid_a << " b=" << uid_b;
             }
             return conv;
         }
@@ -120,12 +117,12 @@ DB::ConversationMessageInfo::ptr ConversationService::SendMessage(
     FiberMutex::Lock lock(g_conversation_mutex);
     auto db = GetDB();
     if (!db) {
-        ERROR(logger) << "SendMessage: get db failed";
+        ERROR(LOG_ROOT()) << "SendMessage: get db failed";
         return nullptr;
     }
     auto trans = db->openTransaction();
     if (!trans) {
-        ERROR(logger) << "SendMessage: open transaction failed";
+        ERROR(LOG_ROOT()) << "SendMessage: open transaction failed";
         return nullptr;
     }
 
@@ -141,14 +138,14 @@ DB::ConversationMessageInfo::ptr ConversationService::SendMessage(
     msg->setUpdateTime(now);
 
     if (!ConversationMessageRepository::Insert(msg, db)) {
-        ERROR(logger) << "SendMessage insert failed, conversation_id=" << conversation_id;
+        ERROR(LOG_ROOT()) << "SendMessage insert failed, conversation_id=" << conversation_id;
         trans->rollback();
         return nullptr;
     }
 
     auto conv = ConversationRepository::Get(conversation_id, db);
     if (!conv) {
-        ERROR(logger) << "SendMessage conversation not found, id=" << conversation_id;
+        ERROR(LOG_ROOT()) << "SendMessage conversation not found, id=" << conversation_id;
         trans->rollback();
         return nullptr;
     }
@@ -171,12 +168,12 @@ DB::ConversationMessageInfo::ptr ConversationService::SendMessage(
         }
     }
     if (!ConversationRepository::Update(conv, db)) {
-        ERROR(logger) << "SendMessage update conversation failed, id=" << conversation_id;
+        ERROR(LOG_ROOT()) << "SendMessage update conversation failed, id=" << conversation_id;
         trans->rollback();
         return nullptr;
     }
     if (!trans->commit()) {
-        ERROR(logger) << "SendMessage commit failed";
+        ERROR(LOG_ROOT()) << "SendMessage commit failed";
         return nullptr;
     }
 
@@ -209,7 +206,7 @@ bool ConversationService::MarkRead(int64_t conversation_id, int64_t uid)
     }
 
     if (!ConversationMessageRepository::MarkConversationRead(conversation_id, uid, db)) {
-        ERROR(logger) << "MarkRead messages update failed, conversation_id=" << conversation_id;
+        ERROR(LOG_ROOT()) << "MarkRead messages update failed, conversation_id=" << conversation_id;
     }
     ConversationRepository::Put(conv);
     return true;

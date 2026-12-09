@@ -10,7 +10,6 @@
 #include "../../Config/AppConfig.hpp"
 #include "../../Service/ResourceService.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 static const int64_t MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB文件大小限制
 
 // 安全处理文件名，移除危险字符
@@ -102,7 +101,7 @@ int32_t FileDownloadServlet::handle(
             result->setErrno(ACCESS_DENIED);
             break;
         }
-        INFO(logger) << "File download: " << res_info->getPath();
+        INFO(LOG_ROOT()) << "File download: " << res_info->getPath();
 
         // 设置安全的响应头
         response->setHeader("Content-Disposition", "attachment; filename=\"" + safe_file_name + "\"");
@@ -178,8 +177,8 @@ int32_t FileDownloadServlet::handle(
         response->setBody(result->toJsonString());
     }
     const std::string& content = response->getBody();
-    INFO(logger) << "File downloaded: " << request->getParam("file_name") << " (Size: " << content.size()
-                 << " bytes -- " << (1.0 * content.size() / 1024) << " kb -- " << (1.0 * content.size() / (1024 * 1024))
+    INFO(LOG_ROOT()) << "File downloaded: " << request->getParam("file_name") << " (Size: " << content.size()
+                     << " bytes -- " << (1.0 * content.size() / 1024) << " kb -- " << (1.0 * content.size() / (1024 * 1024))
                  << " mb)";
     return 0;
 }

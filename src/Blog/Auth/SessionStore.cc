@@ -13,7 +13,6 @@
 // SDK 的 SessionDataMgr 只做进程内缓存，不提供 Redis 持久化；
 // 这里用 Redis 保存服务端会话，Cookie 只保存随机 SESSIONID。
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 /// 会话 key 前缀
 static const char* kSessionKeyPrefix = "auth:sess:";
@@ -91,12 +90,12 @@ std::string SessionStore::Create(
     try {
         random = chen::EncryptorUtil::GenerateRandomKey(32);
     } catch (...) {
-        ERROR(logger) << "generate session random failed";
+        ERROR(LOG_ROOT()) << "generate session random failed";
         return "";
     }
     std::string session_id = chen::StringUtil::HexEncode(random, false);
     if (session_id.empty()) {
-        ERROR(logger) << "generate session id failed";
+        ERROR(LOG_ROOT()) << "generate session id failed";
         return "";
     }
 
@@ -108,7 +107,7 @@ std::string SessionStore::Create(
         GetRedisPoolName(), "hmset %s uid %lld ip %s ua %s created_at %lld last_seen %lld expires_at %lld", key.c_str(),
         uid, ip.c_str(), user_agent.c_str(), now, now, expires_at);
     if (!rpy) {
-        ERROR(logger) << "create session failed uid=" << uid;
+        ERROR(LOG_ROOT()) << "create session failed uid=" << uid;
         return "";
     }
 

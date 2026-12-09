@@ -12,7 +12,6 @@
 #include "../Repository/SystemSettingsRepository.hpp"
 #include "../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 static const char* kSettingsVersionKey = "settings:version";
 /// 校验远端版本的最小间隔（毫秒）
@@ -40,7 +39,7 @@ DB::SystemSettingsInfo::ptr SystemSettingsService::loadFromDb(int64_t remote_ver
 {
     auto db = GetDB();
     if (!db) {
-        ERROR(logger) << "Get DB connection fail";
+        ERROR(LOG_ROOT()) << "Get DB connection fail";
         return nullptr;
     }
 
@@ -50,7 +49,7 @@ DB::SystemSettingsInfo::ptr SystemSettingsService::loadFromDb(int64_t remote_ver
         info = std::make_shared<DB::SystemSettingsInfo>();
         info->setId(1);
         if (!SystemSettingsRepository::Insert(info, db)) {
-            ERROR(logger) << "SystemSettingsService insert default row fail";
+            ERROR(LOG_ROOT()) << "SystemSettingsService insert default row fail";
             return info;
         }
     }
@@ -110,7 +109,7 @@ bool SystemSettingsService::update(DB::SystemSettingsInfo::ptr info)
     std::unique_lock<std::mutex> lock(mutex_);
     auto db = GetDB();
     if (!db) {
-        ERROR(logger) << "Get DB connection fail";
+        ERROR(LOG_ROOT()) << "Get DB connection fail";
         return false;
     }
 
@@ -124,7 +123,8 @@ bool SystemSettingsService::update(DB::SystemSettingsInfo::ptr info)
         info->setUpdatedAt(now_sec);
     }
     if (!SystemSettingsRepository::InsertOrUpdate(info, db)) {
-        ERROR(logger) << "SystemSettingsService update fail, errno=" << db->getErrno() << " errstr=" << db->getErrStr();
+        ERROR(LOG_ROOT()) << "SystemSettingsService update fail, errno=" << db->getErrno()
+                          << " errstr=" << db->getErrStr();
         return false;
     }
 

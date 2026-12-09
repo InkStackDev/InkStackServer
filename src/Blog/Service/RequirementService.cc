@@ -11,7 +11,6 @@
 #include "../Repository/RequirementRepository.hpp"
 #include "../Util/Util.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 RequirementService::ViewResult RequirementService::GetDetail(
     const Viewer& viewer,
@@ -115,7 +114,7 @@ RequirementService::SaveResult RequirementService::Save(
     info->setUpdateTime(chen::TimeUtil::GetCurrentSec());
 
     if (!RequirementRepository::InsertOrUpdate(info, db)) {
-        ERROR(logger) << "RequirementService::Save failed, id=" << input.id << " org=" << input.org_id;
+        ERROR(LOG_ROOT()) << "RequirementService::Save failed, id=" << input.id << " org=" << input.org_id;
         return SaveResult::DbError;
     }
     out = info;
@@ -172,13 +171,13 @@ RequirementService::DeleteResult RequirementService::DeleteMany(
         info->setIsDeleted(1);
         info->setUpdateTime(now);
         if (!RequirementRepository::Update(info, db)) {
-            ERROR(logger) << "RequirementService::DeleteMany update failed, id=" << info->getId();
+            ERROR(LOG_ROOT()) << "RequirementService::DeleteMany update failed, id=" << info->getId();
             trans->rollback();
             return DeleteResult::DbError;
         }
     }
     if (!trans->commit()) {
-        ERROR(logger) << "RequirementService::DeleteMany commit failed";
+        ERROR(LOG_ROOT()) << "RequirementService::DeleteMany commit failed";
         return DeleteResult::DbError;
     }
     return DeleteResult::Ok;

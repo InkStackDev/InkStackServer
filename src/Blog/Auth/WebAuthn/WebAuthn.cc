@@ -8,13 +8,12 @@
 #include <Chen/Util/StringUtil.hpp>
 #include <Chen/Util/TypeUtil.hpp>
 
+#include "../../../Common/ErrorCodes.hpp"
 #include "../../Config/AppConfig.hpp"
 #include "../../Config/AuthConfig.hpp"
-#include "../../../Common/ErrorCodes.hpp"
 #include "Cbor.hpp"
 #include "Cose.hpp"
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 constexpr const char* kRegistrationChallengePrefix = "webauthn:reg:";
 constexpr const char* kAuthenticationChallengePrefix = "webauthn:auth:";
@@ -327,7 +326,7 @@ int32_t WebAuthnService::VerifyRegistration(
         return WEBAUTHN_ORIGIN_MISMATCH;
     }
     if (chen::StringUtil::Trim(client_data.origin, kTrimChars) != Origin()) {
-        WARN(logger) << "webauthn origin mismatch expected=" << Origin() << " got=" << client_data.origin;
+        WARN(LOG_ROOT()) << "webauthn origin mismatch expected=" << Origin() << " got=" << client_data.origin;
         return WEBAUTHN_ORIGIN_MISMATCH;
     }
 
@@ -353,7 +352,7 @@ int32_t WebAuthnService::VerifyRegistration(
     }
     if (fmt->bytes != "none") {
         // 请求的是 attestation=none；这里不建立证书链信任，只记录实际格式。
-        INFO(logger) << "webauthn registration fmt=" << fmt->bytes << " uid=" << uid;
+        INFO(LOG_ROOT()) << "webauthn registration fmt=" << fmt->bytes << " uid=" << uid;
     }
 
     WebAuthnAuthData auth_data;
@@ -435,8 +434,8 @@ int32_t WebAuthnService::VerifyRegistration(
         passkey_name = "Passkey";
     }
 
-    INFO(logger) << "webauthn registration verified uid=" << uid << " alg=" << result.alg
-                 << " credential=" << result.credential_id;
+    INFO(LOG_ROOT()) << "webauthn registration verified uid=" << uid << " alg=" << result.alg
+                     << " credential=" << result.credential_id;
     return 0;
 }
 
@@ -564,7 +563,7 @@ int32_t WebAuthnService::VerifyAuthentication(
         return WEBAUTHN_ORIGIN_MISMATCH;
     }
     if (chen::StringUtil::Trim(client_data.origin, kTrimChars) != Origin()) {
-        WARN(logger) << "webauthn assertion origin mismatch expected=" << Origin() << " got=" << client_data.origin;
+        WARN(LOG_ROOT()) << "webauthn assertion origin mismatch expected=" << Origin() << " got=" << client_data.origin;
         return WEBAUTHN_ORIGIN_MISMATCH;
     }
 
@@ -653,14 +652,14 @@ int32_t WebAuthnService::VerifyAuthentication(
     }
     std::string signed_data = auth_data_raw + client_data_hash;
     if (!VerifySignature(cose_key, signed_data, signature)) {
-        WARN(logger) << "webauthn signature verify failed uid=" << uid << " credential=" << credential_id;
+        WARN(LOG_ROOT()) << "webauthn signature verify failed uid=" << uid << " credential=" << credential_id;
         return WEBAUTHN_VERIFY_FAILED;
     }
 
     if (stored_sign_count > 0 && auth_data.sign_count > 0
         && static_cast<int64_t>(auth_data.sign_count) <= stored_sign_count) {
-        WARN(logger) << "webauthn sign counter regression uid=" << uid << " stored=" << stored_sign_count
-                     << " got=" << auth_data.sign_count;
+        WARN(LOG_ROOT()) << "webauthn sign counter regression uid=" << uid << " stored=" << stored_sign_count
+                         << " got=" << auth_data.sign_count;
         return WEBAUTHN_VERIFY_FAILED;
     }
 
@@ -669,6 +668,6 @@ int32_t WebAuthnService::VerifyAuthentication(
     result.user_verified = (auth_data.flags & kFlagUv) != 0;
     result.backup_state = (auth_data.flags & kFlagBs) ? 1 : 0;
 
-    INFO(logger) << "webauthn assertion verified uid=" << uid << " credential=" << result.credential_id;
+    INFO(LOG_ROOT()) << "webauthn assertion verified uid=" << uid << " credential=" << result.credential_id;
     return 0;
 }

@@ -20,7 +20,6 @@
 
 #include <algorithm>
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 constexpr int32_t kOrgInactive = 0;
 constexpr int32_t kOrgActive = 1;
@@ -537,7 +536,7 @@ OrganizationService::Result OrganizationService::CreateOrUpdate(
         return Result::DbError;
     }
     if (!OrganizationRepository::InsertOrUpdate(info, db)) {
-        ERROR(logger) << "CreateOrUpdate insert failed, name=" << input.name;
+        ERROR(LOG_ROOT()) << "CreateOrUpdate insert failed, name=" << input.name;
         trans->rollback();
         return Result::DbError;
     }
@@ -552,13 +551,13 @@ OrganizationService::Result OrganizationService::CreateOrUpdate(
         rel->setCreateTime(now);
         rel->setUpdateTime(now);
         if (!OrganizationUserRelRepository::InsertOrUpdate(rel, db)) {
-            ERROR(logger) << "CreateOrUpdate owner rel failed, org=" << info->getId();
+            ERROR(LOG_ROOT()) << "CreateOrUpdate owner rel failed, org=" << info->getId();
             trans->rollback();
             return Result::DbError;
         }
     }
     if (!trans->commit()) {
-        ERROR(logger) << "CreateOrUpdate commit failed";
+        ERROR(LOG_ROOT()) << "CreateOrUpdate commit failed";
         return Result::DbError;
     }
 
@@ -618,7 +617,7 @@ OrganizationService::DeleteResult OrganizationService::DeleteMany(
         org->setIsDeleted(1);
         org->setUpdateTime(now);
         if (!OrganizationRepository::Update(org, db)) {
-            ERROR(logger) << "DeleteMany org update failed, id=" << org->getId();
+            ERROR(LOG_ROOT()) << "DeleteMany org update failed, id=" << org->getId();
             trans->rollback();
             return DeleteResult::DbError;
         }
@@ -627,13 +626,13 @@ OrganizationService::DeleteResult OrganizationService::DeleteMany(
         rel->setIsDeleted(1);
         rel->setUpdateTime(now);
         if (!OrganizationUserRelRepository::Update(rel, db)) {
-            ERROR(logger) << "DeleteMany rel update failed, id=" << rel->getId();
+            ERROR(LOG_ROOT()) << "DeleteMany rel update failed, id=" << rel->getId();
             trans->rollback();
             return DeleteResult::DbError;
         }
     }
     if (!trans->commit()) {
-        ERROR(logger) << "DeleteMany commit failed";
+        ERROR(LOG_ROOT()) << "DeleteMany commit failed";
         return DeleteResult::DbError;
     }
 
@@ -676,7 +675,7 @@ OrganizationService::LeaveResult OrganizationService::Leave(const Viewer& viewer
     rel->setStatus(kMemberExited);
     rel->setUpdateTime(chen::TimeUtil::GetCurrentSec());
     if (!OrganizationUserRelRepository::InsertOrUpdate(rel, db)) {
-        ERROR(logger) << "Leave upsert failed, org=" << org_id << " uid=" << viewer.user_id;
+        ERROR(LOG_ROOT()) << "Leave upsert failed, org=" << org_id << " uid=" << viewer.user_id;
         return LeaveResult::DbError;
     }
     OrganizationUserRelRepository::Put(rel);
@@ -716,7 +715,7 @@ OrganizationService::StatusResult OrganizationService::SetStatus(
     org->setStatus(status);
     org->setUpdateTime(chen::TimeUtil::GetCurrentSec());
     if (!OrganizationRepository::Update(org, db)) {
-        ERROR(logger) << "SetStatus update failed, org=" << org_id << " status=" << status;
+        ERROR(LOG_ROOT()) << "SetStatus update failed, org=" << org_id << " status=" << status;
         return StatusResult::DbError;
     }
     OrganizationRepository::Put(org);
@@ -748,7 +747,7 @@ OrganizationService::Result OrganizationService::SubmitApply(
     info->setIsDeleted(0);
 
     if (!OrganizationApplyRepository::Insert(info, db)) {
-        ERROR(logger) << "SubmitApply insert failed, uid=" << uid;
+        ERROR(LOG_ROOT()) << "SubmitApply insert failed, uid=" << uid;
         return Result::DbError;
     }
     OrganizationApplyRepository::Put(info);
@@ -800,7 +799,7 @@ OrganizationService::Result OrganizationService::ReviewApply(
         org->setCreateTime(now);
         org->setUpdateTime(now);
         if (!OrganizationRepository::Insert(org, db)) {
-            ERROR(logger) << "ReviewApply insert org failed, apply_id=" << apply_id;
+            ERROR(LOG_ROOT()) << "ReviewApply insert org failed, apply_id=" << apply_id;
             trans->rollback();
             return Result::DbError;
         }
@@ -813,7 +812,7 @@ OrganizationService::Result OrganizationService::ReviewApply(
         rel->setCreateTime(now);
         rel->setUpdateTime(now);
         if (!OrganizationUserRelRepository::InsertOrUpdate(rel, db)) {
-            ERROR(logger) << "ReviewApply owner rel failed, apply_id=" << apply_id;
+            ERROR(LOG_ROOT()) << "ReviewApply owner rel failed, apply_id=" << apply_id;
             trans->rollback();
             return Result::DbError;
         }
@@ -824,12 +823,12 @@ OrganizationService::Result OrganizationService::ReviewApply(
     apply->setReviewReason(reason);
     apply->setReviewedAt(now);
     if (!OrganizationApplyRepository::Update(apply, db)) {
-        ERROR(logger) << "ReviewApply update apply failed, apply_id=" << apply_id;
+        ERROR(LOG_ROOT()) << "ReviewApply update apply failed, apply_id=" << apply_id;
         trans->rollback();
         return Result::DbError;
     }
     if (!trans->commit()) {
-        ERROR(logger) << "ReviewApply commit failed, apply_id=" << apply_id;
+        ERROR(LOG_ROOT()) << "ReviewApply commit failed, apply_id=" << apply_id;
         return Result::DbError;
     }
 
@@ -884,7 +883,7 @@ OrganizationService::JoinResult OrganizationService::Join(
     info->setStatus(kMemberPending);
     info->setUpdateTime(chen::TimeUtil::GetCurrentSec());
     if (!OrganizationUserRelRepository::InsertOrUpdate(info, db)) {
-        ERROR(logger) << "Join upsert failed, org=" << org_id << " uid=" << uid;
+        ERROR(LOG_ROOT()) << "Join upsert failed, org=" << org_id << " uid=" << uid;
         return JoinResult::DbError;
     }
     OrganizationUserRelRepository::Put(info);
@@ -929,7 +928,7 @@ OrganizationService::MemberResult OrganizationService::SetMemberState(
     rel->setRole(kRoleMember);
     rel->setUpdateTime(chen::TimeUtil::GetCurrentSec());
     if (!OrganizationUserRelRepository::InsertOrUpdate(rel, db)) {
-        ERROR(logger) << "SetMemberState upsert failed, org=" << org_id << " uid=" << uid;
+        ERROR(LOG_ROOT()) << "SetMemberState upsert failed, org=" << org_id << " uid=" << uid;
         return MemberResult::DbError;
     }
     OrganizationUserRelRepository::Put(rel);
@@ -977,7 +976,7 @@ OrganizationService::MemberResult OrganizationService::Kick(
     rel->setStatus(kMemberExited);
     rel->setUpdateTime(chen::TimeUtil::GetCurrentSec());
     if (!OrganizationUserRelRepository::InsertOrUpdate(rel, db)) {
-        ERROR(logger) << "Kick upsert failed, org=" << org_id << " uid=" << uid;
+        ERROR(LOG_ROOT()) << "Kick upsert failed, org=" << org_id << " uid=" << uid;
         return MemberResult::DbError;
     }
     OrganizationUserRelRepository::Put(rel);
@@ -1027,7 +1026,7 @@ OrganizationService::MemberResult OrganizationService::SwitchRole(
     rel->setRole(role);
     rel->setUpdateTime(chen::TimeUtil::GetCurrentSec());
     if (!OrganizationUserRelRepository::InsertOrUpdate(rel, db)) {
-        ERROR(logger) << "SwitchRole upsert failed, rel=" << rel_id;
+        ERROR(LOG_ROOT()) << "SwitchRole upsert failed, rel=" << rel_id;
         return MemberResult::DbError;
     }
     OrganizationUserRelRepository::Put(rel);

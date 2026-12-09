@@ -9,7 +9,6 @@
 
 #include <unistd.h>
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 static ClientError MapStatus(int status)
 {
@@ -104,7 +103,7 @@ ClientError LlmClient::StreamChat(
                 ? ClientError::Timeout
                 : ClientError::ConnectFailed;
             if (!emitted && attempt + 1 < attempts) {
-                WARN(logger) << "llm request retry " << (attempt + 1) << "/" << attempts;
+                WARN(LOG_ROOT()) << "llm request retry " << (attempt + 1) << "/" << attempts;
                 Backoff(config, attempt);
                 continue;
             }
@@ -120,7 +119,7 @@ ClientError LlmClient::StreamChat(
         last_error = MapStatus(status);
         if ((last_error == ClientError::ServerError || last_error == ClientError::RateLimited) && !emitted
             && attempt + 1 < attempts) {
-            WARN(logger) << "llm request retry " << (attempt + 1) << "/" << attempts << " status=" << status;
+            WARN(LOG_ROOT()) << "llm request retry " << (attempt + 1) << "/" << attempts << " status=" << status;
             Backoff(config, attempt);
             continue;
         }

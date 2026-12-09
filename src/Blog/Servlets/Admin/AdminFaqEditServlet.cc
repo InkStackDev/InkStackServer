@@ -14,7 +14,6 @@
 
 #include <Chen/Log/Log.hpp>
 
-static chen::Logger::ptr logger = LOG_ROOT();
 
 AdminFaqEditServlet::AdminFaqEditServlet()
     : BlogAdminServlet("AdminFaqEditServlet")
@@ -51,7 +50,7 @@ int32_t AdminFaqEditServlet::handle(
         result->setErrno(SUCCESS);
     } while (0);
 
-    DEBUG(logger) << "AdminFaqEditServlet handle result: " << result->toJsonString();
+    DEBUG(LOG_ROOT()) << "AdminFaqEditServlet handle result: " << result->toJsonString();
     response->setBody(result->toJsonString());
     return 0;
 }
