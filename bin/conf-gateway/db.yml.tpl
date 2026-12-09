@@ -5,7 +5,7 @@
 
 fox_thread:
   redis:
-    num: 4
+    num: 2
     advance: 0
 
 redis:
