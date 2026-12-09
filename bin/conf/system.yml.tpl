@@ -14,7 +14,7 @@ servers:
   # HTTP API
   - address: ["0.0.0.0:${HTTP_PORT}"]
     keepalive: 1
-    timeout: 1000
+    timeout: 90000
     name: chen-http/1.0.0
     accept_worker: accept
     io_worker: io

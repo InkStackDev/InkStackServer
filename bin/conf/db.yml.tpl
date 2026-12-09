@@ -18,7 +18,7 @@ mysql:
 # 异步 Redis 依赖的线程池（名字固定为 redis，只读取 num / advance）
 fox_thread:
   redis:
-    num: 1
+    num: 4
     advance: 0
 
 redis:
@@ -28,4 +28,4 @@ redis:
       host: ${REDIS_HOST}
       type: fox_redis
       pool: 4
-      timeout: 1000
+      timeout: 3000
