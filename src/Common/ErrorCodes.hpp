@@ -200,7 +200,10 @@ enum BookmarkError {
     BOOKMARK_CREATE_FAILED = 13002,    // 收藏失败
     READ_LATER_NOT_FOUND = 13003,      // 稍后读记录不存在
     READ_LATER_UPDATE_FAILED = 13004,
-    BOOKMARK_NOT_FOUND = 13005, // 稍后读更新失败
+    BOOKMARK_NOT_FOUND = 13005,           // 收藏记录不存在
+    BOOKMARK_FOLDER_NAME_EXISTS = 13006,  // 收藏夹名称已存在
+    BOOKMARK_FOLDER_LIMIT = 13007,        // 收藏夹数量已达上限
+    BOOKMARK_FOLDER_NAME_INVALID = 13008, // 收藏夹名称不合法
 };
 
 enum SubscriptionError {

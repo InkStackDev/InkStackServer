@@ -111,8 +111,12 @@
 // 收藏与稍后读
 #include "Bookmark/BookmarkCreateServlet.hpp"
 #include "Bookmark/BookmarkDeleteServlet.hpp"
+#include "Bookmark/BookmarkFolderCreateServlet.hpp"
+#include "Bookmark/BookmarkFolderDeleteServlet.hpp"
 #include "Bookmark/BookmarkFolderListServlet.hpp"
+#include "Bookmark/BookmarkFolderUpdateServlet.hpp"
 #include "Bookmark/BookmarkListServlet.hpp"
+#include "Bookmark/BookmarkMoveServlet.hpp"
 #include "ReadLater/ReadLaterCreateServlet.hpp"
 #include "ReadLater/ReadLaterDeleteServlet.hpp"
 #include "ReadLater/ReadLaterListServlet.hpp"

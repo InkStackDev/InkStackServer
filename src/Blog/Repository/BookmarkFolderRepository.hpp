@@ -22,4 +22,20 @@ public:
     static int64_t CountByUser(int64_t user_id, chen::IDB::ptr conn);
 
     static bool Insert(DB::BookmarkFolderInfo::ptr info, chen::IDB::ptr conn);
+
+    static bool ExistsName(int64_t user_id, const std::string& name, int64_t exclude_id, chen::IDB::ptr conn);
+
+    static int32_t NextSort(int64_t user_id, chen::IDB::ptr conn);
+
+    /**
+     * @brief 重命名收藏夹
+     * @return 0 成功，非 0 失败
+     */
+    static int UpdateName(int64_t id, int64_t user_id, const std::string& name, chen::IDB::ptr conn);
+
+    /**
+     * @brief 删除收藏夹记录
+     * @return 0 成功，非 0 失败
+     */
+    static int Delete(int64_t id, int64_t user_id, chen::IDB::ptr conn);
 };

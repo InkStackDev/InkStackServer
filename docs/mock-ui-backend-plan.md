@@ -90,7 +90,8 @@
 - 日期：ORM 的 `datetime` 直接映射成秒级 `int64`（如 `article.publish_time`），与清单「秒级时间戳」一致；清单示例里的
   `"2026-07-10"` 只是 mock 字符串。建议 `date` 字段直接返回秒级时间戳，由前端格式化。
 - ID：现有接口有的返回数字（文章详情），有的返回字符串（管理后台列表）。新接口按清单返回数字 `int64`。
-- 收藏夹：UI 没有新建/重命名入口，所以本轮**不做收藏夹 CRUD**，只返回虚拟夹 `id=0` 和已有真实夹；没有真实夹时前端只看到「全部收藏」。
+- 收藏夹：初版 UI 只有「全部收藏」，因此第一轮只返回虚拟夹 `id=0` 和已有真实夹。后续已补收藏夹创建/重命名/删除接口（见
+  3.1.1），前端可接。
 
 ---
 
@@ -231,8 +232,12 @@
 | 方法   | 路径                                | 鉴权 | 说明                             |
 |--------|-------------------------------------|------|----------------------------------|
 | GET    | `/users/me/bookmark-folders`        | 登录 | 收藏夹列表（含虚拟夹 0）         |
+| POST   | `/users/me/bookmark-folders`        | 登录 | 创建收藏夹                       |
+| PATCH  | `/users/me/bookmark-folders/{id}`   | 登录 | 重命名收藏夹                     |
+| DELETE | `/users/me/bookmark-folders/{id}`   | 登录 | 删除收藏夹，夹内收藏回到未归类   |
 | GET    | `/users/me/bookmarks`               | 登录 | 夹内文章 / 全部收藏              |
 | POST   | `/users/me/bookmarks`               | 登录 | **新增收藏（清单缺失，建议补）** |
+| PATCH  | `/users/me/bookmarks/{article_id}`  | 登录 | 在收藏夹之间转移文章             |
 | DELETE | `/users/me/bookmarks/{article_id}`  | 登录 | 移除收藏，`folder_id` 可选       |
 | GET    | `/users/me/read-later`              | 登录 | 稍后读列表                       |
 | POST   | `/users/me/read-later`              | 登录 | 加入稍后读                       |
@@ -257,6 +262,55 @@
     - 虚拟夹 0：该用户去重后的文章数（同一文章在多个夹只算一次）。
     - 真实夹：该夹内文章数。
 - 真实夹按 `sort, id` 排序；没有真实夹时只返回 0。
+
+#### 3.1.1a 创建 / 重命名 / 删除收藏夹
+
+`POST /users/me/bookmark-folders`，body：
+
+```json
+{ "name": "前端进阶" }
+```
+
+`PATCH /users/me/bookmark-folders/{folder_id}`，body 同上。
+
+成功返回：
+
+```json
+{ "id": 31, "name": "前端进阶", "article_count": 0, "is_default": false }
+```
+
+`DELETE /users/me/bookmark-folders/{folder_id}` 返回：
+
+```json
+{ "deleted": 1, "moved_bookmarks": 3 }
+```
+
+- 名称 trim 后 1–64 个字符，禁止控制字符；每用户最多 50 个收藏夹。
+- 同一用户下名称唯一，重复返回 `13006`；名称为空/超长返回 `13008`；超过上限返回 `13007`。
+- `folder_id=0` 是虚拟「全部收藏」，不能重命名或删除，传 0 返回 `1002`。
+- 不属于当前用户的夹统一返回 `13001`，不区分「不存在」和「无权限」。
+- 删除真实夹时，夹内收藏会移动到未归类（`folder_id=0`），不会从「全部收藏」消失；`moved_bookmarks` 为移动的记录数。
+- 收藏夹列表接口只返回虚拟夹 `id=0` 和真实夹，不返回每篇文章归属的夹；文章详情如需显示「已收藏到哪些夹」，需另加字段或接口。
+
+#### 3.1.1b 转移收藏
+
+`PATCH /users/me/bookmarks/{article_id}`，body：
+
+```json
+{ "from_folder_id": 31, "to_folder_id": 32 }
+```
+
+- `from_folder_id` 是文章当前所在夹，`to_folder_id` 是目标夹；`0` 表示未归类（「全部收藏」下的散收藏）。
+- 源记录必须存在，否则 `13005`；源/目标夹不属于当前用户返回 `13001`。
+- 目标夹已有该文章时，只删除源记录，不产生重复行；`from_folder_id == to_folder_id` 时为空操作，`moved=0`。
+- 成功返回：
+
+```json
+{ "article_id": 1001, "from_folder_id": 31, "folder_id": 32, "moved": 1 }
+```
+
+- 转移不改变文章 `favorites` 计数，保留原 `bookmarked_at` 时间。
+- 这是“移动”不是“复制”：源夹中的记录会被删除；如果文章同时存在于多个夹，只会移动指定 `from_folder_id` 的那一条。
 
 #### 3.1.2 夹内文章 / 全部收藏
 
@@ -570,15 +624,18 @@ void FillPageData(Json::Value& data, int64_t total, const PageRequest& page);
 
 在 `src/Common/ErrorCodes.hpp` 新增：
 
-| 常量                         | 值    | 场景                        |
-|------------------------------|-------|-----------------------------|
-| `BOOKMARK_FOLDER_NOT_FOUND`  | 13001 | 收藏夹不存在/不属于当前用户 |
-| `READ_LATER_NOT_FOUND`       | 13003 | 稍后读记录不存在            |
-| `SUBSCRIPTION_TOKEN_INVALID` | 14001 | 确认/退订 token 无效或过期  |
-| `SUBSCRIPTION_TOO_FREQUENT`  | 1429  | 订阅限流                    |
-| `MEDIA_NOT_FOUND`            | 15001 | 媒体不存在                  |
-| `MEDIA_FOLDER_NOT_FOUND`     | 15002 | 文件夹不存在                |
-| `MEDIA_INVALID_TYPE`         | 15004 | 非法媒体类型                |
+| 常量                           | 值    | 场景                           |
+|--------------------------------|-------|--------------------------------|
+| `BOOKMARK_FOLDER_NOT_FOUND`    | 13001 | 收藏夹不存在/不属于当前用户    |
+| `BOOKMARK_FOLDER_NAME_EXISTS`  | 13006 | 收藏夹名称已存在               |
+| `BOOKMARK_FOLDER_LIMIT`        | 13007 | 收藏夹数量超过 50 个           |
+| `BOOKMARK_FOLDER_NAME_INVALID` | 13008 | 收藏夹名称为空/超长/含控制字符 |
+| `READ_LATER_NOT_FOUND`         | 13003 | 稍后读记录不存在               |
+| `SUBSCRIPTION_TOKEN_INVALID`   | 14001 | 确认/退订 token 无效或过期     |
+| `SUBSCRIPTION_TOO_FREQUENT`    | 1429  | 订阅限流                       |
+| `MEDIA_NOT_FOUND`              | 15001 | 媒体不存在                     |
+| `MEDIA_FOLDER_NOT_FOUND`       | 15002 | 文件夹不存在                   |
+| `MEDIA_INVALID_TYPE`           | 15004 | 非法媒体类型                   |
 
 同步 `config/zh-CN.json`、`config/en-US.json` 的 `errors`。
 
@@ -689,7 +746,7 @@ make build
 | D6   | `date` 返回类型                                  | 秒级时间戳（int64）                  |
 | D7   | 订阅确认/退订返回 HTML 还是 JSON/跳转            | 极简 HTML 结果页                     |
 | D8   | 产品包先静态配置还是建表                         | 先静态配置，或直接延后               |
-| D9   | 收藏夹 CRUD                                      | 本轮不做，等前端有入口               |
+| D9   | 收藏夹 CRUD                                      | 已完成（创建/重命名/删除）           |
 | D10  | 媒体库是否导入现有 `resource` 数据               | 需要你确认数据来源                   |
 
 确认后我按第 5 节的顺序开始，先做基础设施 + 收藏（P0），每完成一个模块给你一组 Linux 验证命令。
@@ -698,6 +755,12 @@ make build
 ---
 
 ## 8. 实现结果（2026-12-05）
+
+### 8.1 收藏夹 CRUD（2026-12-10 补充）
+
+- 新增 `POST/PATCH/DELETE /api/v1/users/me/bookmark-folders`，实现位于 `BookmarkService` + `BookmarkFolderRepository`。
+- 新增错误码 `13006`（名称已存在）、`13007`（数量上限）、`13008`（名称不合法）。
+- 删除收藏夹会把夹内收藏复制到 `folder_id=0` 后再删原记录，避免收藏丢失。
 
 已按本方案完成 P0/P1，代码全部合入，未导入现有 `resource` 数据（D10 仍待确认）。
 
