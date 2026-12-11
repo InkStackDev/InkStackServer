@@ -2,6 +2,7 @@
 
 #include "../../Service/NotificationService.hpp"
 #include "../../Service/UserQueryService.hpp"
+#include "../../Util/Pagination.hpp"
 #include "../../Util/Util.hpp"
 
 #include <json/json.h>
@@ -20,14 +21,13 @@ int32_t BroadcastListServlet::handle(
     Result::ptr result)
 {
     do {
-        int64_t offset = request->getParamAs<int64_t>("offset", 0);
-        int64_t size = request->getParamAs<int64_t>("size", 20);
-        if (size > 100) {
-            size = 100;
+        PageRequest page;
+        if (!ParsePageRequest(request, page, result)) {
+            break;
         }
 
         std::vector<DB::NotificationInfo::ptr> notifs;
-        if (!NotificationService::ListBroadcasts(notifs, offset, size)) {
+        if (!NotificationService::ListBroadcasts(notifs, page.offset(), page.size)) {
             result->setErrno(DB_OPERATION_FAILED);
             break;
         }
@@ -63,7 +63,7 @@ int32_t BroadcastListServlet::handle(
             item["create_time"] = info->getCreateTime();
             list.append(item);
         }
-        result->set("list", list);
+        FillPageData(result, page, NotificationService::CountBroadcasts(), list);
         result->setErrno(SUCCESS);
     } while (0);
 

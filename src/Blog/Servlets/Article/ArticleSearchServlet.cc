@@ -1,6 +1,7 @@
 #include "ArticleSearchServlet.hpp"
 
 #include "../../Service/ArticleSearchService.hpp"
+#include "../../Util/Pagination.hpp"
 #include "../../Util/Util.hpp"
 
 #include <Chen/Log/Log.hpp>
@@ -26,16 +27,9 @@ int32_t ArticleSearchServlet::handle(
         int64_t user_id = request->getParamAs<int64_t>("user_id");
         std::string year_month = request->getParam("year_month");
 
-        int64_t page = request->getParamAs<int64_t>("page", 1);
-        int64_t page_size = request->getParamAs<int64_t>("page_size", 20);
-        if (page < 1) {
-            page = 1;
-        }
-        if (page_size < 1) {
-            page_size = 20;
-        }
-        if (page_size > 100) {
-            page_size = 100;
+        PageRequest page;
+        if (!ParsePageRequest(request, page, result)) {
+            break;
         }
 
         tagSearchQuery query;
@@ -49,19 +43,16 @@ int32_t ArticleSearchServlet::handle(
         query.Channel = channel;
         query.UserId = user_id;
         query.YearMonth = year_month;
-        query.Page = static_cast<int32_t>(page);
-        query.PageSize = static_cast<int32_t>(page_size);
+        query.Page = page.page;
+        query.PageSize = page.size;
 
         ArticleSearchService::Result data;
         if (!ArticleSearchService::Search(query, data)) {
             WARN(LOG_ROOT()) << "article search unavailable, keyword=" << keyword;
             result->setErrno(ARTICLE_SEARCH_UNAVAILABLE);
-            result->set("total", 0);
-            result->set("list", Json::Value(Json::arrayValue));
+            FillPageData(result, page, 0, Json::Value(Json::arrayValue));
             break;
         }
-
-        result->set("total", data.total);
 
         Json::Value list(Json::arrayValue);
         for (const auto& item : data.items) {
@@ -79,7 +70,7 @@ int32_t ArticleSearchServlet::handle(
             row["publish_time"] = item.publish_time;
             list.append(row);
         }
-        result->set("list", list);
+        FillPageData(result, page, data.total, list);
     } while (0);
 
     response->setBody(result->toJsonString());

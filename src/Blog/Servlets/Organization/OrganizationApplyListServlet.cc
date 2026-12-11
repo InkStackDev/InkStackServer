@@ -1,6 +1,7 @@
 #include "OrganizationApplyListServlet.hpp"
 
 #include "../../Service/OrganizationService.hpp"
+#include "../../Util/Pagination.hpp"
 #include "../../Util/Util.hpp"
 
 OrganizationApplyListServlet::OrganizationApplyListServlet()
@@ -15,8 +16,10 @@ int32_t OrganizationApplyListServlet::handle(
     Result::ptr result)
 {
     do {
-        DEFINE_AND_CHECK_TYPE(result, uint64_t, page_size, "page_size");
-        DEFINE_AND_CHECK_TYPE(result, uint64_t, page_num, "page_num");
+        PageRequest page;
+        if (!ParsePageRequest(request, page, result)) {
+            break;
+        }
         int32_t status = request->getParamAs<int32_t>("status", -1);
 
         Viewer viewer = getViewer(request);
@@ -25,10 +28,10 @@ int32_t OrganizationApplyListServlet::handle(
             break;
         }
 
-        uint64_t offset = (page_num - 1) * page_size;
         std::vector<OrganizationService::OrganizationApplyView> applies;
         int64_t total = 0;
-        auto rt = OrganizationService::ListApplies(viewer, status, offset, page_size, applies, total);
+        auto rt = OrganizationService::ListApplies(
+            viewer, status, static_cast<uint64_t>(page.offset()), static_cast<uint64_t>(page.size), applies, total);
         if (rt == OrganizationService::ListResult::AccessDenied) {
             result->setErrno(ACCESS_DENIED);
             break;
@@ -38,7 +41,6 @@ int32_t OrganizationApplyListServlet::handle(
             break;
         }
 
-        result->set("total", total);
         Json::Value list;
         for (const auto& apply : applies) {
             Json::Value item;
@@ -55,7 +57,7 @@ int32_t OrganizationApplyListServlet::handle(
             item["reviewed_at"] = apply.reviewed_at;
             list.append(item);
         }
-        result->set("list", list);
+        FillPageData(result, page, total, list);
     } while (0);
 
     response->setBody(result->toJsonString());

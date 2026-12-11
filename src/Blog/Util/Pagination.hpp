@@ -14,11 +14,11 @@
 
 /**
  * @brief 分页请求参数
- * @details page 从 1 开始，size 默认 10、上限 100
+ * @details page 从 1 开始；size 默认 20、上限 100
  */
 struct PageRequest {
     int32_t page = 1;
-    int32_t size = 10;
+    int32_t size = 20;
 
     int64_t offset() const { return static_cast<int64_t>(page - 1) * size; }
 };
@@ -31,9 +31,9 @@ bool ParsePageRequest(
     chen::http::HttpRequest::ptr request,
     PageRequest& out,
     Result::ptr result,
-    int32_t default_size = 10);
+    int32_t default_size = 20);
 
 /**
- * @brief 写入 list/total/page/size/has_more
+ * @brief 写入 list/total/page/size/has_more，所有分页列表统一使用该结构
  */
 void FillPageData(Result::ptr result, const PageRequest& page, int64_t total, const Json::Value& list);

@@ -1,6 +1,7 @@
 #include "ArticleAdminListsServlet.hpp"
 
 #include "../../Service/AdminArticleService.hpp"
+#include "../../Util/Pagination.hpp"
 #include "../../Util/Util.hpp"
 
 ArticleAdminListsServlet::ArticleAdminListsServlet()
@@ -15,22 +16,23 @@ int32_t ArticleAdminListsServlet::handle(
     Result::ptr result)
 {
     do {
-        DEFINE_AND_CHECK_TYPE(result, uint64_t, page_size, "page_size");
-        DEFINE_AND_CHECK_TYPE(result, uint64_t, page_num, "page_num");
+        PageRequest page;
+        if (!ParsePageRequest(request, page, result)) {
+            break;
+        }
         int32_t state = request->getParamAs<int32_t>("state", 0);
         int64_t category = request->getParamAs<int64_t>("category_id", 0);
         int32_t role = request->getParamAs<int32_t>("role", -1);
         int32_t days = request->getParamAs<int32_t>("days", 0);
 
-        uint64_t offset = (page_num - 1) * page_size;
         std::vector<AdminArticleService::Item> articles;
         int64_t total = 0;
-        if (!AdminArticleService::List(offset, state, category, role, days, page_size, articles, total)) {
+        if (!AdminArticleService::List(
+                static_cast<uint64_t>(page.offset()), state, category, role, days, static_cast<uint64_t>(page.size),
+                articles, total)) {
             result->setErrno(DB_OPERATION_FAILED);
             break;
         }
-
-        result->set("total", total);
 
         Json::Value list;
         for (const auto& atc : articles) {
@@ -53,7 +55,7 @@ int32_t ArticleAdminListsServlet::handle(
             item["comment_count"] = atc.comment_count;
             list.append(item);
         }
-        result->set("list", list);
+        FillPageData(result, page, total, list);
     } while (0);
 
     response->setBody(result->toJsonString());

@@ -69,6 +69,32 @@ int BookmarkRepository::Delete(int64_t user_id, int64_t article_id, int64_t fold
     return static_cast<int>(matched);
 }
 
+int BookmarkRepository::DeleteExact(int64_t user_id, int64_t article_id, int64_t folder_id, chen::IDB::ptr conn)
+{
+    if (!conn || folder_id < 0) {
+        return -1;
+    }
+    auto count_qb = DB::BookmarkInfoDao::newQuery();
+    count_qb->select("COUNT(*) AS cnt")
+        ->where("user_id", "=", user_id)
+        ->where("article_id", "=", article_id)
+        ->where("folder_id", "=", folder_id);
+    auto data = count_qb->executeQuery(conn);
+    if (!data || !data->next()) {
+        return -1;
+    }
+    const int64_t matched = data->getInt64(0);
+    if (matched == 0) {
+        return 0;
+    }
+    auto qb = DB::BookmarkInfoDao::newQuery();
+    qb->where("user_id", "=", user_id)->where("article_id", "=", article_id)->where("folder_id", "=", folder_id);
+    if (qb->executeDelete(conn) != 0) {
+        return -1;
+    }
+    return static_cast<int>(matched);
+}
+
 int64_t BookmarkRepository::CountByUserArticle(int64_t user_id, int64_t article_id, chen::IDB::ptr conn)
 {
     if (!conn) {
@@ -140,4 +166,32 @@ bool BookmarkRepository::ListDistinctArticles(
         out.emplace_back(data->getInt64(0), data->getInt64(1));
     }
     return true;
+}
+
+bool BookmarkRepository::ListByFolder(
+    int64_t user_id,
+    int64_t folder_id,
+    std::vector<DB::BookmarkInfo::ptr>& out,
+    chen::IDB::ptr conn)
+{
+    out.clear();
+    if (!conn || folder_id <= 0) {
+        return false;
+    }
+    auto qb = DB::BookmarkInfoDao::newQuery();
+    qb->where("user_id", "=", user_id)
+        ->where("folder_id", "=", folder_id)
+        ->orderBy("create_time", "ASC")
+        ->orderBy("id", "ASC");
+    return DB::BookmarkInfoDao::QueryByBuilder(out, qb, conn) == 0;
+}
+
+int BookmarkRepository::DeleteByFolder(int64_t user_id, int64_t folder_id, chen::IDB::ptr conn)
+{
+    if (!conn || folder_id <= 0) {
+        return -1;
+    }
+    auto qb = DB::BookmarkInfoDao::newQuery();
+    qb->where("user_id", "=", user_id)->where("folder_id", "=", folder_id);
+    return qb->executeDelete(conn);
 }

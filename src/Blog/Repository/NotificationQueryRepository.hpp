@@ -35,6 +35,8 @@ public:
         uint64_t size,
         chen::IDB::ptr conn);
 
+    static int64_t CountBroadcasts(chen::IDB::ptr conn);
+
     /**
      * @brief 用户通知列表/计数/未读数变化后失效其缓存
      */

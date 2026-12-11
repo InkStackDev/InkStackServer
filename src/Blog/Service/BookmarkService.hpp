@@ -37,10 +37,23 @@ public:
         Ok,
         NotFound,
         Invalid,
-        DbError
+        DbError,
+        NameInvalid,
+        NameExists,
+        LimitReached
     };
 
     static Code ListFolders(int64_t user_id, std::vector<FolderSummary>& out);
+
+    static Code CreateFolder(int64_t user_id, const std::string& name, FolderSummary& out);
+
+    static Code RenameFolder(int64_t user_id, int64_t folder_id, const std::string& name, FolderSummary& out);
+
+    /**
+     * @brief 删除收藏夹，夹内收藏移动到未归类（folder_id=0）
+     * @param moved 移动到未归类的收藏记录数
+     */
+    static Code DeleteFolder(int64_t user_id, int64_t folder_id, int64_t& moved);
 
     static Code ListBookmarks(
         int64_t user_id,
@@ -51,6 +64,17 @@ public:
         int64_t& total);
 
     static Code AddBookmark(int64_t user_id, int64_t article_id, int64_t folder_id);
+
+    /**
+     * @brief 将收藏从 from_folder_id 转移到 to_folder_id（0 表示未归类）
+     * @param moved 1 表示发生移动，0 表示源记录不存在
+     */
+    static Code MoveBookmark(
+        int64_t user_id,
+        int64_t article_id,
+        int64_t from_folder_id,
+        int64_t to_folder_id,
+        int64_t& moved);
 
     static Code RemoveBookmark(int64_t user_id, int64_t article_id, int64_t folder_id, int& removed);
 };

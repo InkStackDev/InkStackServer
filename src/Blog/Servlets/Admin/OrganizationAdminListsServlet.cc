@@ -1,6 +1,7 @@
 #include "OrganizationAdminListsServlet.hpp"
 
 #include "../../Service/OrganizationService.hpp"
+#include "../../Util/Pagination.hpp"
 #include "../../Util/Util.hpp"
 
 OrganizationAdminListsServlet::OrganizationAdminListsServlet()
@@ -15,19 +16,20 @@ int32_t OrganizationAdminListsServlet::handle(
     Result::ptr result)
 {
     do {
-        DEFINE_AND_CHECK_TYPE(result, uint64_t, page_size, "page_size");
-        DEFINE_AND_CHECK_TYPE(result, uint64_t, page_num, "page_num");
+        PageRequest page;
+        if (!ParsePageRequest(request, page, result)) {
+            break;
+        }
         int32_t status = request->getParamAs<int32_t>("status", -1);
 
-        uint64_t offset = (page_num - 1) * page_size;
         std::vector<OrganizationService::OrganizationListItem> orgs;
         int64_t total = 0;
-        if (!OrganizationService::ListOrganizations(status, offset, page_size, orgs, total)) {
+        if (!OrganizationService::ListOrganizations(
+                status, static_cast<uint64_t>(page.offset()), static_cast<uint64_t>(page.size), orgs, total)) {
             result->setErrno(DB_OPERATION_FAILED);
             break;
         }
 
-        result->set("total", total);
         Json::Value list;
         for (const auto& org : orgs) {
             Json::Value item;
@@ -40,7 +42,7 @@ int32_t OrganizationAdminListsServlet::handle(
             item["created_at"] = org.created_at;
             list.append(item);
         }
-        result->set("list", list);
+        FillPageData(result, page, total, list);
     } while (0);
 
     response->setBody(result->toJsonString());

@@ -109,6 +109,11 @@ void ConversationService::ListMessages(
     ConversationMessageRepository::ListByConversation(results, conversation_id, offset, limit, GetDB());
 }
 
+int64_t ConversationService::CountMessages(int64_t conversation_id)
+{
+    return ConversationMessageRepository::CountByConversation(conversation_id, GetDB());
+}
+
 DB::ConversationMessageInfo::ptr ConversationService::SendMessage(
     int64_t conversation_id,
     int64_t sender_id,

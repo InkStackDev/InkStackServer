@@ -2,6 +2,7 @@
 
 #include "../../Service/NotificationService.hpp"
 #include "../../Service/UserQueryService.hpp"
+#include "../../Util/Pagination.hpp"
 #include "../../Util/Util.hpp"
 
 #include <json/json.h>
@@ -26,12 +27,15 @@ int32_t NotificationListServlet::handle(
             break;
         }
 
-        int32_t offset = request->getParamAs<int32_t>("offset", 0);
-        int32_t size = request->getParamAs<int32_t>("size", 20);
+        PageRequest page;
+        if (!ParsePageRequest(request, page, result)) {
+            break;
+        }
         std::string type = request->getParam("type");
 
         std::vector<DB::NotificationInfo::ptr> notifications;
-        if (!NotificationService::ListByUser(notifications, uid, offset, size, type)) {
+        if (!NotificationService::ListByUser(
+                notifications, uid, static_cast<uint64_t>(page.offset()), static_cast<uint64_t>(page.size), type)) {
             result->setErrno(DB_OPERATION_FAILED);
             break;
         }
@@ -84,10 +88,7 @@ int32_t NotificationListServlet::handle(
         }
 
         result->setErrno(SUCCESS);
-        result->set("list", arr);
-        result->set("total", NotificationService::CountByUser(uid, type));
-        result->set("offset", offset);
-        result->set("size", (int32_t)notifications.size());
+        FillPageData(result, page, NotificationService::CountByUser(uid, type), arr);
     } while (0);
 
     response->setBody(result->toJsonString());

@@ -5,6 +5,7 @@
 
 #include "../../Message/MessagePush.hpp"
 #include "../../Service/ConversationService.hpp"
+#include "../../Util/Pagination.hpp"
 #include "../../Util/Util.hpp"
 #include "MessageJson.hpp"
 
@@ -59,11 +60,13 @@ int32_t ConversationMessageServlet::handle(
 
         if (request->getMethod() == chen::http::HttpMethod::GET) {
             // 会话消息记录
-            int32_t offset = request->getParamAs<int32_t>("offset", 0);
-            int32_t size = request->getParamAs<int32_t>("size", 50);
+            PageRequest page;
+            if (!ParsePageRequest(request, page, result)) {
+                break;
+            }
 
             std::vector<DB::ConversationMessageInfo::ptr> msgs;
-            ConversationService::ListMessages(msgs, conversation_id, offset, size);
+            ConversationService::ListMessages(msgs, conversation_id, static_cast<int32_t>(page.offset()), page.size);
 
             Json::Value arr(Json::arrayValue);
             for (auto& m : msgs) {
@@ -73,7 +76,7 @@ int32_t ConversationMessageServlet::handle(
             }
 
             result->setErrno(SUCCESS);
-            result->set("list", arr);
+            FillPageData(result, page, ConversationService::CountMessages(conversation_id), arr);
             break;
         }
 

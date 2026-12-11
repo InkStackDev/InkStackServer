@@ -1,6 +1,7 @@
 #include "ArticlePraiseListServlet.hpp"
 
 #include "../../Service/ArticleQueryService.hpp"
+#include "../../Util/Pagination.hpp"
 #include "../../Util/Util.hpp"
 
 ArticlePraiseListServlet::ArticlePraiseListServlet()
@@ -25,19 +26,20 @@ int32_t ArticlePraiseListServlet::handle(
         request->checkGetParamAs("article_id", article_id);
         int64_t user_id = 0;
         request->checkGetParamAs("user_id", user_id);
-        uint64_t offset = 0;
-        request->checkGetParamAs("offset", offset);
-        uint64_t size = 20;
-        request->checkGetParamAs("size", size);
+        PageRequest page;
+        if (!ParsePageRequest(request, page, result)) {
+            break;
+        }
 
+        int64_t total = 0;
+        Json::Value arr(Json::arrayValue);
         if (article_id > 0) {
             std::vector<ArticleQueryService::PraiseUser> users;
-            int64_t total = 0;
-            if (!ArticleQueryService::ListPraiseUsers(article_id, offset, size, users, total)) {
+            if (!ArticleQueryService::ListPraiseUsers(
+                    article_id, static_cast<uint64_t>(page.offset()), static_cast<uint64_t>(page.size), users, total)) {
                 result->setErrno(DB_OPERATION_FAILED);
                 break;
             }
-            Json::Value arr(Json::arrayValue);
             for (const auto& user : users) {
                 Json::Value item;
                 item["id"] = user.id;
@@ -50,17 +52,15 @@ int32_t ArticlePraiseListServlet::handle(
                 }
                 arr.append(item);
             }
-            result->set("list", arr);
-            result->set("total", total);
         } else {
             int64_t query_user_id = user_id > 0 ? user_id : uid;
             std::vector<ArticleQueryService::PraiseArticle> articles;
-            int64_t total = 0;
-            if (!ArticleQueryService::ListPraisedArticles(query_user_id, offset, size, articles, total)) {
+            if (!ArticleQueryService::ListPraisedArticles(
+                    query_user_id, static_cast<uint64_t>(page.offset()), static_cast<uint64_t>(page.size), articles,
+                    total)) {
                 result->setErrno(DB_OPERATION_FAILED);
                 break;
             }
-            Json::Value arr(Json::arrayValue);
             for (const auto& article : articles) {
                 Json::Value item;
                 item["id"] = article.id;
@@ -72,10 +72,9 @@ int32_t ArticlePraiseListServlet::handle(
                 }
                 arr.append(item);
             }
-            result->set("list", arr);
-            result->set("total", total);
         }
 
+        FillPageData(result, page, total, arr);
         result->setErrno(SUCCESS);
     } while (0);
 

@@ -40,6 +40,25 @@ void ConversationMessageRepository::ListByConversation(
     results.swap(tmp);
 }
 
+int64_t ConversationMessageRepository::CountByConversation(int64_t conversation_id, chen::IDB::ptr conn)
+{
+    if (!conn || conversation_id <= 0) {
+        return 0;
+    }
+    auto qb = DB::ConversationMessageInfoDao::newQuery();
+    if (!qb) {
+        return 0;
+    }
+    qb->select("COUNT(*) AS cnt");
+    qb->where("conversation_id", "=", conversation_id);
+    qb->where("is_deleted", "=", (int64_t)0);
+    auto data = qb->executeQuery(conn);
+    if (!data || !data->next()) {
+        return 0;
+    }
+    return data->getInt64(0);
+}
+
 bool ConversationMessageRepository::MarkConversationRead(
     int64_t conversation_id,
     int64_t reader_id,

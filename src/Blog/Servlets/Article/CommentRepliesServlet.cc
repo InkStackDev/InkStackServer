@@ -1,6 +1,7 @@
 #include "CommentRepliesServlet.hpp"
 
 #include "../../Service/CommentQueryService.hpp"
+#include "../../Util/Pagination.hpp"
 #include "../../Util/Util.hpp"
 
 #include <Chen/Util/Util.hpp>
@@ -19,13 +20,15 @@ int32_t CommentRepliesServlet::handle(
 {
     do {
         DEFINE_AND_CHECK_TYPE(result, int64_t, comment_id, "comment_id");
-        int64_t offset = request->getParamAs<int64_t>("offset", 0);
-        int64_t size = request->getParamAs<int64_t>("size", 20);
+        PageRequest page;
+        if (!ParsePageRequest(request, page, result)) {
+            break;
+        }
         int64_t uid = getUserId(request);
 
         std::vector<CommentQueryService::Item> replies;
         int64_t total = 0;
-        auto rt = CommentQueryService::ListReplies(comment_id, uid, offset, size, replies, total);
+        auto rt = CommentQueryService::ListReplies(comment_id, uid, page.offset(), page.size, replies, total);
         if (rt == CommentQueryService::ListResult::CommentNotFound) {
             result->setErrno(COMMENT_NOT_FOUND);
             break;
@@ -50,8 +53,7 @@ int32_t CommentRepliesServlet::handle(
             list.append(item);
         }
 
-        result->set("total", total);
-        result->set("list", list);
+        FillPageData(result, page, total, list);
         result->setErrno(SUCCESS);
     } while (0);
 

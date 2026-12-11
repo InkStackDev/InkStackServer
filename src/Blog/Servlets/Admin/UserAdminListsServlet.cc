@@ -1,6 +1,7 @@
 #include "UserAdminListsServlet.hpp"
 
 #include "../../Service/AdminUserService.hpp"
+#include "../../Util/Pagination.hpp"
 #include "../../Util/Util.hpp"
 
 UserAdminListsServlet::UserAdminListsServlet()
@@ -15,21 +16,23 @@ int32_t UserAdminListsServlet::handle(
     Result::ptr result)
 {
     do {
-        DEFINE_AND_CHECK_TYPE(result, uint64_t, page_size, "page_size");
-        DEFINE_AND_CHECK_TYPE(result, uint64_t, page_num, "page_num");
+        PageRequest page;
+        if (!ParsePageRequest(request, page, result)) {
+            break;
+        }
         int32_t role = request->getParamAs<int32_t>("role", -1);
         int32_t state = request->getParamAs<int32_t>("state", -1);
         int32_t days = request->getParamAs<int32_t>("days", 0);
 
-        uint64_t offset = (page_num - 1) * page_size;
         std::vector<AdminUserService::ListItem> users;
         uint64_t total = 0;
-        if (!AdminUserService::List(offset, page_size, role, state, days, users, total)) {
+        if (!AdminUserService::List(
+                static_cast<uint64_t>(page.offset()), static_cast<uint64_t>(page.size), role, state, days, users,
+                total)) {
             result->setErrno(DB_OPERATION_FAILED);
             break;
         }
 
-        result->set("total", total);
         Json::Value list;
         for (const auto& user : users) {
             Json::Value item;
@@ -45,7 +48,7 @@ int32_t UserAdminListsServlet::handle(
             item["comment_count"] = user.comment_count;
             list.append(item);
         }
-        result->set("list", list);
+        FillPageData(result, page, total, list);
     } while (0);
 
     response->setBody(result->toJsonString());

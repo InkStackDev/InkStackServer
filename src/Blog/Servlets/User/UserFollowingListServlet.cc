@@ -1,6 +1,7 @@
 #include "UserFollowingListServlet.hpp"
 
 #include "../../Service/UserQueryService.hpp"
+#include "../../Util/Pagination.hpp"
 #include "../../Util/Util.hpp"
 
 UserFollowingListServlet::UserFollowingListServlet()
@@ -22,12 +23,15 @@ int32_t UserFollowingListServlet::handle(
         }
 
         int64_t target_uid = request->getParamAs<int64_t>("user_id", uid);
-        int32_t offset = request->getParamAs<int32_t>("offset", 0);
-        int32_t size = request->getParamAs<int32_t>("size", 20);
+        PageRequest page;
+        if (!ParsePageRequest(request, page, result)) {
+            break;
+        }
 
         std::vector<UserQueryService::FollowUser> users;
         int64_t total = 0;
-        if (!UserQueryService::ListFollowing(target_uid, offset, size, users, total)) {
+        if (!UserQueryService::ListFollowing(
+                target_uid, static_cast<int32_t>(page.offset()), page.size, users, total)) {
             result->setErrno(DB_OPERATION_FAILED);
             break;
         }
@@ -47,9 +51,7 @@ int32_t UserFollowingListServlet::handle(
         }
 
         result->setErrno(SUCCESS);
-        result->set("list", arr);
-        result->set("total", total);
-        result->set("offset", offset);
+        FillPageData(result, page, total, arr);
     } while (0);
 
     response->setBody(result->toJsonString());

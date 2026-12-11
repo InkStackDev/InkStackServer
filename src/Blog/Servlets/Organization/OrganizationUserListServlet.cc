@@ -1,6 +1,7 @@
 #include "OrganizationUserListServlet.hpp"
 
 #include "../../Service/OrganizationService.hpp"
+#include "../../Util/Pagination.hpp"
 #include "../../Util/Util.hpp"
 
 OrganizationUserListServlet::OrganizationUserListServlet()
@@ -16,8 +17,10 @@ int32_t OrganizationUserListServlet::handle(
 {
     do {
         DEFINE_AND_CHECK_TYPE(result, int64_t, id, "id");
-        DEFINE_AND_CHECK_TYPE(result, uint64_t, page_num, "page_num");
-        DEFINE_AND_CHECK_TYPE(result, uint64_t, page_size, "page_size");
+        PageRequest page;
+        if (!ParsePageRequest(request, page, result)) {
+            break;
+        }
         DEFINE_AND_CHECK_TYPE(result, int32_t, status, "status");
 
         Viewer viewer = getViewer(request);
@@ -26,11 +29,11 @@ int32_t OrganizationUserListServlet::handle(
             break;
         }
 
-        uint64_t offset = (page_num - 1) * page_size;
 
         std::vector<OrganizationService::OrganizationMemberRow> rows;
         int64_t total = 0;
-        auto rt = OrganizationService::ListMemberPage(viewer, id, status, offset, page_size, rows, total);
+        auto rt = OrganizationService::ListMemberPage(
+            viewer, id, status, static_cast<uint64_t>(page.offset()), static_cast<uint64_t>(page.size), rows, total);
         if (rt == OrganizationService::ListResult::NotMember) {
             result->setErrno(ORG_NOT_MEMBER);
             break;
@@ -44,7 +47,6 @@ int32_t OrganizationUserListServlet::handle(
             break;
         }
 
-        result->set("total", total);
         Json::Value list;
         for (const auto& row : rows) {
             Json::Value item;
@@ -58,7 +60,7 @@ int32_t OrganizationUserListServlet::handle(
             item["join_time"] = row.join_time;
             list.append(item);
         }
-        result->set("list", list);
+        FillPageData(result, page, total, list);
     } while (0);
 
     response->setBody(result->toJsonString());

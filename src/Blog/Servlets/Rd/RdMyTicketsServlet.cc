@@ -1,6 +1,7 @@
 #include "RdMyTicketsServlet.hpp"
 
 #include "../../Service/RdTicketService.hpp"
+#include "../../Util/Pagination.hpp"
 #include "../../Util/Util.hpp"
 #include "RdHelper.hpp"
 
@@ -29,11 +30,10 @@ int32_t RdMyTicketsServlet::handle(
         }
 
         int64_t org_id = request->getParamAs<int64_t>("org_id", 0);
-        uint64_t page = request->getParamAs<uint64_t>("page", 1);
-        uint64_t page_size = request->getParamAs<uint64_t>("page_size", 10);
-        uint64_t offset = 0;
-        uint64_t size = 0;
-        ParsePagination(page, page_size, offset, size);
+        PageRequest page;
+        if (!ParsePageRequest(request, page, result)) {
+            break;
+        }
 
         std::string search = request->getParam("search");
         std::string status_str = request->getParam("status");
@@ -47,15 +47,16 @@ int32_t RdMyTicketsServlet::handle(
                 status = StringToTaskStatus(status_str);
             }
             if (status < 0) {
-                result->set("list", Json::Value(Json::arrayValue));
-                result->set("total", 0);
+                FillPageData(result, page, 0, Json::Value(Json::arrayValue));
                 break;
             }
         }
 
         std::vector<RdTicketService::Item> items;
         int64_t total = 0;
-        auto rt = RdTicketService::ListMine(viewer, type, org_id, status, search, offset, size, items, total);
+        auto rt = RdTicketService::ListMine(
+            viewer, type, org_id, status, search, static_cast<uint64_t>(page.offset()),
+            static_cast<uint64_t>(page.size), items, total);
         if (rt == RdTicketService::Result::InvalidType) {
             result->setErrno(RD_INVALID_TYPE);
             break;
@@ -97,8 +98,7 @@ int32_t RdMyTicketsServlet::handle(
             arr.append(row);
         }
 
-        result->set("list", arr);
-        result->set("total", total);
+        FillPageData(result, page, total, arr);
     } while (0);
 
     response->setBody(result->toJsonString());

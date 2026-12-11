@@ -128,6 +128,25 @@ void NotificationQueryRepository::ListBroadcasts(
     DB::NotificationInfoDao::QueryByBuilder(results, qb, conn);
 }
 
+int64_t NotificationQueryRepository::CountBroadcasts(chen::IDB::ptr conn)
+{
+    if (!conn) {
+        return 0;
+    }
+    auto qb = DB::NotificationInfoDao::newQuery();
+    if (!qb) {
+        return 0;
+    }
+    qb->select("COUNT(*) AS cnt");
+    qb->where("is_broadcast", "=", (int64_t)1);
+    qb->where("is_deleted", "=", (int64_t)0);
+    auto data = qb->executeQuery(conn);
+    if (!data || !data->next()) {
+        return 0;
+    }
+    return data->getInt64(0);
+}
+
 void NotificationQueryRepository::InvalidateUser(int64_t user_id)
 {
     if (user_id <= 0) {

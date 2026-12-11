@@ -257,6 +257,15 @@ int64_t NotificationService::UnreadCount(int64_t uid)
     return NotificationQueryRepository::UnreadCount(uid, db);
 }
 
+int64_t NotificationService::CountBroadcasts()
+{
+    auto db = GetDB();
+    if (!db) {
+        return 0;
+    }
+    return NotificationQueryRepository::CountBroadcasts(db);
+}
+
 bool NotificationService::ListBroadcasts(std::vector<DB::NotificationInfo::ptr>& out, int64_t offset, int64_t size)
 {
     out.clear();

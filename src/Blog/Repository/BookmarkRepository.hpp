@@ -35,6 +35,12 @@ public:
      */
     static int Delete(int64_t user_id, int64_t article_id, int64_t folder_id, chen::IDB::ptr conn);
 
+    /**
+     * @brief 精确删除某篇文章在指定收藏夹中的记录，folder_id=0 表示未归类
+     * @return 删除行数，负数表示失败
+     */
+    static int DeleteExact(int64_t user_id, int64_t article_id, int64_t folder_id, chen::IDB::ptr conn);
+
     static int64_t CountByUserArticle(int64_t user_id, int64_t article_id, chen::IDB::ptr conn);
 
     static int64_t CountByFolder(int64_t folder_id, chen::IDB::ptr conn);
@@ -51,4 +57,16 @@ public:
         int64_t size,
         std::vector<std::pair<int64_t, int64_t>>& out,
         chen::IDB::ptr conn);
+
+    static bool ListByFolder(
+        int64_t user_id,
+        int64_t folder_id,
+        std::vector<DB::BookmarkInfo::ptr>& out,
+        chen::IDB::ptr conn);
+
+    /**
+     * @brief 删除某个收藏夹内的全部收藏记录
+     * @return 0 成功，非 0 失败
+     */
+    static int DeleteByFolder(int64_t user_id, int64_t folder_id, chen::IDB::ptr conn);
 };

@@ -42,6 +42,8 @@ public:
         int32_t offset,
         int32_t limit);
 
+    static int64_t CountMessages(int64_t conversation_id);
+
     /**
      * @brief 发送消息并更新会话冗余信息与接收方未读数
      */
