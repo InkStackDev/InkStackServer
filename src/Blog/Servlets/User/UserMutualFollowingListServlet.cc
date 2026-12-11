@@ -1,6 +1,7 @@
 #include "UserMutualFollowingListServlet.hpp"
 
 #include "../../Service/UserQueryService.hpp"
+#include "../../Util/Pagination.hpp"
 #include "../../Util/Util.hpp"
 
 #include <Chen/Util/StringUtil.hpp>
@@ -24,12 +25,14 @@ int32_t UserMutualFollowingListServlet::handle(
         }
 
         std::string keyword = chen::StringUtil::Trim(request->getParam("keyword"));
-        int32_t offset = request->getParamAs<int32_t>("offset", 0);
-        int32_t size = request->getParamAs<int32_t>("size", 20);
+        PageRequest page;
+        if (!ParsePageRequest(request, page, result)) {
+            break;
+        }
 
         std::vector<UserQueryService::Brief> users;
         int64_t total = 0;
-        if (!UserQueryService::ListMutual(uid, keyword, offset, size, users, total)) {
+        if (!UserQueryService::ListMutual(uid, keyword, static_cast<int32_t>(page.offset()), page.size, users, total)) {
             result->setErrno(DB_OPERATION_FAILED);
             break;
         }
@@ -45,10 +48,7 @@ int32_t UserMutualFollowingListServlet::handle(
         }
 
         result->setErrno(SUCCESS);
-        result->set("list", arr);
-        result->set("total", total);
-        result->set("offset", offset);
-        result->set("size", (int32_t)arr.size());
+        FillPageData(result, page, total, arr);
     } while (0);
 
     response->setBody(result->toJsonString());

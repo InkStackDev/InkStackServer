@@ -4,6 +4,7 @@
 
 #include "../../Service/FeedbackService.hpp"
 #include "../../Service/UserQueryService.hpp"
+#include "../../Util/Pagination.hpp"
 #include "../../Util/Util.hpp"
 
 #include <Chen/Log/Log.hpp>
@@ -23,13 +24,15 @@ int32_t AdminFeedbackListServlet::handle(
     do {
 
         std::string type = request->getParam("type");
-        int32_t page = request->getParamAs<int32_t>("page", 1);
-        int32_t page_size = request->getParamAs<int32_t>("page_size", 20);
+        PageRequest page;
+        if (!ParsePageRequest(request, page, result)) {
+            break;
+        }
 
         std::vector<DB::UserFeedbackInfo::ptr> infos;
         int64_t total = 0;
 
-        if (!FeedbackService::List(infos, type, page, page_size, total)) {
+        if (!FeedbackService::List(infos, type, page.page, page.size, total)) {
             result->setErrno(DB_OPERATION_FAILED, "query feedbacks failed");
             break;
         }
@@ -53,8 +56,7 @@ int32_t AdminFeedbackListServlet::handle(
             list.append(v);
         }
 
-        result->set("total", total);
-        result->set("list", list);
+        FillPageData(result, page, total, list);
         result->setErrno(SUCCESS);
     } while (0);
     response->setBody(result->toJsonString());

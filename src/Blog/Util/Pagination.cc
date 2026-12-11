@@ -33,7 +33,7 @@ static int32_t ParsePositiveParam(
 bool ParsePageRequest(chen::http::HttpRequest::ptr request, PageRequest& out, Result::ptr result, int32_t default_size)
 {
     if (default_size <= 0) {
-        default_size = 10;
+        default_size = 20;
     }
     if (default_size > 100) {
         default_size = 100;
@@ -59,5 +59,5 @@ void FillPageData(Result::ptr result, const PageRequest& page, int64_t total, co
     result->set("total", total);
     result->set("page", static_cast<int64_t>(page.page));
     result->set("size", static_cast<int64_t>(page.size));
-    result->set("has_more", total > page.offset() + page.size);
+    result->set("has_more", total > page.offset() + static_cast<int64_t>(list.size()));
 }

@@ -1,6 +1,7 @@
 #include "AssignmentAdminListsServlet.hpp"
 
 #include "../../Service/AdminAssignmentService.hpp"
+#include "../../Util/Pagination.hpp"
 #include "../../Util/Util.hpp"
 
 AssignmentAdminListsServlet::AssignmentAdminListsServlet()
@@ -15,19 +16,20 @@ int32_t AssignmentAdminListsServlet::handle(
     Result::ptr result)
 {
     do {
-        DEFINE_AND_CHECK_TYPE(result, uint64_t, page_size, "page_size");
-        DEFINE_AND_CHECK_TYPE(result, uint64_t, page_num, "page_num");
+        PageRequest page;
+        if (!ParsePageRequest(request, page, result)) {
+            break;
+        }
         int32_t state = request->getParamAs<int32_t>("state", -1);
 
-        uint64_t offset = (page_num - 1) * page_size;
         std::vector<AdminAssignmentService::Item> infos;
         int64_t total = 0;
-        if (!AdminAssignmentService::List(offset, page_size, state, infos, total)) {
+        if (!AdminAssignmentService::List(
+                static_cast<uint64_t>(page.offset()), static_cast<uint64_t>(page.size), state, infos, total)) {
             result->setErrno(DB_OPERATION_FAILED);
             break;
         }
 
-        result->set("total", total);
         Json::Value list;
         for (const auto& i : infos) {
             Json::Value item;
@@ -49,7 +51,7 @@ int32_t AssignmentAdminListsServlet::handle(
             }
             list.append(item);
         }
-        result->set("list", list);
+        FillPageData(result, page, total, list);
     } while (0);
 
     response->setBody(result->toJsonString());

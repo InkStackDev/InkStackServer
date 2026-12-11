@@ -1,6 +1,7 @@
 #include "OrganizationAssignmentListServlet.hpp"
 
 #include "../../Service/OrganizationService.hpp"
+#include "../../Util/Pagination.hpp"
 #include "../../Util/Util.hpp"
 
 #include <algorithm>
@@ -18,8 +19,10 @@ int32_t OrganizationAssignmentListServlet::handle(
 {
     do {
         DEFINE_AND_CHECK_TYPE(result, int64_t, org_id, "org_id");
-        DEFINE_AND_CHECK_TYPE(result, uint64_t, page_num, "page_num");
-        DEFINE_AND_CHECK_TYPE(result, uint64_t, page_size, "page_size");
+        PageRequest page;
+        if (!ParsePageRequest(request, page, result)) {
+            break;
+        }
         // -1 all, 0 draft, 1 active, 2 closed(inactive)
         int32_t status = request->getParamAs<int32_t>("status", -1);
 
@@ -29,11 +32,12 @@ int32_t OrganizationAssignmentListServlet::handle(
             break;
         }
 
-        uint64_t offset = (page_num - 1) * page_size;
 
         std::vector<OrganizationService::OrganizationAssignmentView> assignments;
         int64_t total = 0;
-        auto rt = OrganizationService::ListAssignments(viewer, org_id, status, offset, page_size, assignments, total);
+        auto rt = OrganizationService::ListAssignments(
+            viewer, org_id, status, static_cast<uint64_t>(page.offset()), static_cast<uint64_t>(page.size), assignments,
+            total);
         if (rt == OrganizationService::ListResult::NotMember) {
             result->setErrno(ORG_NOT_MEMBER);
             break;
@@ -63,8 +67,7 @@ int32_t OrganizationAssignmentListServlet::handle(
             row["description"] = item.description;
             list.append(row);
         }
-        result->set("list", list);
-        result->set("total", std::min(total, static_cast<int64_t>(list.size())));
+        FillPageData(result, page, total, list);
     } while (0);
 
     response->setBody(result->toJsonString());

@@ -28,6 +28,8 @@ public:
         int32_t limit,
         chen::IDB::ptr conn);
 
+    static int64_t CountByConversation(int64_t conversation_id, chen::IDB::ptr conn);
+
     /**
      * @brief 把会话中对方发来的未读消息标记为已读
      * @return 是否执行成功

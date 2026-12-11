@@ -2,6 +2,7 @@
 
 #include "../../Service/RdListService.hpp"
 #include "../../Service/RequirementService.hpp"
+#include "../../Util/Pagination.hpp"
 #include "../../Util/Util.hpp"
 #include "RdHelper.hpp"
 
@@ -47,15 +48,14 @@ int32_t RdRequirementServlet::handle(
             break;
         }
 
-        uint64_t page = request->getParamAs<uint64_t>("page", 1);
-        uint64_t page_size = request->getParamAs<uint64_t>("page_size", 10);
-        uint64_t offset = 0;
-        uint64_t size = 0;
-        ParsePagination(page, page_size, offset, size);
+        PageRequest page;
+        if (!ParsePageRequest(request, page, result)) {
+            break;
+        }
 
         RdListQueryRepository::Filter filter;
-        filter.offset = offset;
-        filter.limit = size;
+        filter.offset = static_cast<uint64_t>(page.offset());
+        filter.limit = static_cast<uint64_t>(page.size);
         filter.search = request->getParam("search");
         std::string status_str = request->getParam("status");
         if (!status_str.empty()) {
@@ -80,8 +80,7 @@ int32_t RdRequirementServlet::handle(
             arr.append(item);
         }
 
-        result->set("total", total);
-        result->set("list", arr);
+        FillPageData(result, page, total, arr);
     } while (0);
 
     response->setBody(result->toJsonString());

@@ -1,6 +1,7 @@
 #include "AdminCommentListServlet.hpp"
 
 #include "../../Service/AdminCommentService.hpp"
+#include "../../Util/Pagination.hpp"
 #include "../../Util/Util.hpp"
 
 #include "../../Domain/CommentTypes.hpp"
@@ -19,8 +20,10 @@ int32_t AdminCommentListServlet::handle(
     Result::ptr result)
 {
     do {
-        DEFINE_AND_CHECK_TYPE(result, uint64_t, page_num, "page_num");
-        DEFINE_AND_CHECK_TYPE(result, uint64_t, page_size, "page_size");
+        PageRequest page;
+        if (!ParsePageRequest(request, page, result)) {
+            break;
+        }
 
         int32_t status = -1;
         std::string status_str = request->getParam("status");
@@ -42,7 +45,8 @@ int32_t AdminCommentListServlet::handle(
         std::vector<AdminCommentService::Item> comments;
         int64_t total = 0;
         if (!AdminCommentService::List(
-                page_num, page_size, status, keyword, article_id, is_reported, comments, total)) {
+                static_cast<uint64_t>(page.page), static_cast<uint64_t>(page.size), status, keyword, article_id,
+                is_reported, comments, total)) {
             result->setErrno(DB_OPERATION_FAILED);
             break;
         }
@@ -98,8 +102,7 @@ int32_t AdminCommentListServlet::handle(
             list.append(item);
         }
 
-        result->set("total", total);
-        result->set("list", list);
+        FillPageData(result, page, total, list);
     } while (0);
 
     response->setBody(result->toJsonString());

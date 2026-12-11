@@ -8,6 +8,7 @@
 #include "OrganizationRepoPrsListServlet.hpp"
 
 #include "../../Service/OrganizationRepoPrService.hpp"
+#include "../../Util/Pagination.hpp"
 #include "../../Util/Util.hpp"
 
 OrganizationRepoPrsListServlet::OrganizationRepoPrsListServlet()
@@ -24,16 +25,11 @@ int32_t OrganizationRepoPrsListServlet::handle(
     do {
         int64_t repo_id = request->getParamAs<int64_t>("repo_id", 0);
         int64_t org_id = request->getParamAs<int64_t>("org_id", 0);
-        uint64_t page = request->getParamAs<uint64_t>("page", 1);
-        uint64_t page_size = request->getParamAs<uint64_t>("page_size", 20);
+        PageRequest page;
+        if (!ParsePageRequest(request, page, result)) {
+            break;
+        }
         std::string state = request->getParam("state");
-
-        if (page_size > 50) {
-            page_size = 50;
-        }
-        if (page < 1) {
-            page = 1;
-        }
 
         Viewer viewer = getViewer(request);
         if (!viewer.valid()) {
@@ -41,10 +37,11 @@ int32_t OrganizationRepoPrsListServlet::handle(
             break;
         }
 
-        uint64_t offset = (page - 1) * page_size;
         std::vector<DB::OrganizationRepoPrsInfo::ptr> prs;
         int64_t total = 0;
-        auto rt = OrganizationRepoPrService::List(viewer, repo_id, org_id, state, offset, page_size, prs, total);
+        auto rt = OrganizationRepoPrService::List(
+            viewer, repo_id, org_id, state, static_cast<uint64_t>(page.offset()), static_cast<uint64_t>(page.size), prs,
+            total);
         if (rt == OrganizationRepoPrService::ListStatus::REPO_NOT_FOUND) {
             result->setErrno(ORG_REPO_NOT_FOUND);
             break;
@@ -63,9 +60,6 @@ int32_t OrganizationRepoPrsListServlet::handle(
             break;
         }
 
-        result->set("total", total);
-        result->set("page", page);
-        result->set("page_size", page_size);
         Json::Value list;
         for (const auto& pr : prs) {
             Json::Value item;
@@ -91,7 +85,7 @@ int32_t OrganizationRepoPrsListServlet::handle(
             item["updated_at"] = pr->getUpdateTime();
             list.append(item);
         }
-        result->set("list", list);
+        FillPageData(result, page, total, list);
     } while (0);
 
     response->setBody(result->toJsonString());

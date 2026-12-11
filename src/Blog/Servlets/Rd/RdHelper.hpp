@@ -1,6 +1,6 @@
 /**
  * @file RdHelper.hpp
- * @brief RD 模块辅助函数（分页、状态枚举映射、JSON 构建等）
+ * @brief RD 模块辅助函数（状态枚举映射、JSON 构建等）
  * @author Christins
  * @date 2026-06-03
  * @copyright Apache 2.0
@@ -20,18 +20,6 @@
 #include "../../Domain/OrganizationTypes.hpp"
 #include "../../Domain/RdTypes.hpp"
 #include <string>
-
-// ============================================================================
-// 分页: page/page_size → offset/size
-// ============================================================================
-inline void ParsePagination(uint64_t page, uint64_t page_size, uint64_t& offset, uint64_t& size)
-{
-    if (page < 1) {
-        page = 1;
-    }
-    offset = (page - 1) * page_size;
-    size = page_size;
-}
 
 // ============================================================================
 // 日期/时间桶

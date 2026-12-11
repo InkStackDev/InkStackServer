@@ -1,6 +1,7 @@
 #include "OrganizationReposListServlet.hpp"
 
 #include "../../Service/OrganizationRepoService.hpp"
+#include "../../Util/Pagination.hpp"
 #include "../../Util/Util.hpp"
 
 OrganizationReposListServlet::OrganizationReposListServlet()
@@ -16,25 +17,20 @@ int32_t OrganizationReposListServlet::handle(
 {
     do {
         DEFINE_AND_CHECK_TYPE(result, int64_t, org_id, "org_id");
-        uint64_t page = request->getParamAs<uint64_t>("page", 1);
-        uint64_t page_size = request->getParamAs<uint64_t>("page_size", 20);
-        if (page_size > 50) {
-            page_size = 50;
+        PageRequest page;
+        if (!ParsePageRequest(request, page, result)) {
+            break;
         }
-        if (page < 1) {
-            page = 1;
-        }
-
         Viewer viewer = getViewer(request);
         if (!viewer.valid()) {
             result->setErrno(NOT_LOGIN);
             break;
         }
 
-        uint64_t offset = (page - 1) * page_size;
         std::vector<DB::OrganizationReposInfo::ptr> repos;
         int64_t total = 0;
-        auto rt = OrganizationRepoService::List(viewer, org_id, offset, page_size, repos, total);
+        auto rt = OrganizationRepoService::List(
+            viewer, org_id, static_cast<uint64_t>(page.offset()), static_cast<uint64_t>(page.size), repos, total);
         if (rt == OrganizationRepoService::Result::OrgNotFound) {
             result->setErrno(ORG_NOT_FOUND);
             break;
@@ -48,9 +44,6 @@ int32_t OrganizationReposListServlet::handle(
             break;
         }
 
-        result->set("total", total);
-        result->set("page", page);
-        result->set("page_size", page_size);
         Json::Value list;
         for (const auto& repo : repos) {
             Json::Value item;
@@ -70,7 +63,7 @@ int32_t OrganizationReposListServlet::handle(
             item["pr_synced_at"] = repo->getPrSyncedAt();
             list.append(item);
         }
-        result->set("list", list);
+        FillPageData(result, page, total, list);
     } while (0);
 
     response->setBody(result->toJsonString());

@@ -82,4 +82,6 @@ public:
     static int64_t UnreadCount(int64_t uid);
 
     static bool ListBroadcasts(std::vector<DB::NotificationInfo::ptr>& out, int64_t offset, int64_t size);
+
+    static int64_t CountBroadcasts();
 };

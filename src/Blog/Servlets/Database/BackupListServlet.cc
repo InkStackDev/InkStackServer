@@ -2,6 +2,7 @@
 
 #include "../../Service/RecordService.hpp"
 #include "../../Service/UserQueryService.hpp"
+#include "../../Util/Pagination.hpp"
 #include "../../Util/Util.hpp"
 
 BackupListServlet::BackupListServlet()
@@ -20,21 +21,15 @@ int32_t BackupListServlet::handle(
         std::string search = request->getParam("search");
         std::string type = request->getParam("type");
         std::string status = request->getParam("status");
-        int32_t page = 1, pageSize = 15;
-        request->checkGetParamAs("page", page);
-        request->checkGetParamAs("page_size", pageSize);
-        if (page < 1)
-            page = 1;
-        if (pageSize < 1)
-            pageSize = 15;
-        if (pageSize > 100)
-            pageSize = 100;
-
-        int32_t offset = (page - 1) * pageSize;
+        PageRequest page;
+        if (!ParsePageRequest(request, page, result)) {
+            break;
+        }
 
         std::vector<DB::BackupRecordInfo::ptr> list;
         int64_t total = 0;
-        if (!BackupRecordService::List(list, total, search, type, status, offset, pageSize)) {
+        if (!BackupRecordService::List(
+                list, total, search, type, status, static_cast<int32_t>(page.offset()), page.size)) {
             result->setErrno(DB_OPERATION_FAILED);
             break;
         }
@@ -61,8 +56,7 @@ int32_t BackupListServlet::handle(
             arr.append(item);
         }
 
-        result->set("list", arr);
-        result->set("total", total);
+        FillPageData(result, page, total, arr);
         result->setErrno(SUCCESS);
     } while (0);
     response->setBody(result->toJsonString());
