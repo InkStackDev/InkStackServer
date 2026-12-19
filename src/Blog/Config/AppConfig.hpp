@@ -9,7 +9,6 @@
 
 #include <Chen/Config/Config.hpp>
 
-#include <cstdint>
 #include <map>
 #include <sstream>
 #include <string>

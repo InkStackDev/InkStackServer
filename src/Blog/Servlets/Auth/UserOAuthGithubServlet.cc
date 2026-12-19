@@ -47,8 +47,6 @@ int32_t UserOAuthGithubServlet::handle(
             + "&scope=" + chen::StringUtil::UrlEncode("read:user user:email", false) + "&state=" + state;
         response->setRedirect(authorize_url);
     } while (0);
-    if (result->getErrno() != 0) {
-        response->setBody(result->toJsonString());
-    }
+    response->setBody(result->toJsonString());
     return 0;
 }
