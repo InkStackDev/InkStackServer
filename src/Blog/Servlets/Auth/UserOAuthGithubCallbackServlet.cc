@@ -149,11 +149,14 @@ int32_t UserOAuthGithubCallbackServlet::handle(
     } while (0);
 
     if (!success) {
+        result->setErrno(error);
         RedirectError(response, frontend_base, error);
+        response->setBody(result->toJsonString());
         return 0;
     }
 
     std::string sep = redirect.find('?') == std::string::npos ? "?" : "&";
     response->setRedirect(frontend_base + redirect + sep + "oauth=1");
+    response->setBody(result->toJsonString());
     return 0;
 }
