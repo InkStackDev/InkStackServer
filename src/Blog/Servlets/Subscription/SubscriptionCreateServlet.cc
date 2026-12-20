@@ -34,8 +34,9 @@ int32_t SubscriptionCreateServlet::handle(
         }
 
         std::string status;
+        const Viewer viewer = getViewer(request);
         auto code = SubscriptionService::Subscribe(
-            email, source, I18n::ResolveLanguage(request), ResolvePublicBaseUrl(request), status);
+            email, source, I18n::ResolveLanguage(request), ResolvePublicBaseUrl(request), viewer.user_id, status);
         if (code == SubscriptionService::Code::InvalidEmail) {
             result->setErrno(PARAM_INVALID, "invalid email");
             break;

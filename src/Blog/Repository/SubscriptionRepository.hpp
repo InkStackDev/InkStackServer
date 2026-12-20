@@ -11,7 +11,9 @@
 
 #include <Chen/DB/DB.hpp>
 
+#include <cstdint>
 #include <string>
+#include <vector>
 
 class SubscriptionRepository {
 public:
@@ -24,4 +26,10 @@ public:
     static bool Insert(DB::SubscriptionInfo::ptr info, chen::IDB::ptr conn);
 
     static bool Update(DB::SubscriptionInfo::ptr info, chen::IDB::ptr conn);
+
+    static bool ListSubscribedAfter(
+        int64_t after_id,
+        int32_t limit,
+        std::vector<DB::SubscriptionInfo::ptr>& out,
+        chen::IDB::ptr conn);
 };

@@ -7,6 +7,7 @@
  */
 #pragma once
 
+#include <cstdint>
 #include <string>
 
 class SubscriptionService {
@@ -29,6 +30,7 @@ public:
         const std::string& source,
         const std::string& lang,
         const std::string& base_url,
+        int64_t user_id,
         std::string& status);
 
     static Code Confirm(const std::string& token);

@@ -16,6 +16,7 @@
 #include "../Repository/OrganizationUserRelRepository.hpp"
 #include "../Repository/RecordRepository.hpp"
 #include "../Repository/UserRepository.hpp"
+#include "../Service/ArticleSubscriptionNotifyService.hpp"
 #include "../Service/NotificationService.hpp"
 #include "../Service/UserQueryService.hpp"
 #include "../Util/Util.hpp"
@@ -76,6 +77,12 @@ static void EventSubscriptionMail(const std::any& d)
     if (error != ClientError::Ok) {
         ERROR(LOG_ROOT()) << "send subscription email failed, error=" << (int)error;
     }
+}
+
+static void EventArticleSubscriptionNotify(const std::any& d)
+{
+    auto data = std::any_cast<const EventArticleSubscriptionNotifyData&>(d);
+    ArticleSubscriptionNotifyService::Dispatch(data.article_id);
 }
 
 static void EventComment(const std::any& d)
@@ -920,6 +927,7 @@ bool EventMsgsInit()
     bus->on(EVENT_TYPE_RD_ASSIGN, EventRdAssign);
     bus->on(EVENT_TYPE_DATABASE_BACKUP, EventDatabaseBackup);
     bus->on(EVENT_TYPE_SUBSCRIPTION, EventSubscriptionMail);
+    bus->on(EVENT_TYPE_ARTICLE_SUBSCRIPTION_NOTIFY, EventArticleSubscriptionNotify);
 
     return true;
 };

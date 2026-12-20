@@ -2,17 +2,23 @@
 
 #include "../Config/AppConfig.hpp"
 #include "../Event/EventDefine.hpp"
+#include "../I18n/I18n.hpp"
 #include "../I18n/MessageCatalog.hpp"
+#include "../Message/MessagePush.hpp"
 #include "../Repository/SubscriptionRepository.hpp"
+#include "../Repository/UserRepository.hpp"
 #include "../Util/Util.hpp"
+#include "NotificationService.hpp"
 #include "SystemSettingsService.hpp"
 
 #include <Chen/DB/Redis.hpp>
 #include <Chen/Ds/EventBus.hpp>
 #include <Chen/Log/Log.hpp>
+#include <Chen/Util/JsonUtil.hpp>
 #include <Chen/Util/RandomUtil.hpp>
 #include <Chen/Util/StringUtil.hpp>
 #include <Chen/Util/TimeUtil.hpp>
+#include <json/json.h>
 
 #include <map>
 
@@ -41,6 +47,63 @@ static std::string NormalizeSource(const std::string& source)
         return source;
     }
     return "unknown";
+}
+
+static int64_t ResolveSubscriptionUserId(const DB::SubscriptionInfo::ptr& info, chen::IDB::ptr conn)
+{
+    if (!info) {
+        return 0;
+    }
+    if (info->getUserId() > 0) {
+        auto user = UserRepository::Get(info->getUserId(), conn);
+        if (user) {
+            return user->getId();
+        }
+    }
+    auto user = UserRepository::GetByEmail(info->getEmail(), conn);
+    if (user) {
+        return user->getId();
+    }
+    return 0;
+}
+
+static void NotifySubscriptionChanged(const DB::SubscriptionInfo::ptr& info, bool subscribed, chen::IDB::ptr conn)
+{
+    if (!info || !conn) {
+        return;
+    }
+    const int64_t user_id = ResolveSubscriptionUserId(info, conn);
+    if (user_id <= 0) {
+        INFO(LOG_ROOT()) << "subscription change notification skipped, no matching user, id=" << info->getId();
+        return;
+    }
+
+    NotificationData data{};
+    data.user_id = user_id;
+    data.type = "subscription";
+    data.sender_id = 0;
+    data.title_id =
+        subscribed ? "notification.subscription.confirmed.title" : "notification.subscription.unsubscribed.title";
+    data.content_id =
+        subscribed ? "notification.subscription.confirmed.content" : "notification.subscription.unsubscribed.content";
+
+    auto notif = NotificationService::AddNotification(data);
+    if (!notif) {
+        return;
+    }
+
+    Json::Value message;
+    message["id"] = notif->getId();
+    message["title"] = notif->getTitle();
+    message["content"] = notif->getContent();
+    message["title_id"] = notif->getTitleId();
+    message["content_id"] = notif->getContentId();
+    message["params"] = Json::Value(Json::objectValue);
+    message["type"] = notif->getType();
+    message["sender_id"] = notif->getSenderId();
+    message["is_read"] = false;
+    message["create_time"] = notif->getCreateTime();
+    SendNotificationToUser(user_id, chen::JsonUtil::ToString(message));
 }
 
 static bool SendConfirmMail(
@@ -127,6 +190,7 @@ SubscriptionService::Code SubscriptionService::Subscribe(
     const std::string& raw_source,
     const std::string& lang,
     const std::string& base_url,
+    int64_t user_id,
     std::string& status)
 {
     status.clear();
@@ -164,13 +228,19 @@ SubscriptionService::Code SubscriptionService::Subscribe(
     }
 
     const int64_t now = chen::TimeUtil::GetCurrentSec();
+    std::string normalized_lang = I18n::NormalizeLanguage(lang);
+    if (normalized_lang.empty()) {
+        normalized_lang = I18n::DefaultLanguage();
+    }
     const std::string confirm_token = chen::RandomUtil::RandString(32);
     const std::string unsubscribe_token = chen::RandomUtil::RandString(32);
     if (!info) {
         info = std::make_shared<DB::SubscriptionInfo>();
         info->setEmail(email);
+        info->setUserId(user_id > 0 ? user_id : 0);
         info->setStatus(1);
         info->setSource(source);
+        info->setLang(normalized_lang);
         info->setConfirmToken(confirm_token);
         info->setConfirmExpireTime(now + kConfirmExpireSec);
         info->setUnsubscribeToken(unsubscribe_token);
@@ -183,7 +253,11 @@ SubscriptionService::Code SubscriptionService::Subscribe(
         }
     } else {
         info->setStatus(1);
+        if (user_id > 0) {
+            info->setUserId(user_id);
+        }
         info->setSource(source);
+        info->setLang(normalized_lang);
         info->setConfirmToken(confirm_token);
         info->setConfirmExpireTime(now + kConfirmExpireSec);
         if (info->getUnsubscribeToken().empty()) {
@@ -232,6 +306,7 @@ SubscriptionService::Code SubscriptionService::Confirm(const std::string& token)
     if (!SubscriptionRepository::Update(info, db)) {
         return Code::DbError;
     }
+    NotifySubscriptionChanged(info, true, db);
     return Code::Ok;
 }
 
@@ -258,5 +333,6 @@ SubscriptionService::Code SubscriptionService::Unsubscribe(const std::string& to
     if (!SubscriptionRepository::Update(info, db)) {
         return Code::DbError;
     }
+    NotifySubscriptionChanged(info, false, db);
     return Code::Ok;
 }
