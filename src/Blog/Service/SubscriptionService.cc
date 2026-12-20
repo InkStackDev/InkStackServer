@@ -78,6 +78,8 @@ static bool SendConfirmMail(
     std::string confirm_text = MessageCatalogRegistry::GetInstance()->render(lang, "email.subscription.confirm");
     std::string validity = MessageCatalogRegistry::GetInstance()->render(lang, "email.subscription.validity");
     std::string ignore = MessageCatalogRegistry::GetInstance()->render(lang, "email.subscription.ignore");
+    std::string unsubscribe_text =
+        MessageCatalogRegistry::GetInstance()->render(lang, "email.subscription.unsubscribe");
     std::string footer = MessageCatalogRegistry::GetInstance()->render(lang, "email.subscription.footer");
 
     std::string html = "<div style=\"max-width:520px;margin:0 auto;padding:32px 24px;font-family:-apple-system,"
@@ -89,8 +91,8 @@ static bool SendConfirmMail(
           "text-decoration:none\">"
         + confirm_text + "</a></p><p style=\"font-size:13px;color:#888\">" + validity
         + "</p><p style=\"font-size:13px;color:#888\">" + ignore
-        + "</p><p style=\"font-size:12px;color:#bbb\"><a href=\"" + unsubscribe_url + "\">" + unsubscribe_url
-        + "</a></p><p style=\"font-size:12px;color:#bbb\">" + footer + "</p></div>";
+        + "</p><p style=\"font-size:13px;color:#888\"><a href=\"" + unsubscribe_url + "\" style=\"color:#888\">"
+        + unsubscribe_text + "</a></p><p style=\"font-size:12px;color:#bbb\">" + footer + "</p></div>";
 
     std::string smtp_username = settings->getSmtpUsername();
     std::string smtp_password = settings->getSmtpPassword();

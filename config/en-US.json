@@ -287,6 +287,7 @@
     "email.subscription.confirm": "Confirm subscription",
     "email.subscription.validity": "This link is valid for 24 hours.",
     "email.subscription.ignore": "If you did not request this, please ignore this email.",
+    "email.subscription.unsubscribe": "Unsubscribe from these emails",
     "email.subscription.footer": "This email was sent automatically, please do not reply.",
     "subscription.confirm.success": "Subscribed",
     "subscription.confirm.success_detail": "Your email has been added to the subscription list.",
