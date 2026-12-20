@@ -15,18 +15,64 @@
 #include "../../Config/AppConfig.hpp"
 #include "../../Config/AuthConfig.hpp"
 
+inline std::string NormalizePublicBaseUrlCandidate(std::string value)
+{
+    const size_t first = value.find_first_not_of(" \t\r\n");
+    if (first == std::string::npos) {
+        return "";
+    }
+    const size_t last = value.find_last_not_of(" \t\r\n");
+    value = value.substr(first, last - first + 1);
+    while (!value.empty() && value.back() == '/') {
+        value.pop_back();
+    }
+    return value;
+}
+
+inline bool IsAbsoluteHttpBaseUrl(const std::string& value)
+{
+    size_t host_offset = 0;
+    if (value.rfind("https://", 0) == 0) {
+        host_offset = 8;
+    } else if (value.rfind("http://", 0) == 0) {
+        host_offset = 7;
+    } else {
+        return false;
+    }
+    if (host_offset >= value.size() || value[host_offset] == '/' || value[host_offset] == '~') {
+        return false;
+    }
+    for (char c : value) {
+        const unsigned char ch = static_cast<unsigned char>(c);
+        if (ch <= 0x20 || ch == 0x7f || c == '"' || c == '\'') {
+            return false;
+        }
+    }
+    return true;
+}
+
 inline std::string ResolvePublicBaseUrl(chen::http::HttpRequest::ptr request)
 {
-    std::string base = GetPublicBaseUrl();
-    if (base.empty()) {
-        base = GetGithubOAuth().frontend_base;
+    std::string base = NormalizePublicBaseUrlCandidate(GetPublicBaseUrl());
+    if (!IsAbsoluteHttpBaseUrl(base)) {
+        base = NormalizePublicBaseUrlCandidate(GetGithubOAuth().frontend_base);
     }
-    if (base.empty()) {
-        std::string host = request ? request->getHeader("Host") : "";
+    if (!IsAbsoluteHttpBaseUrl(base)) {
+        std::string host = request ? request->getHeader("X-Forwarded-Host") : "";
+        if (host.empty() && request) {
+            host = request->getHeader("Host");
+        }
         if (host.empty()) {
             host = "localhost";
         }
         std::string proto = request ? request->getHeader("X-Forwarded-Proto") : "";
+        const size_t comma = proto.find(',');
+        if (comma != std::string::npos) {
+            proto = proto.substr(0, comma);
+        }
+        const size_t first = proto.find_first_not_of(" \t");
+        const size_t last = proto.find_last_not_of(" \t");
+        proto = first == std::string::npos ? "" : proto.substr(first, last - first + 1);
         if (proto != "https") {
             proto = "http";
         }

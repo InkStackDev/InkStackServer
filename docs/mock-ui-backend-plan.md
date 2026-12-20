@@ -494,6 +494,8 @@ site:
 - 注册到 `src/Blog/Config/AppConfig.cc`（`site.public_base_url`），同步 `bin/conf/TechHaven.yml`、`TechHaven.yml.tpl`、
   `CONFIG.md`。
 - 读取优先级：`site.public_base_url` → `oauth.github.frontend_base` → 请求 `Host` + `X-Forwarded-Proto`。
+- 非 `http(s)://` 绝对地址（包括空值或 YAML 空值被读成的 `~`）会被跳过并继续回退；生产环境应在 `prod.env`
+  设置 `PUBLIC_BASE_URL`。模板中该占位符必须带引号，避免空值被 YAML 解析成 null。
 - 链接形如 `${base}/api/v1/subscriptions/confirm?token=...`，要求前端/网关把 `/api` 反代到后端（现有 OAuth 回调就是这个模式）。
 
 ### 3.3 媒体库
