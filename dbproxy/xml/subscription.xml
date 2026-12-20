@@ -2,8 +2,10 @@
     <columns>
         <column name="id" type="int64" auto_increment="true" desc="主键ID"/>
         <column name="email" type="string" length="255" desc="订阅邮箱"/>
+        <column name="user_id" type="int64" default="0" desc="订阅用户ID（0=未登录订阅）"/>
         <column name="status" type="int32" default="1" desc="状态：1 待确认、2 已订阅、3 已退订"/>
         <column name="source" type="string" length="32" default="unknown" desc="来源：article/home/footer/unknown"/>
+        <column name="lang" type="string" length="16" default="zh-CN" desc="订阅时界面语言"/>
         <column name="confirm_token" type="string" length="64" desc="确认令牌"/>
         <column name="confirm_expire_time" type="int64" default="0" desc="确认令牌过期时间（秒级时间戳）"/>
         <column name="unsubscribe_token" type="string" length="64" desc="退订令牌"/>
@@ -15,6 +17,7 @@
     <indexs>
         <index name="pk" cols="id" type="pk"/>
         <index name="uniq_email" cols="email" type="uniq"/>
+        <index name="idx_user_id" cols="user_id" type="index"/>
         <index name="idx_confirm_token" cols="confirm_token" type="index"/>
         <index name="idx_unsubscribe_token" cols="unsubscribe_token" type="index"/>
     </indexs>

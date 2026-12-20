@@ -23,6 +23,7 @@
 #include "../Repository/UserRepository.hpp"
 #include "../Search/SearchSync.hpp"
 #include "../Util/Util.hpp"
+#include "ArticleSubscriptionNotifyService.hpp"
 #include "ArticleScheduleService.hpp"
 
 
@@ -249,6 +250,7 @@ ArticleService::SwitchStateResult ArticleService::SwitchState(int64_t uid, int64
     }
 
     int64_t old_publish_time = article->getPublishTime();
+    const bool was_published = article->getState() == ArticleStatus::PUBLISHED;
     bool notify_author = role == UserRole::ADMIN && article->getUserId() != uid;
 
     article->setState(new_state);
@@ -274,6 +276,9 @@ ArticleService::SwitchStateResult ArticleService::SwitchState(int64_t uid, int64
         data.article_title = article->getTitle();
         data.new_state = new_state;
         chen::EventBusMgr::GetInstance()->emitAsync(EVENT_TYPE_ARTICLE_STATE_CHANGED, std::move(data));
+    }
+    if (new_state == ArticleStatus::PUBLISHED && !was_published) {
+        ArticleSubscriptionNotifyService::Enqueue(article->getId());
     }
     return SwitchStateResult::Ok;
 }
@@ -435,7 +440,8 @@ ArticleService::VerifyArticleResult ArticleService::VerifyArticle(int64_t uid, i
     }
 
     int64_t now = chen::TimeUtil::GetCurrentSec();
-    if (state == ArticleStatus::REJECTED) {
+    const bool approved = state == ArticleStatus::PUBLISHED;
+    if (!approved) {
         article->setState(ArticleStatus::REJECTED);
     } else if (article->getPublishTime() <= now) {
         article->setState(ArticleStatus::PUBLISHED);
@@ -449,10 +455,13 @@ ArticleService::VerifyArticleResult ArticleService::VerifyArticle(int64_t uid, i
         return VerifyArticleResult::DbError;
     }
     ArticleRepository::Put(article);
-    ArticleScheduleService::Unschedule(article_id);
+    if (approved && article->getState() != ArticleStatus::PUBLISHED && article->getPublishTime() > now) {
+        ArticleScheduleService::Schedule(article_id, article->getPublishTime());
+    } else {
+        ArticleScheduleService::Unschedule(article_id);
+    }
     SearchSyncMgr::GetInstance()->markDirty(article_id, SearchSync::OP_UPSERT);
 
-    bool approved = article->getState() == ArticleStatus::PUBLISHED;
     EventArticleReviewData data = {};
     data.type = approved ? "approved" : "rejected";
     data.article_id = article->getId();
@@ -460,6 +469,9 @@ ArticleService::VerifyArticleResult ArticleService::VerifyArticle(int64_t uid, i
     data.author_id = article->getUserId();
     data.reviewer_id = uid;
     chen::EventBusMgr::GetInstance()->emitAsync(EVENT_TYPE_ARTICLE_REVIEW, std::move(data));
+    if (article->getState() == ArticleStatus::PUBLISHED) {
+        ArticleSubscriptionNotifyService::Enqueue(article->getId());
+    }
     return VerifyArticleResult::Ok;
 }
 
@@ -515,6 +527,9 @@ ArticleService::PublishArticleResult ArticleService::PublishArticle(
         data.author_id = uid;
         data.author_name = author ? author->getName() : std::to_string(uid);
         chen::EventBusMgr::GetInstance()->emitAsync(EVENT_TYPE_ARTICLE_REVIEW, std::move(data));
+    }
+    if (article->getState() == ArticleStatus::PUBLISHED) {
+        ArticleSubscriptionNotifyService::Enqueue(article->getId());
     }
     return PublishArticleResult::Ok;
 }

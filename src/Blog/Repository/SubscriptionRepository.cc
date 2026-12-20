@@ -67,3 +67,24 @@ bool SubscriptionRepository::Update(DB::SubscriptionInfo::ptr info, chen::IDB::p
     }
     return true;
 }
+
+bool SubscriptionRepository::ListSubscribedAfter(
+    int64_t after_id,
+    int32_t limit,
+    std::vector<DB::SubscriptionInfo::ptr>& out,
+    chen::IDB::ptr conn)
+{
+    out.clear();
+    if (!conn || limit <= 0) {
+        return false;
+    }
+    auto qb = DB::SubscriptionInfoDao::newQuery();
+    if (!qb) {
+        return false;
+    }
+    qb->where("status", "=", (int64_t)2);
+    qb->where("id", ">", after_id);
+    qb->orderBy("id", "ASC");
+    qb->limit(limit);
+    return DB::SubscriptionInfoDao::QueryByBuilder(out, qb, conn) == 0;
+}

@@ -20,7 +20,7 @@
 #include "../Repository/ArticleRepository.hpp"
 #include "../Search/SearchSync.hpp"
 #include "../Util/Util.hpp"
-
+#include "ArticleSubscriptionNotifyService.hpp"
 
 static const char* kScheduleKey = "article:schedule";
 
@@ -103,6 +103,9 @@ void ArticleScheduleService::PublishDue()
     }
     for (auto id : published_ids) {
         SearchSyncMgr::GetInstance()->markDirty(id, SearchSync::OP_UPSERT);
+    }
+    for (auto id : published_ids) {
+        ArticleSubscriptionNotifyService::Enqueue(id);
     }
 }
 

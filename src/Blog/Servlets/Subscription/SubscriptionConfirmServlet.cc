@@ -19,19 +19,18 @@ int32_t SubscriptionConfirmServlet::handle(
     const std::string lang = I18n::ResolveLanguage(request);
     const std::string token = request->getParam("token");
     const auto code = SubscriptionService::Confirm(token);
-    auto& catalog = *MessageCatalogRegistry::GetInstance();
 
     std::string title;
     std::string message;
     if (code == SubscriptionService::Code::Ok) {
-        title = catalog.render(lang, "subscription.confirm.success");
-        message = catalog.render(lang, "subscription.confirm.success_detail");
+        title = MessageCatalogRegistry::GetInstance()->render(lang, "subscription.confirm.success");
+        message = MessageCatalogRegistry::GetInstance()->render(lang, "subscription.confirm.success_detail");
     } else if (code == SubscriptionService::Code::InvalidToken) {
-        title = catalog.render(lang, "subscription.confirm.fail");
-        message = catalog.render(lang, "subscription.confirm.fail_detail");
+        title = MessageCatalogRegistry::GetInstance()->render(lang, "subscription.confirm.fail");
+        message = MessageCatalogRegistry::GetInstance()->render(lang, "subscription.confirm.fail_detail");
     } else {
-        title = catalog.render(lang, "subscription.confirm.fail");
-        message = catalog.render(lang, "subscription.confirm.error_detail");
+        title = MessageCatalogRegistry::GetInstance()->render(lang, "subscription.confirm.fail");
+        message = MessageCatalogRegistry::GetInstance()->render(lang, "subscription.confirm.error_detail");
     }
 
     response->setHeader("Content-Type", "text/html; charset=utf-8");

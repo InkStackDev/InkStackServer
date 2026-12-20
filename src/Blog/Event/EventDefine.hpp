@@ -33,6 +33,7 @@ enum EventType {
     EVENT_TYPE_RD_ASSIGN = 15,            // RD 指派
     EVENT_TYPE_DATABASE_BACKUP = 16,      // 数据库备份
     EVENT_TYPE_SUBSCRIPTION = 17,         // 邮件订阅确认/退订邮件
+    EVENT_TYPE_ARTICLE_SUBSCRIPTION_NOTIFY = 18, // 新文章通知订阅用户
 };
 
 struct EventUserSendCodeData {
@@ -41,6 +42,10 @@ struct EventUserSendCodeData {
     uint16_t port = 0;
     /// 是否使用隐式 TLS（465）；由 ResolveSmtpTls 根据 smtp_encryption 解析
     bool use_ssl = false;
+};
+
+struct EventArticleSubscriptionNotifyData {
+    int64_t article_id = 0;
 };
 
 struct EventCommentData {

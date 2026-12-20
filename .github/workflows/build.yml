@@ -123,6 +123,7 @@ jobs:
           LOG_DIR: ${{ vars.LOG_DIR || '/data/apps/logs' }}
           PROCESS_NAME: ${{ vars.PROCESS_NAME || 'techhaven' }}
           LOG_LEVEL: ${{ vars.LOG_LEVEL }}
+          PUBLIC_BASE_URL: ${{ vars.PUBLIC_BASE_URL || vars.FRONTEND_BASE }}
           HTTP_PORT: ${{ vars.HTTP_PORT || '8090' }}
           WS_PORT: ${{ vars.WS_PORT || '8091' }}
           MYSQL_HOST: ${{ secrets.MYSQL_HOST }}
@@ -153,6 +154,7 @@ jobs:
             printf 'LOG_DIR=%q\n' "${LOG_DIR:-/data/apps/logs}"
             printf 'PROCESS_NAME=%q\n' "${PROCESS_NAME:-techhaven}"
             printf 'LOG_LEVEL=%q\n' "${LOG_LEVEL:-info}"
+            printf 'PUBLIC_BASE_URL=%q\n' "${PUBLIC_BASE_URL}"
             printf 'HTTP_PORT=%q\n' "${HTTP_PORT:-8090}"
             printf 'WS_PORT=%q\n' "${WS_PORT:-8091}"
             printf 'MYSQL_HOST=%q\n' "${MYSQL_HOST:-change.me}"
