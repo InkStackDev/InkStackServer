@@ -65,7 +65,20 @@ int32_t NotificationListServlet::handle(
 
             const std::string& item_type = n->getType();
             int64_t target_id = n->getArticleId();
-            if (item_type == "bug_assigned") {
+            bool is_ticket_notification =
+                item_type == "ticket_comment" || item_type == "ticket_mention" || item_type == "ticket_status_changed";
+            if (is_ticket_notification) {
+                std::string ticket_type = params["ticket_type"].asString();
+                int64_t ticket_id = params["ticket_id"].asInt64();
+                if (ticket_id <= 0) {
+                    ticket_id = target_id;
+                }
+                item["ticket_type"] = ticket_type;
+                item["ticket_id"] = ticket_id;
+                item["org_id"] = params["org_id"].asInt64();
+                item["comment_id"] = n->getCommentId();
+                item["link"] = params["link"].asString();
+            } else if (item_type == "bug_assigned") {
                 item["bug_id"] = target_id;
             } else if (item_type == "task_assigned") {
                 item["task_id"] = target_id;

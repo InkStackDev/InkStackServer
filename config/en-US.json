@@ -174,7 +174,12 @@
     "15003": "Failed to delete media file",
     "15004": "Unsupported media type",
     "15005": "Failed to update media file",
-    "15006": "Too many media files in one batch"
+    "15006": "Too many media files in one batch",
+    "16001": "Comment not found",
+    "16002": "Invalid comment content",
+    "16003": "Reply comment not found",
+    "16004": "Invalid mentioned user",
+    "16005": "Comment operation forbidden"
   },
   "messages": {
     "notification.comment.approved.title": "Comment approved",
@@ -307,6 +312,12 @@
     "subscription.unsubscribe.success_detail": "You will no longer receive subscription emails from this site.",
     "subscription.unsubscribe.fail": "Unsubscribe failed",
     "subscription.unsubscribe.fail_detail": "This unsubscribe link is invalid.",
-    "subscription.unsubscribe.error_detail": "Something went wrong while unsubscribing. Please try again later."
+    "subscription.unsubscribe.error_detail": "Something went wrong while unsubscribing. Please try again later.",
+    "notification.ticket_comment.title": "New comment on a ticket",
+    "notification.ticket_comment.content": "{{commenter}} commented on \"{{title}}\": {{excerpt}}",
+    "notification.ticket_mention.title": "You were mentioned on a ticket",
+    "notification.ticket_mention.content": "{{commenter}} mentioned you on \"{{title}}\": {{excerpt}}",
+    "notification.ticket_status_changed.title": "Ticket status changed",
+    "notification.ticket_status_changed.content": "{{actor_name}} changed the status of \"{{title}}\" from \"{{from}}\" to \"{{to}}\""
   }
 }

@@ -174,7 +174,12 @@
     "15003": "媒体文件删除失败",
     "15004": "不支持的媒体类型",
     "15005": "媒体文件更新失败",
-    "15006": "批量删除数量超出限制"
+    "15006": "批量删除数量超出限制",
+    "16001": "评论不存在",
+    "16002": "评论内容不合法",
+    "16003": "回复的评论不存在",
+    "16004": "被提及用户无效",
+    "16005": "无权操作该评论"
   },
   "messages": {
     "notification.comment.approved.title": "评论审核通过",
@@ -307,6 +312,12 @@
     "subscription.unsubscribe.success_detail": "你将不再收到本站的订阅邮件。",
     "subscription.unsubscribe.fail": "退订失败",
     "subscription.unsubscribe.fail_detail": "该退订链接无效。",
-    "subscription.unsubscribe.error_detail": "退订过程出现异常，请稍后重试。"
+    "subscription.unsubscribe.error_detail": "退订过程出现异常，请稍后重试。",
+    "notification.ticket_comment.title": "工单有新评论",
+    "notification.ticket_comment.content": "{{commenter}} 评论了工单「{{title}}」：{{excerpt}}",
+    "notification.ticket_mention.title": "有人在工单中提到了你",
+    "notification.ticket_mention.content": "{{commenter}} 在工单「{{title}}」中提到了你：{{excerpt}}",
+    "notification.ticket_status_changed.title": "工单状态已更新",
+    "notification.ticket_status_changed.content": "{{actor_name}} 将工单「{{title}}」的状态从「{{from}}」改为「{{to}}」"
   }
 }

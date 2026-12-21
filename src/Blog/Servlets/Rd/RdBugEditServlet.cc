@@ -1,6 +1,5 @@
 #include "RdBugEditServlet.hpp"
 
-#include "../../Event/EventDefine.hpp"
 #include "../../Service/BugService.hpp"
 #include "../../Util/Util.hpp"
 #include "RdHelper.hpp"
@@ -88,25 +87,8 @@ int32_t RdBugEditServlet::handle(
         BuildBugJson(data, info);
         result->setData(data);
 
-        notifyAssignee(input.assignee_id, info);
     } while (0);
 
     response->setBody(result->toJsonString());
     return 0;
-}
-
-void RdBugEditServlet::notifyAssignee(int64_t assignee_id, DB::BugInfo::ptr bug)
-{
-    if (!assignee_id) {
-        return;
-    }
-
-    EventRdAssignData data = {};
-    data.type = "bug";
-    data.assignee_id = assignee_id;
-    data.item_id = bug->getId();
-    data.item_title = bug->getTitle();
-    data.creator_id = bug->getCreatorId();
-
-    chen::EventBusMgr::GetInstance()->emitAsync(EVENT_TYPE_RD_ASSIGN, std::move(data));
 }

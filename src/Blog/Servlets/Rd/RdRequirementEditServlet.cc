@@ -1,6 +1,5 @@
 #include "RdRequirementEditServlet.hpp"
 
-#include "../../Event/EventDefine.hpp"
 #include "../../Service/RequirementService.hpp"
 #include "../../Util/Util.hpp"
 #include "RdHelper.hpp"
@@ -80,25 +79,8 @@ int32_t RdRequirementEditServlet::handle(
         BuildRequirementJson(data, info);
         result->setData(data);
 
-        notifyAssignee(input.assignee_id, info);
     } while (0);
 
     response->setBody(result->toJsonString());
     return 0;
-}
-
-void RdRequirementEditServlet::notifyAssignee(int64_t assignee_id, DB::RequirementInfo::ptr requirement)
-{
-    if (!assignee_id) {
-        return;
-    }
-
-    EventRdAssignData data = {};
-    data.type = "requirement";
-    data.assignee_id = assignee_id;
-    data.item_id = requirement->getId();
-    data.item_title = requirement->getTitle();
-    data.creator_id = requirement->getCreatorId();
-
-    chen::EventBusMgr::GetInstance()->emitAsync(EVENT_TYPE_RD_ASSIGN, std::move(data));
 }
