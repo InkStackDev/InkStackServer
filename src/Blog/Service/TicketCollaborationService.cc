@@ -961,7 +961,7 @@ TicketCollaborationService::Result TicketCollaborationService::UpdateComment(
                 return Result::DbError;
             }
             for (const auto& row : old_rows) {
-                if (row->getUserId() == old_id && DB::TicketCommentMentionInfoDao::Delete(row->getId(), db) != 0) {
+                if (row->getUserId() == old_id && DB::TicketCommentMentionInfoDao::DeleteById(row->getId(), db) != 0) {
                     trans->rollback();
                     return Result::DbError;
                 }
