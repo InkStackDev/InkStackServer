@@ -179,6 +179,7 @@ enum TicketError {
     TICKET_COMMENT_REPLY_INVALID = 16003,   // 回复的评论不存在
     TICKET_COMMENT_MENTION_INVALID = 16004, // 被提及用户无效
     TICKET_COMMENT_FORBIDDEN = 16005,       // 无权操作该评论
+    TICKET_COMMENT_TOO_FREQUENT = 16006,    // 评论过于频繁，请稍后再试
 };
 
 enum SystemError {

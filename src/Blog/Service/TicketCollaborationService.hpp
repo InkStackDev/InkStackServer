@@ -82,6 +82,8 @@ public:
         InvalidMention,
         CommentNotFound,
         CommentForbidden,
+        TooFrequent,
+        RedisError,
         DbError
     };
 
@@ -148,4 +150,10 @@ public:
     static void OnTicketDeleted(const Viewer& viewer, const TicketSnapshot& before);
 
     static std::string TicketPath(const std::string& type, int64_t ticket_id, int64_t comment_id = 0);
+
+    /**
+     * @brief 回填历史工单的创建者、负责人关注关系（幂等，不会恢复已取关的关系）
+     * @return 全部扫描成功返回 true
+     */
+    static bool BackfillWatchers();
 };

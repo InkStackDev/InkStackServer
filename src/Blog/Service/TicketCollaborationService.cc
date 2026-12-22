@@ -3,16 +3,21 @@
 #include <cctype>
 #include <map>
 #include <set>
+#include <utility>
 
 #include <json/json.h>
 
 #include <Chen/DB/DB.hpp>
+#include <Chen/DB/QueryBuilder.hpp>
+#include <Chen/DB/Redis.hpp>
 #include <Chen/Log/Log.hpp>
 #include <Chen/Util/JsonUtil.hpp>
+#include <Chen/Util/RandomUtil.hpp>
 #include <Chen/Util/TimeUtil.hpp>
 
 #include "../Access/AccessPolicy.hpp"
 #include "../Access/AccessScopeResolver.hpp"
+#include "../Config/AppConfig.hpp"
 #include "../Domain/OrganizationTypes.hpp"
 #include "../Domain/RdTypes.hpp"
 #include "../Message/MessagePush.hpp"
@@ -29,6 +34,8 @@
 
 static const int32_t kTicketCommentMaxLength = 5000;
 static const int32_t kTicketCommentExcerptLength = 80;
+static const int64_t kTicketCommentRateWindowMs = 10 * 1000;
+static const int64_t kTicketCommentRateLimit = 5;
 
 static std::string TicketTrim(const std::string& value)
 {
@@ -378,6 +385,131 @@ static void TicketSendNotification(
         ws["comment_id"] = static_cast<Json::Int64>(comment_id);
     }
     SendNotificationToUser(user_id, chen::JsonUtil::ToString(ws));
+}
+
+static TicketCollaborationService::Result TicketCheckCommentRateLimit(
+    const std::string& type,
+    int64_t ticket_id,
+    int64_t user_id)
+{
+    static const char* script = "local key = KEYS[1] "
+                                "local now = tonumber(ARGV[1]) "
+                                "local window = tonumber(ARGV[2]) "
+                                "local limit = tonumber(ARGV[3]) "
+                                "redis.call('ZREMRANGEBYSCORE', key, 0, now - window) "
+                                "if redis.call('ZCARD', key) >= limit then return 0 end "
+                                "redis.call('ZADD', key, now, ARGV[4]) "
+                                "redis.call('PEXPIRE', key, window) "
+                                "return 1";
+    int64_t now_ms = static_cast<int64_t>(chen::TimeUtil::GetCurrentMs());
+    std::string key = "ticket:comment:rate:" + type + ":" + std::to_string(ticket_id) + ":" + std::to_string(user_id);
+    std::vector<std::string> args;
+    args.push_back("eval");
+    args.push_back(script);
+    args.push_back("1");
+    args.push_back(key);
+    args.push_back(std::to_string(now_ms));
+    args.push_back(std::to_string(kTicketCommentRateWindowMs));
+    args.push_back(std::to_string(kTicketCommentRateLimit));
+    args.push_back(std::to_string(now_ms) + ":" + chen::RandomUtil::RandString(12));
+    auto reply = chen::RedisUtil::Cmd(GetRedisPoolName(), args);
+    if (!reply || reply->type != REDIS_REPLY_INTEGER) {
+        WARN(LOG_ROOT()) << "ticket comment rate limit unavailable, type=" << type << " ticket_id=" << ticket_id
+                         << " user_id=" << user_id;
+        return TicketCollaborationService::Result::RedisError;
+    }
+    if (reply->integer <= 0) {
+        return TicketCollaborationService::Result::TooFrequent;
+    }
+    return TicketCollaborationService::Result::Ok;
+}
+
+struct TicketWatcherBackfillRow {
+    int64_t id = 0;
+    int64_t org_id = 0;
+    int64_t creator_id = 0;
+    int64_t assignee_id = 0;
+};
+
+static bool TicketBackfillWatchersForTable(
+    const std::string& type,
+    const std::string& table,
+    chen::IDB::ptr conn,
+    int64_t& inserted)
+{
+    const int32_t kBatchSize = 200;
+    int64_t last_id = 0;
+    while (true) {
+        auto qb = chen::QueryBuilder::Create(table);
+        if (!qb) {
+            return false;
+        }
+        qb->select("id, org_id, creator_id, assignee_id");
+        qb->where("is_deleted", "=", static_cast<int64_t>(0));
+        qb->where("id", ">", last_id);
+        qb->orderBy("id", "ASC");
+        qb->limit(kBatchSize);
+        auto data = qb->executeQuery(conn);
+        if (!data) {
+            ERROR(LOG_ROOT()) << "ticket watcher backfill query failed, type=" << type;
+            return false;
+        }
+        std::vector<TicketWatcherBackfillRow> rows;
+        while (data->next()) {
+            TicketWatcherBackfillRow row;
+            row.id = data->getInt64(0);
+            row.org_id = data->getInt64(1);
+            row.creator_id = data->getInt64(2);
+            row.assignee_id = data->getInt64(3);
+            last_id = row.id;
+            rows.push_back(row);
+        }
+        if (rows.empty()) {
+            break;
+        }
+
+        std::vector<int64_t> ticket_ids;
+        ticket_ids.reserve(rows.size());
+        for (const auto& row : rows) {
+            ticket_ids.push_back(row.id);
+        }
+        auto watcher_qb = DB::TicketWatcherInfoDao::newQuery();
+        if (!watcher_qb) {
+            return false;
+        }
+        watcher_qb->where("ticket_type", "=", type);
+        watcher_qb->whereIn("ticket_id", ticket_ids);
+        std::vector<DB::TicketWatcherInfo::ptr> existing;
+        if (DB::TicketWatcherInfoDao::QueryByBuilder(existing, watcher_qb, conn) != 0) {
+            ERROR(LOG_ROOT()) << "ticket watcher backfill load failed, type=" << type;
+            return false;
+        }
+        std::set<std::pair<int64_t, int64_t>> known;
+        for (const auto& watcher : existing) {
+            // 包含已取关（is_deleted=1）的记录，避免把用户主动取关的关系重新恢复。
+            known.insert(std::make_pair(watcher->getTicketId(), watcher->getUserId()));
+        }
+        for (const auto& row : rows) {
+            int64_t candidates[2] = {row.creator_id, row.assignee_id};
+            for (int64_t user_id : candidates) {
+                if (user_id <= 0) {
+                    continue;
+                }
+                auto key = std::make_pair(row.id, user_id);
+                if (known.count(key)) {
+                    continue;
+                }
+                if (!TicketEnsureWatcher(type, row.id, row.org_id, user_id, false, conn)) {
+                    ERROR(LOG_ROOT()) << "ticket watcher backfill insert failed, type=" << type
+                                      << " ticket_id=" << row.id << " user_id=" << user_id;
+                    return false;
+                }
+                known.insert(key);
+                ++inserted;
+            }
+        }
+    }
+    return true;
 }
 
 static bool TicketValidateMentions(
@@ -821,6 +953,10 @@ TicketCollaborationService::Result TicketCollaborationService::CreateComment(
     std::vector<int64_t> mentions;
     if (!TicketValidateMentions(target.org_id, input.mentioned_user_ids, mentions, db)) {
         return Result::InvalidMention;
+    }
+    Result rate_result = TicketCheckCommentRateLimit(type, ticket_id, viewer.user_id);
+    if (rate_result != Result::Ok) {
+        return rate_result;
     }
 
     auto comment = std::make_shared<DB::TicketCommentInfo>();
@@ -1302,4 +1438,24 @@ void TicketCollaborationService::OnTicketDeleted(const Viewer& viewer, const Tic
     TicketAppendActivity(
         db, before.type, before.id, before.org_id, viewer.user_id, "deleted", "", "", "",
         chen::JsonUtil::ToString(meta));
+}
+
+bool TicketCollaborationService::BackfillWatchers()
+{
+    auto db = GetDB();
+    if (!db) {
+        return false;
+    }
+    int64_t inserted = 0;
+    if (!TicketBackfillWatchersForTable("requirement", "requirement", db, inserted)) {
+        return false;
+    }
+    if (!TicketBackfillWatchersForTable("bug", "bug", db, inserted)) {
+        return false;
+    }
+    if (!TicketBackfillWatchersForTable("task", "task", db, inserted)) {
+        return false;
+    }
+    INFO(LOG_ROOT()) << "ticket watcher backfill finished, inserted=" << inserted;
+    return true;
 }

@@ -179,7 +179,8 @@
     "16002": "Invalid comment content",
     "16003": "Reply comment not found",
     "16004": "Invalid mentioned user",
-    "16005": "Comment operation forbidden"
+    "16005": "Comment operation forbidden",
+    "16006": "Too many comments. Please try again later."
   },
   "messages": {
     "notification.comment.approved.title": "Comment approved",

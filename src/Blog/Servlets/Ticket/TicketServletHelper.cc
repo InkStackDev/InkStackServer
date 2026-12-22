@@ -103,6 +103,12 @@ void SetTicketCollaborationError(Result::ptr result, TicketCollaborationService:
     case TicketCollaborationService::Result::CommentForbidden:
         result->setErrno(TICKET_COMMENT_FORBIDDEN);
         return;
+    case TicketCollaborationService::Result::TooFrequent:
+        result->setErrno(TICKET_COMMENT_TOO_FREQUENT);
+        return;
+    case TicketCollaborationService::Result::RedisError:
+        result->setErrno(REDIS_OPERATION_FAILED);
+        return;
     case TicketCollaborationService::Result::DbError:
         result->setErrno(DB_OPERATION_FAILED);
         return;
