@@ -10,7 +10,7 @@
 #include "../Domain/OrganizationTypes.hpp"
 #include "../Repository/RequirementRepository.hpp"
 #include "../Util/Util.hpp"
-
+#include "TicketCollaborationService.hpp"
 
 RequirementService::ViewResult RequirementService::GetDetail(
     const Viewer& viewer,
@@ -65,6 +65,7 @@ RequirementService::SaveResult RequirementService::Save(
     }
 
     DB::RequirementInfo::ptr info;
+    TicketSnapshot before;
     if (input.id != 0) {
         info = RequirementRepository::Get(input.id, db);
         if (!info || info->getOrgId() != input.org_id) {
@@ -73,6 +74,7 @@ RequirementService::SaveResult RequirementService::Save(
         if (!AccessPolicy::CanEditRdItem(viewer, scope, input.org_id)) {
             return SaveResult::AccessDenied;
         }
+        before = TicketCollaborationService::SnapshotRequirement(info);
     } else {
         if (!AccessPolicy::CanCreateRdItem(viewer, scope, input.org_id)) {
             return SaveResult::AccessDenied;
@@ -118,6 +120,7 @@ RequirementService::SaveResult RequirementService::Save(
         return SaveResult::DbError;
     }
     out = info;
+    TicketCollaborationService::OnTicketSaved(viewer, before, TicketCollaborationService::SnapshotRequirement(info));
     return SaveResult::Ok;
 }
 
@@ -179,6 +182,9 @@ RequirementService::DeleteResult RequirementService::DeleteMany(
     if (!trans->commit()) {
         ERROR(LOG_ROOT()) << "RequirementService::DeleteMany commit failed";
         return DeleteResult::DbError;
+    }
+    for (const auto& info : deleted) {
+        TicketCollaborationService::OnTicketDeleted(viewer, TicketCollaborationService::SnapshotRequirement(info));
     }
     return DeleteResult::Ok;
 }

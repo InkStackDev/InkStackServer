@@ -137,6 +137,12 @@
 #include "Subscription/SubscriptionCreateServlet.hpp"
 #include "Subscription/SubscriptionUnsubscribeServlet.hpp"
 
+// 工单协作（评论 / 活动 / 关注）
+#include "Ticket/TicketActivitiesServlet.hpp"
+#include "Ticket/TicketCommentModifyServlet.hpp"
+#include "Ticket/TicketCommentsServlet.hpp"
+#include "Ticket/TicketWatchServlet.hpp"
+
 // 文件处理部分
 #include "File/FileDownloadServlet.hpp"
 

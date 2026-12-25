@@ -5,9 +5,33 @@
 #include "../../Util/Pagination.hpp"
 #include "../../Util/Util.hpp"
 
+#include <charconv>
 #include <json/json.h>
 
 #include <Chen/Util/JsonUtil.hpp>
+
+static int64_t NotificationParamInt64(const Json::Value& params, const char* key)
+{
+    const Json::Value& value = params[key];
+    if (value.isInt64() || value.isUInt64() || value.isInt() || value.isUInt()) {
+        return value.asInt64();
+    }
+    if (!value.isString()) {
+        return 0;
+    }
+    const std::string text = value.asString();
+    if (text.empty()) {
+        return 0;
+    }
+    int64_t result = 0;
+    const char* begin = text.data();
+    const char* end = begin + text.size();
+    auto parsed = std::from_chars(begin, end, result);
+    if (parsed.ec != std::errc() || parsed.ptr != end) {
+        return 0;
+    }
+    return result;
+}
 
 NotificationListServlet::NotificationListServlet()
     : BlogLoginedServlet("NotificationListServlet")
@@ -65,7 +89,20 @@ int32_t NotificationListServlet::handle(
 
             const std::string& item_type = n->getType();
             int64_t target_id = n->getArticleId();
-            if (item_type == "bug_assigned") {
+            bool is_ticket_notification =
+                item_type == "ticket_comment" || item_type == "ticket_mention" || item_type == "ticket_status_changed";
+            if (is_ticket_notification) {
+                std::string ticket_type = params["ticket_type"].asString();
+                int64_t ticket_id = NotificationParamInt64(params, "ticket_id");
+                if (ticket_id <= 0) {
+                    ticket_id = target_id;
+                }
+                item["ticket_type"] = ticket_type;
+                item["ticket_id"] = ticket_id;
+                item["org_id"] = NotificationParamInt64(params, "org_id");
+                item["comment_id"] = n->getCommentId();
+                item["link"] = params["link"].asString();
+            } else if (item_type == "bug_assigned") {
                 item["bug_id"] = target_id;
             } else if (item_type == "task_assigned") {
                 item["task_id"] = target_id;

@@ -30,7 +30,6 @@ int32_t ArticleAdminStatsServlet::handle(
         result->set("pending_articles", stats.pending);
         result->set("published_articles", stats.published);
         result->set("rejected_articles", stats.rejected);
-        result->set("reported_articles", stats.reported);
     } while (0);
 
     response->setBody(result->toJsonString());

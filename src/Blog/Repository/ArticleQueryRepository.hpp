@@ -23,7 +23,6 @@ public:
         int64_t pending = 0;
         int64_t published = 0;
         int64_t rejected = 0;
-        int64_t reported = 0;
     };
 
     static bool ListByUserId(
@@ -110,8 +109,9 @@ public:
 
     /**
      * @brief 已发布且未删除文章的浏览总数
+     * @return 查询成功返回 true；失败时 total 为 0，不得把该值当作有效统计写入缓存
      */
-    static int64_t SumPublishedViews(chen::IDB::ptr conn);
+    static bool SumPublishedViews(chen::IDB::ptr conn, int64_t& total);
 
     /**
      * @brief 按 Asia/Shanghai 自然日统计窗口内已发布文章数

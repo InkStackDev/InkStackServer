@@ -11,7 +11,6 @@
 
 #include <Chen/DB/DB.hpp>
 
-#include <cstdint>
 #include <ctime>
 #include <string>
 #include <utility>
@@ -44,24 +43,22 @@ public:
         int64_t& out,
         chen::IDB::ptr conn);
 
-    static bool CountByMinStatus(
+    static bool CountCompleted(
         const OrgScope& scope,
         int64_t org_id,
         Entity entity,
-        int32_t min_status,
         time_t start,
         time_t end,
         int64_t& out,
         chen::IDB::ptr conn);
 
     /**
-     * @brief 平均流转周期（天）
+     * @brief 指定时间区间内已完成工单的平均流转周期（天），按 update_time 归属
      */
     static bool AvgCycleDays(
         const OrgScope& scope,
         int64_t org_id,
         Entity entity,
-        int32_t min_status,
         time_t start,
         time_t end,
         double& out,
@@ -74,7 +71,18 @@ public:
         const OrgScope& scope,
         int64_t org_id,
         Entity entity,
-        int32_t min_status,
+        time_t start,
+        time_t end,
+        std::vector<std::pair<std::string, int64_t>>& out,
+        chen::IDB::ptr conn);
+
+    /**
+     * @brief 按完成时间（update_time）聚合已完成工单数量（date 为 YYYY-MM-DD）
+     */
+    static bool ListCompletedByDay(
+        const OrgScope& scope,
+        int64_t org_id,
+        Entity entity,
         time_t start,
         time_t end,
         std::vector<std::pair<std::string, int64_t>>& out,

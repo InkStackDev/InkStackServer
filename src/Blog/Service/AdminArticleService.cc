@@ -66,6 +66,5 @@ bool AdminArticleService::GetStats(int32_t category, int32_t role, int32_t days,
     out.pending = stats.pending;
     out.published = stats.published;
     out.rejected = stats.rejected;
-    out.reported = stats.reported;
     return true;
 }

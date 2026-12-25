@@ -29,6 +29,16 @@ static std::string UserSessionKey(int64_t uid)
     return std::string(kUserSessionKeyPrefix) + std::to_string(uid);
 }
 
+static bool IsRedisCmdFailed(const redisReply* reply)
+{
+    return !reply || reply->type == REDIS_REPLY_ERROR;
+}
+
+static bool IsRedisIntegerReply(const redisReply* reply)
+{
+    return reply && reply->type == REDIS_REPLY_INTEGER;
+}
+
 static bool ParseSessionReply(const redisReply* rpy, SessionInfo& info)
 {
     if (!rpy || rpy->type != REDIS_REPLY_ARRAY) {
@@ -106,16 +116,31 @@ std::string SessionStore::Create(
     auto rpy = chen::RedisUtil::Cmd(
         GetRedisPoolName(), "hmset %s uid %lld ip %s ua %s created_at %lld last_seen %lld expires_at %lld", key.c_str(),
         uid, ip.c_str(), user_agent.c_str(), now, now, expires_at);
-    if (!rpy) {
+    if (IsRedisCmdFailed(rpy.get())) {
         ERROR(LOG_ROOT()) << "create session failed uid=" << uid;
         return "";
     }
 
     int64_t ttl = expires_at - now;
-    chen::RedisUtil::Cmd(GetRedisPoolName(), "expire %s %lld", key.c_str(), ttl);
-    chen::RedisUtil::Cmd(GetRedisPoolName(), "zadd %s %lld %s", user_key.c_str(), expires_at, hash.c_str());
-    chen::RedisUtil::Cmd(
+    rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "expire %s %lld", key.c_str(), ttl);
+    if (!IsRedisIntegerReply(rpy.get()) || rpy->integer != 1) {
+        ERROR(LOG_ROOT()) << "set session expire failed uid=" << uid;
+        DestroyByHash(hash, uid);
+        return "";
+    }
+    rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "zadd %s %lld %s", user_key.c_str(), expires_at, hash.c_str());
+    if (!IsRedisIntegerReply(rpy.get())) {
+        ERROR(LOG_ROOT()) << "add session index failed uid=" << uid;
+        DestroyByHash(hash, uid);
+        return "";
+    }
+    rpy = chen::RedisUtil::Cmd(
         GetRedisPoolName(), "expire %s %lld", user_key.c_str(), (absolute_ttl > 0 ? absolute_ttl : idle));
+    if (!IsRedisIntegerReply(rpy.get()) || rpy->integer != 1) {
+        ERROR(LOG_ROOT()) << "set session index expire failed uid=" << uid;
+        DestroyByHash(hash, uid);
+        return "";
+    }
 
     return session_id;
 }
@@ -128,7 +153,11 @@ bool SessionStore::Get(const std::string& session_id, SessionInfo& info)
 
     std::string hash = HashId(session_id);
     auto rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "hgetall %s", SessionKey(hash).c_str());
-    if (!rpy || rpy->type != REDIS_REPLY_ARRAY || rpy->elements == 0) {
+    if (IsRedisCmdFailed(rpy.get())) {
+        ERROR(LOG_ROOT()) << "get session failed";
+        return false;
+    }
+    if (rpy->type != REDIS_REPLY_ARRAY || rpy->elements == 0) {
         return false;
     }
 
@@ -168,11 +197,32 @@ bool SessionStore::Touch(const std::string& session_id, const SessionInfo& info,
     std::string user_key = UserSessionKey(info.uid);
     int64_t ttl = expires_at - now;
 
-    chen::RedisUtil::Cmd(GetRedisPoolName(), "hmset %s last_seen %lld expires_at %lld", key.c_str(), now, expires_at);
-    chen::RedisUtil::Cmd(GetRedisPoolName(), "expire %s %lld", key.c_str(), ttl);
-    chen::RedisUtil::Cmd(GetRedisPoolName(), "zadd %s %lld %s", user_key.c_str(), expires_at, hash.c_str());
-    chen::RedisUtil::Cmd(
+    auto rpy = chen::RedisUtil::Cmd(
+        GetRedisPoolName(), "hmset %s last_seen %lld expires_at %lld", key.c_str(), now, expires_at);
+    if (IsRedisCmdFailed(rpy.get())) {
+        ERROR(LOG_ROOT()) << "touch session failed uid=" << info.uid;
+        DestroyByHash(hash, info.uid);
+        return false;
+    }
+    rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "expire %s %lld", key.c_str(), ttl);
+    if (!IsRedisIntegerReply(rpy.get()) || rpy->integer != 1) {
+        ERROR(LOG_ROOT()) << "refresh session expire failed uid=" << info.uid;
+        DestroyByHash(hash, info.uid);
+        return false;
+    }
+    rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "zadd %s %lld %s", user_key.c_str(), expires_at, hash.c_str());
+    if (!IsRedisIntegerReply(rpy.get())) {
+        ERROR(LOG_ROOT()) << "refresh session index failed uid=" << info.uid;
+        DestroyByHash(hash, info.uid);
+        return false;
+    }
+    rpy = chen::RedisUtil::Cmd(
         GetRedisPoolName(), "expire %s %lld", user_key.c_str(), (absolute_ttl > 0 ? absolute_ttl : idle));
+    if (!IsRedisIntegerReply(rpy.get()) || rpy->integer != 1) {
+        ERROR(LOG_ROOT()) << "refresh session index expire failed uid=" << info.uid;
+        DestroyByHash(hash, info.uid);
+        return false;
+    }
     return true;
 }
 
@@ -197,9 +247,15 @@ void SessionStore::DestroyByHash(const std::string& hash, int64_t uid)
         return;
     }
 
-    chen::RedisUtil::Cmd(GetRedisPoolName(), "del %s", SessionKey(hash).c_str());
+    auto rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "del %s", SessionKey(hash).c_str());
+    if (IsRedisCmdFailed(rpy.get())) {
+        ERROR(LOG_ROOT()) << "delete session failed";
+    }
     if (uid > 0) {
-        chen::RedisUtil::Cmd(GetRedisPoolName(), "zrem %s %s", UserSessionKey(uid).c_str(), hash.c_str());
+        rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "zrem %s %s", UserSessionKey(uid).c_str(), hash.c_str());
+        if (IsRedisCmdFailed(rpy.get())) {
+            ERROR(LOG_ROOT()) << "remove session index failed uid=" << uid;
+        }
     }
 }
 
@@ -218,10 +274,16 @@ void SessionStore::DestroyAll(int64_t uid)
                 continue;
             }
             std::string hash(item->str, item->len);
-            chen::RedisUtil::Cmd(GetRedisPoolName(), "del %s", SessionKey(hash).c_str());
+            auto del_rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "del %s", SessionKey(hash).c_str());
+            if (IsRedisCmdFailed(del_rpy.get())) {
+                ERROR(LOG_ROOT()) << "delete user session failed uid=" << uid;
+            }
         }
     }
-    chen::RedisUtil::Cmd(GetRedisPoolName(), "del %s", user_key.c_str());
+    auto del_rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "del %s", user_key.c_str());
+    if (IsRedisCmdFailed(del_rpy.get())) {
+        ERROR(LOG_ROOT()) << "delete user session index failed uid=" << uid;
+    }
 }
 
 bool SessionStore::DestroyForUser(int64_t uid, const std::string& hash)
@@ -232,12 +294,20 @@ bool SessionStore::DestroyForUser(int64_t uid, const std::string& hash)
 
     std::string user_key = UserSessionKey(uid);
     auto rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "zscore %s %s", user_key.c_str(), hash.c_str());
-    if (!rpy || rpy->type != REDIS_REPLY_STRING) {
+    if (IsRedisCmdFailed(rpy.get())) {
+        ERROR(LOG_ROOT()) << "query user session failed uid=" << uid;
+        return false;
+    }
+    if (rpy->type != REDIS_REPLY_STRING) {
         return false;
     }
 
-    chen::RedisUtil::Cmd(GetRedisPoolName(), "del %s", SessionKey(hash).c_str());
-    chen::RedisUtil::Cmd(GetRedisPoolName(), "zrem %s %s", user_key.c_str(), hash.c_str());
+    auto del_rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "del %s", SessionKey(hash).c_str());
+    auto zrem_rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "zrem %s %s", user_key.c_str(), hash.c_str());
+    if (!IsRedisIntegerReply(del_rpy.get()) || !IsRedisIntegerReply(zrem_rpy.get())) {
+        ERROR(LOG_ROOT()) << "destroy user session failed uid=" << uid;
+        return false;
+    }
     return true;
 }
 
@@ -264,8 +334,15 @@ void SessionStore::List(int64_t uid, std::vector<SessionInfo>& sessions)
         }
         std::string hash(item->str, item->len);
         auto detail = chen::RedisUtil::Cmd(GetRedisPoolName(), "hgetall %s", SessionKey(hash).c_str());
-        if (!detail || detail->type != REDIS_REPLY_ARRAY || detail->elements == 0) {
-            chen::RedisUtil::Cmd(GetRedisPoolName(), "zrem %s %s", user_key.c_str(), hash.c_str());
+        if (IsRedisCmdFailed(detail.get()) || detail->type != REDIS_REPLY_ARRAY) {
+            ERROR(LOG_ROOT()) << "load user session detail failed uid=" << uid;
+            continue;
+        }
+        if (detail->elements == 0) {
+            auto zrem_rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "zrem %s %s", user_key.c_str(), hash.c_str());
+            if (IsRedisCmdFailed(zrem_rpy.get())) {
+                ERROR(LOG_ROOT()) << "remove stale session index failed uid=" << uid;
+            }
             continue;
         }
         SessionInfo info;
