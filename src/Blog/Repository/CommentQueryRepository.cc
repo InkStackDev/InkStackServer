@@ -270,14 +270,19 @@ CommentQueryRepository::Stats CommentQueryRepository::GetStats(chen::IDB::ptr co
         return stats;
     }
 
+    bool ok = true;
     {
         auto qb = DB::CommentInfoDao::newQuery();
-        if (qb) {
+        if (!qb) {
+            ok = false;
+        } else {
             qb->select("status, COUNT(*) AS cnt");
             qb->where("is_deleted", "=", (int64_t)0);
             qb->groupBy("status");
             std::vector<std::pair<int32_t, int64_t>> rows;
-            if (qb->queryPairs<int32_t, int64_t>(rows, conn) == 0) {
+            if (qb->queryPairs<int32_t, int64_t>(rows, conn) != 0) {
+                ok = false;
+            } else {
                 for (auto& [status, count] : rows) {
                     stats.total += count;
                     if (status == kStatusPending) {
@@ -294,16 +299,24 @@ CommentQueryRepository::Stats CommentQueryRepository::GetStats(chen::IDB::ptr co
 
     {
         auto qb = DB::CommentInfoDao::newQuery();
-        if (qb) {
+        if (!qb) {
+            ok = false;
+        } else {
             qb->where("is_deleted", "=", (int64_t)0);
             qb->where("is_reported", "=", (int64_t)1);
             int64_t reported = 0;
             if (qb->executeCount(reported, conn) == 0) {
                 stats.reported = reported;
+            } else {
+                ok = false;
             }
         }
     }
 
+    // 查询失败时不要把残缺结果写成统计缓存，否则一次瞬时 DB 故障会固化 60 秒。
+    if (!ok) {
+        return stats;
+    }
     std::stringstream ss;
     ss << stats.total << "|" << stats.pending << "|" << stats.approved << "|" << stats.spam << "|" << stats.reported;
     CacheStringResult("cmt:stats", ss.str());

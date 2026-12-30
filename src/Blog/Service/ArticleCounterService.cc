@@ -72,14 +72,23 @@ static void MergeDeltas(const std::map<int64_t, ArticleCounterServiceDelta>& del
     }
 }
 
-static bool AddViews(uint64_t id, const std::string& cookie_id)
+/// @return 1 首次访问并已占位，0 去重命中，-1 Redis 失败
+static int AddViews(uint64_t id, const std::string& cookie_id)
 {
     std::string key = "art:view:" + std::to_string(id) + ":" + cookie_id;
     auto rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "set %s 1 ex %d nx", key.c_str(), kViewDedupTTL);
-    if (!rpy) {
-        return true;
+    if (!rpy || rpy->type == REDIS_REPLY_ERROR) {
+        ERROR(LOG_ROOT()) << "article view dedup command failed";
+        return -1;
     }
-    return rpy->type != REDIS_REPLY_NIL;
+    if (rpy->type == REDIS_REPLY_NIL) {
+        return 0;
+    }
+    if (rpy->type == REDIS_REPLY_STATUS) {
+        return 1;
+    }
+    ERROR(LOG_ROOT()) << "article view dedup unexpected reply type=" << rpy->type;
+    return -1;
 }
 
 bool ArticleCounterService::IncViews(uint64_t id, const std::string& cookie_id, uint64_t user_id)
@@ -89,7 +98,8 @@ bool ArticleCounterService::IncViews(uint64_t id, const std::string& cookie_id, 
     if (!info) {
         return false;
     }
-    if (AddViews(id, cookie_id)) {
+    const int dedup = AddViews(id, cookie_id);
+    if (dedup > 0) {
         info->setViews(info->getViews() + 1);
         ArticleRepository::Put(info);
         AddDelta(id, 1, 0, 0);
@@ -103,6 +113,9 @@ bool ArticleCounterService::IncViews(uint64_t id, const std::string& cookie_id, 
             }
             chen::RedisUtil::Cmd(GetRedisPoolName(), "pfadd blog:visitors %lld", user_id);
         });
+    } else if (dedup < 0) {
+        WARN(LOG_ROOT()) << "skip article view count because redis dedup failed id=" << id;
+        return false;
     }
     return true;
 }
@@ -114,8 +127,8 @@ bool ArticleCounterService::IncPraise(uint64_t id, const std::string& cookie_id,
     if (!info) {
         return false;
     }
-    auto rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "hexist pra_a2u:%lld %lld", id, user_id);
-    if (!rpy) {
+    auto rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "hexists pra_a2u:%lld %lld", id, user_id);
+    if (!rpy || rpy->type != REDIS_REPLY_INTEGER) {
         ERROR(LOG_ROOT()) << "hexists fail";
         return false;
     }
@@ -123,7 +136,7 @@ bool ArticleCounterService::IncPraise(uint64_t id, const std::string& cookie_id,
         return true;
     }
     rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "hset pra_a2u:%lld %lld %lld", id, user_id, time(0));
-    if (!rpy) {
+    if (!rpy || rpy->type != REDIS_REPLY_INTEGER) {
         ERROR(LOG_ROOT()) << "hset fail";
         return false;
     }
@@ -144,7 +157,7 @@ bool ArticleCounterService::IncFavorites(uint64_t id, const std::string& cookie_
         return false;
     }
     auto rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "hexists fav_a2u:%lld %lld", id, user_id);
-    if (!rpy) {
+    if (!rpy || rpy->type != REDIS_REPLY_INTEGER) {
         ERROR(LOG_ROOT()) << "hexists fail";
         return false;
     }
@@ -152,7 +165,7 @@ bool ArticleCounterService::IncFavorites(uint64_t id, const std::string& cookie_
         return true;
     }
     rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "hset fav_a2u:%lld %lld %lld", id, user_id, time(0));
-    if (!rpy) {
+    if (!rpy || rpy->type != REDIS_REPLY_INTEGER) {
         ERROR(LOG_ROOT()) << "hset fail";
         return false;
     }
@@ -306,7 +319,11 @@ int64_t ArticleCounterService::GetTotalViews()
     if (!db) {
         return 0;
     }
-    int64_t total = ArticleQueryRepository::SumPublishedViews(db);
+    int64_t total = 0;
+    if (!ArticleQueryRepository::SumPublishedViews(db, total)) {
+        ERROR(LOG_ROOT()) << "GetTotalViews: sum published views failed";
+        return 0;
+    }
     chen::RedisUtil::Cmd(GetRedisPoolName(), "set blog:total_visits %lld", total);
     return total;
 }

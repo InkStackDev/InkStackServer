@@ -10,7 +10,7 @@
 #include "../Domain/OrganizationTypes.hpp"
 #include "../Repository/TaskRepository.hpp"
 #include "../Util/Util.hpp"
-
+#include "TicketCollaborationService.hpp"
 
 TaskService::ViewResult TaskService::GetDetail(const Viewer& viewer, int64_t id, DB::TaskInfo::ptr& out)
 {
@@ -59,6 +59,7 @@ TaskService::SaveResult TaskService::Save(const Viewer& viewer, const TaskInput&
     }
 
     DB::TaskInfo::ptr info;
+    TicketSnapshot before;
     if (input.id != 0) {
         info = TaskRepository::Get(input.id, db);
         if (!info || info->getOrgId() != input.org_id) {
@@ -67,6 +68,7 @@ TaskService::SaveResult TaskService::Save(const Viewer& viewer, const TaskInput&
         if (!AccessPolicy::CanEditRdItem(viewer, scope, input.org_id)) {
             return SaveResult::AccessDenied;
         }
+        before = TicketCollaborationService::SnapshotTask(info);
     } else {
         if (!AccessPolicy::CanCreateRdItem(viewer, scope, input.org_id)) {
             return SaveResult::AccessDenied;
@@ -112,6 +114,7 @@ TaskService::SaveResult TaskService::Save(const Viewer& viewer, const TaskInput&
         return SaveResult::DbError;
     }
     out = info;
+    TicketCollaborationService::OnTicketSaved(viewer, before, TicketCollaborationService::SnapshotTask(info));
     return SaveResult::Ok;
 }
 
@@ -173,6 +176,9 @@ TaskService::DeleteResult TaskService::DeleteMany(
     if (!trans->commit()) {
         ERROR(LOG_ROOT()) << "TaskService::DeleteMany commit failed";
         return DeleteResult::DbError;
+    }
+    for (const auto& info : deleted) {
+        TicketCollaborationService::OnTicketDeleted(viewer, TicketCollaborationService::SnapshotTask(info));
     }
     return DeleteResult::Ok;
 }

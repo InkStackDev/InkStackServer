@@ -1,0 +1,21 @@
+<table name="ticket_activity" namespace="DB" desc="工单活动时间线表">
+    <columns>
+        <column name="id" type="int64" auto_increment="true" desc="活动ID"/>
+        <column name="ticket_type" type="string" length="16" desc="工单类型"/>
+        <column name="ticket_id" type="int64" desc="工单ID"/>
+        <column name="org_id" type="int64" desc="组织ID"/>
+        <column name="actor_id" type="int64" desc="操作者ID"/>
+        <column name="action" type="string" length="32" desc="动作: created/status_changed/..."/>
+        <column name="field" type="string" length="32" desc="发生变化的字段"/>
+        <column name="from_value" type="text" desc="变更前的展示值"/>
+        <column name="to_value" type="text" desc="变更后的展示值"/>
+        <column name="meta" type="text" desc="原始值JSON"/>
+        <column name="create_time" type="datetime" default="current_timestamp" desc="创建时间"/>
+    </columns>
+    <indexs>
+        <index name="pk" cols="id" type="pk"/>
+        <index name="idx_ticket" cols="ticket_type,ticket_id,id" type="index"/>
+        <index name="idx_org" cols="org_id" type="index"/>
+        <index name="idx_actor" cols="actor_id" type="index"/>
+    </indexs>
+</table>

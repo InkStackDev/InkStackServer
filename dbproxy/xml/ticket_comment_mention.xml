@@ -1,0 +1,17 @@
+<table name="ticket_comment_mention" namespace="DB" desc="工单评论提及表">
+    <columns>
+        <column name="id" type="int64" auto_increment="true" desc="主键ID"/>
+        <column name="comment_id" type="int64" desc="评论ID"/>
+        <column name="ticket_type" type="string" length="16" desc="工单类型"/>
+        <column name="ticket_id" type="int64" desc="工单ID"/>
+        <column name="org_id" type="int64" desc="组织ID"/>
+        <column name="user_id" type="int64" desc="被提及用户ID"/>
+        <column name="create_time" type="datetime" default="current_timestamp" desc="创建时间"/>
+    </columns>
+    <indexs>
+        <index name="pk" cols="id" type="pk"/>
+        <index name="uniq_comment_user" cols="comment_id,user_id" type="uniq"/>
+        <index name="idx_ticket" cols="ticket_type,ticket_id" type="index"/>
+        <index name="idx_user" cols="user_id" type="index"/>
+    </indexs>
+</table>

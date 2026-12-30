@@ -183,30 +183,47 @@ OrganizationQueryRepository::Stats OrganizationQueryRepository::GetStats(chen::I
         return stats;
     }
 
+    bool ok = true;
     {
         auto qb = DB::OrganizationInfoDao::newQuery();
-        if (qb) {
+        if (!qb) {
+            ok = false;
+        } else {
             qb->where("is_deleted", "=", (int64_t)0);
-            qb->executeCount(stats.total, conn);
+            if (qb->executeCount(stats.total, conn) != 0) {
+                ok = false;
+            }
         }
     }
     {
         auto qb = DB::OrganizationInfoDao::newQuery();
-        if (qb) {
+        if (!qb) {
+            ok = false;
+        } else {
             qb->where("is_deleted", "=", (int64_t)0);
             qb->where("status", "=", (int64_t)kStatusActive);
-            qb->executeCount(stats.active, conn);
+            if (qb->executeCount(stats.active, conn) != 0) {
+                ok = false;
+            }
         }
     }
     {
         auto qb = DB::OrganizationInfoDao::newQuery();
-        if (qb) {
+        if (!qb) {
+            ok = false;
+        } else {
             qb->where("is_deleted", "=", (int64_t)0);
             qb->where("status", "=", (int64_t)kStatusInactive);
-            qb->executeCount(stats.inactive, conn);
+            if (qb->executeCount(stats.inactive, conn) != 0) {
+                ok = false;
+            }
         }
     }
 
+    // 查询失败时不要把残缺结果写成统计缓存。
+    if (!ok) {
+        return stats;
+    }
     std::stringstream ss;
     ss << stats.total << "|" << stats.active << "|" << stats.inactive;
     CacheStringResult("org:stats", ss.str());

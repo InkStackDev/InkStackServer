@@ -1,6 +1,7 @@
 #include "RdTaskDetailServlet.hpp"
 
 #include "../../Service/TaskService.hpp"
+#include "../../Service/TicketCollaborationService.hpp"
 #include "../../Util/Util.hpp"
 #include "RdHelper.hpp"
 
@@ -45,6 +46,12 @@ int32_t RdTaskDetailServlet::handle(
 
         Json::Value data;
         BuildTaskJson(data, info);
+        TicketCollaborationStats stats;
+        if (TicketCollaborationService::GetStats(viewer, "task", id, stats) == TicketCollaborationService::Result::Ok) {
+            data["is_watching"] = stats.is_watching;
+            data["watcher_count"] = static_cast<Json::Int64>(stats.watcher_count);
+            data["comment_count"] = static_cast<Json::Int64>(stats.comment_count);
+        }
         result->setData(data);
     } while (0);
 

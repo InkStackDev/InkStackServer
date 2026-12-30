@@ -16,12 +16,20 @@
 static const char* kSettingsVersionKey = "settings:version";
 /// 校验远端版本的最小间隔（毫秒）
 static const uint64_t kVersionCheckIntervalMs = 1000;
+/// 更新已写库但 INCR 版本失败时，保留到下一次 get 重试
+static bool g_version_bump_pending = false;
 
 int64_t SystemSettingsService::ReadRemoteVersion()
 {
     auto rpy = chen::RedisUtil::Cmd(GetRedisPoolName(), "get %s", kSettingsVersionKey);
-    if (!rpy || !rpy->str) {
+    if (!rpy || rpy->type == REDIS_REPLY_ERROR) {
+        return -1;
+    }
+    if (rpy->type == REDIS_REPLY_NIL) {
         return 0;
+    }
+    if (rpy->type != REDIS_REPLY_STRING || !rpy->str) {
+        return -1;
     }
     return chen::TypeUtil::Atoi(rpy->str);
 }
@@ -45,12 +53,15 @@ DB::SystemSettingsInfo::ptr SystemSettingsService::loadFromDb(int64_t remote_ver
 
     auto info = SystemSettingsRepository::Get(1, db);
     if (!info) {
-        // 创建默认行
-        info = std::make_shared<DB::SystemSettingsInfo>();
-        info->setId(1);
-        if (!SystemSettingsRepository::Insert(info, db)) {
-            ERROR(LOG_ROOT()) << "SystemSettingsService insert default row fail";
-            return info;
+        // Get 同时会把“无行”和查询失败返回成 nullptr，不能直接拿默认对象兜底：
+        // 默认对象一旦写入快照，版本又和远端一致，该 worker 会一直返回假配置。
+        // 只在确实缺行时补默认行，然后必须重新读取数据库；失败则保留旧快照并下次重试。
+        SystemSettingsRepository::InsertDefaultIfAbsent(db);
+        info = SystemSettingsRepository::Get(1, db);
+        if (!info) {
+            ERROR(LOG_ROOT()) << "SystemSettingsService load settings fail, errno=" << db->getErrno()
+                              << " errstr=" << db->getErrStr();
+            return nullptr;
         }
     }
 
@@ -79,6 +90,22 @@ DB::SystemSettingsInfo::ptr SystemSettingsService::get()
         }
     }
 
+    if (g_version_bump_pending) {
+        const int64_t bumped = BumpRemoteVersion();
+        if (bumped > 0) {
+            auto data = store->get();
+            if (data) {
+                store->store(data, bumped);
+                store->markChecked(now_ms);
+                g_version_bump_pending = false;
+                return data;
+            }
+        }
+        store->markChecked(now_ms);
+        WARN(LOG_ROOT()) << "SystemSettingsService retry version bump fail";
+        return store->get();
+    }
+
     const int64_t remote_version = ReadRemoteVersion();
     {
         auto data = store->get();
@@ -88,7 +115,18 @@ DB::SystemSettingsInfo::ptr SystemSettingsService::get()
         }
     }
 
-    return loadFromDb(remote_version);
+    auto loaded = loadFromDb(remote_version);
+    if (loaded) {
+        return loaded;
+    }
+
+    // DB 暂时不可用时不要把已有快照清掉；限频后下一次请求再重试加载。
+    store->markChecked(now_ms);
+    auto stale = store->get();
+    if (stale) {
+        WARN(LOG_ROOT()) << "SystemSettingsService refresh fail, keep last snapshot";
+    }
+    return stale;
 }
 
 DB::SystemSettingsInfo::ptr SystemSettingsService::clone()
@@ -129,6 +167,10 @@ bool SystemSettingsService::update(DB::SystemSettingsInfo::ptr info)
     }
 
     const int64_t new_version = BumpRemoteVersion();
+    g_version_bump_pending = new_version <= 0;
+    if (new_version <= 0) {
+        WARN(LOG_ROOT()) << "SystemSettingsService bump version fail, will retry";
+    }
     auto store = SystemSettingsStoreRegistry::GetInstance();
     store->store(info, new_version > 0 ? new_version : store->version());
     store->markChecked(chen::TimeUtil::GetCurrentMs());

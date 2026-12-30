@@ -19,6 +19,4 @@ protected:
         chen::http::HttpSession::ptr session,
         Result::ptr result) override;
 
-private:
-    void notifyAssignee(int64_t assignee_id, DB::TaskInfo::ptr task);
 };

@@ -10,7 +10,7 @@
 #include "../Domain/OrganizationTypes.hpp"
 #include "../Repository/BugRepository.hpp"
 #include "../Util/Util.hpp"
-
+#include "TicketCollaborationService.hpp"
 
 BugService::ViewResult BugService::GetDetail(const Viewer& viewer, int64_t id, DB::BugInfo::ptr& out)
 {
@@ -59,6 +59,7 @@ BugService::SaveResult BugService::Save(const Viewer& viewer, const BugInput& in
     }
 
     DB::BugInfo::ptr info;
+    TicketSnapshot before;
     if (input.id != 0) {
         info = BugRepository::Get(input.id, db);
         if (!info || info->getOrgId() != input.org_id) {
@@ -67,6 +68,7 @@ BugService::SaveResult BugService::Save(const Viewer& viewer, const BugInput& in
         if (!AccessPolicy::CanEditRdItem(viewer, scope, input.org_id)) {
             return SaveResult::AccessDenied;
         }
+        before = TicketCollaborationService::SnapshotBug(info);
     } else {
         if (!AccessPolicy::CanCreateRdItem(viewer, scope, input.org_id)) {
             return SaveResult::AccessDenied;
@@ -115,6 +117,7 @@ BugService::SaveResult BugService::Save(const Viewer& viewer, const BugInput& in
         return SaveResult::DbError;
     }
     out = info;
+    TicketCollaborationService::OnTicketSaved(viewer, before, TicketCollaborationService::SnapshotBug(info));
     return SaveResult::Ok;
 }
 
@@ -176,6 +179,9 @@ BugService::DeleteResult BugService::DeleteMany(
     if (!trans->commit()) {
         ERROR(LOG_ROOT()) << "BugService::DeleteMany commit failed";
         return DeleteResult::DbError;
+    }
+    for (const auto& info : deleted) {
+        TicketCollaborationService::OnTicketDeleted(viewer, TicketCollaborationService::SnapshotBug(info));
     }
     return DeleteResult::Ok;
 }

@@ -1,6 +1,5 @@
 #include "RdTaskEditServlet.hpp"
 
-#include "../../Event/EventDefine.hpp"
 #include "../../Service/TaskService.hpp"
 #include "../../Util/Util.hpp"
 #include "RdHelper.hpp"
@@ -80,25 +79,8 @@ int32_t RdTaskEditServlet::handle(
         BuildTaskJson(data, info);
         result->setData(data);
 
-        notifyAssignee(input.assignee_id, info);
     } while (0);
 
     response->setBody(result->toJsonString());
     return 0;
-}
-
-void RdTaskEditServlet::notifyAssignee(int64_t assignee_id, DB::TaskInfo::ptr task)
-{
-    if (!assignee_id) {
-        return;
-    }
-
-    EventRdAssignData data = {};
-    data.type = "task";
-    data.assignee_id = assignee_id;
-    data.item_id = task->getId();
-    data.item_title = task->getTitle();
-    data.creator_id = task->getCreatorId();
-
-    chen::EventBusMgr::GetInstance()->emitAsync(EVENT_TYPE_RD_ASSIGN, std::move(data));
 }

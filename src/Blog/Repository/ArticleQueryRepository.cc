@@ -343,7 +343,6 @@ ArticleQueryRepository::Stats ArticleQueryRepository::GetStats(
             stats.pending = next();
             stats.published = next();
             stats.rejected = next();
-            stats.reported = next();
             return stats;
         }
     }
@@ -389,8 +388,7 @@ ArticleQueryRepository::Stats ArticleQueryRepository::GetStats(
 
     if (category <= 0 && role == -1 && days <= 0 && keyword.empty()) {
         std::stringstream ss;
-        ss << stats.total << "|" << stats.pending << "|" << stats.published << "|" << stats.rejected << "|"
-           << stats.reported;
+        ss << stats.total << "|" << stats.pending << "|" << stats.published << "|" << stats.rejected;
         CacheStringResult("art:stats", ss.str());
     }
     return stats;
@@ -415,21 +413,20 @@ void ArticleQueryRepository::CountByUsers(
     qb->queryPairs<int64_t, int64_t>(rows, conn);
 }
 
-int64_t ArticleQueryRepository::SumPublishedViews(chen::IDB::ptr conn)
+bool ArticleQueryRepository::SumPublishedViews(chen::IDB::ptr conn, int64_t& total)
 {
+    total = 0;
     if (!conn) {
-        return 0;
+        return false;
     }
     auto qb = DB::ArticleInfoDao::newQuery();
     if (!qb) {
-        return 0;
+        return false;
     }
     qb->select("CAST(COALESCE(SUM(views), 0) AS SIGNED)");
     qb->where("state", "=", (int64_t)kStatePublished);
     qb->where("is_deleted", "=", (int64_t)0);
-    int64_t total = 0;
-    qb->queryScalarInt64(total, conn);
-    return total;
+    return qb->queryScalarInt64(total, conn) == 0;
 }
 
 bool ArticleQueryRepository::CountPublishedByDay(

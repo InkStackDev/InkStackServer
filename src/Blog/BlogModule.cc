@@ -18,9 +18,11 @@
 #include "Service/OrganizationRepoPrService.hpp"
 #include "Service/OrganizationRepoService.hpp"
 #include "Service/SystemSettingsService.hpp"
+#include "Service/TicketCollaborationService.hpp"
 #include "Service/UserService.hpp"
 
 #include <functional>
+#include <stdexcept>
 #include <vector>
 
 #include <Chen/Application.hpp>
@@ -285,6 +287,20 @@ bool BlogModule::onServerUp()
         .run_immediately = false,
         .run = []() -> void {
             NotificationService::CleanupExpiredBroadcasts();
+        },
+    });
+
+    // 历史工单关注关系回填：幂等，只补缺失记录，不会恢复已取关的关系
+    JobRunner::Register({
+        .name = "ticket:watcher_backfill",
+        .interval_ms = 30 * 60 * 1000,
+        .lease_ttl_sec = 10 * 60,
+        .run_immediately = true,
+        .dedup_interval_ms = 24 * 60 * 60 * 1000,
+        .run = []() -> void {
+            if (!TicketCollaborationService::BackfillWatchers()) {
+                throw std::runtime_error("ticket watcher backfill failed");
+            }
         },
     });
 

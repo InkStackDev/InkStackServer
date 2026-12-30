@@ -2,7 +2,6 @@
 
 #include "../Access/AccessScopeResolver.hpp"
 #include "../Domain/OrganizationTypes.hpp"
-#include "../Domain/RdTypes.hpp"
 #include "../Repository/PrStatsQueryRepository.hpp"
 #include "../Repository/RdStatsQueryRepository.hpp"
 #include "../Util/Util.hpp"
@@ -147,14 +146,11 @@ RdAnalyticsService::Result RdAnalyticsService::GetTrend(const Viewer& viewer, co
     int64_t done_task = 0;
 
     if (!RdStatsQueryRepository::CountCreated(scope, org_id, Entity::Requirement, start, end, new_req, db)
-        || !RdStatsQueryRepository::CountByMinStatus(
-            scope, org_id, Entity::Requirement, RequirementStatus::DONE, start, end, done_req, db)
+        || !RdStatsQueryRepository::CountCompleted(scope, org_id, Entity::Requirement, start, end, done_req, db)
         || !RdStatsQueryRepository::CountCreated(scope, org_id, Entity::Bug, start, end, bug_total, db)
-        || !RdStatsQueryRepository::CountByMinStatus(
-            scope, org_id, Entity::Bug, BugStatus::FIXED, start, end, done_bug, db)
+        || !RdStatsQueryRepository::CountCompleted(scope, org_id, Entity::Bug, start, end, done_bug, db)
         || !RdStatsQueryRepository::CountCreated(scope, org_id, Entity::Task, start, end, new_task, db)
-        || !RdStatsQueryRepository::CountByMinStatus(
-            scope, org_id, Entity::Task, TaskStatus::DONE, start, end, done_task, db)) {
+        || !RdStatsQueryRepository::CountCompleted(scope, org_id, Entity::Task, start, end, done_task, db)) {
         return Result::DbError;
     }
 
@@ -175,12 +171,9 @@ RdAnalyticsService::Result RdAnalyticsService::GetTrend(const Viewer& viewer, co
     double req_cycle = 0.0;
     double bug_cycle = 0.0;
     double task_cycle = 0.0;
-    if (!RdStatsQueryRepository::AvgCycleDays(
-            scope, org_id, Entity::Requirement, RequirementStatus::DONE, start, end, req_cycle, db)
-        || !RdStatsQueryRepository::AvgCycleDays(
-            scope, org_id, Entity::Bug, BugStatus::FIXED, start, end, bug_cycle, db)
-        || !RdStatsQueryRepository::AvgCycleDays(
-            scope, org_id, Entity::Task, TaskStatus::DONE, start, end, task_cycle, db)) {
+    if (!RdStatsQueryRepository::AvgCycleDays(scope, org_id, Entity::Requirement, start, end, req_cycle, db)
+        || !RdStatsQueryRepository::AvgCycleDays(scope, org_id, Entity::Bug, start, end, bug_cycle, db)
+        || !RdStatsQueryRepository::AvgCycleDays(scope, org_id, Entity::Task, start, end, task_cycle, db)) {
         return Result::DbError;
     }
 
@@ -204,11 +197,10 @@ RdAnalyticsService::Result RdAnalyticsService::GetTrend(const Viewer& viewer, co
         double prev_bug = 0.0;
         double prev_task = 0.0;
         if (!RdStatsQueryRepository::AvgCycleDays(
-                scope, org_id, Entity::Requirement, RequirementStatus::DONE, prev_start, prev_end, prev_req, db)
+                scope, org_id, Entity::Requirement, prev_start, prev_end, prev_req, db)
+            || !RdStatsQueryRepository::AvgCycleDays(scope, org_id, Entity::Bug, prev_start, prev_end, prev_bug, db)
             || !RdStatsQueryRepository::AvgCycleDays(
-                scope, org_id, Entity::Bug, BugStatus::FIXED, prev_start, prev_end, prev_bug, db)
-            || !RdStatsQueryRepository::AvgCycleDays(
-                scope, org_id, Entity::Task, TaskStatus::DONE, prev_start, prev_end, prev_task, db)) {
+                scope, org_id, Entity::Task, prev_start, prev_end, prev_task, db)) {
             return Result::DbError;
         }
         if (total_completed > 0) {
@@ -226,34 +218,32 @@ RdAnalyticsService::Result RdAnalyticsService::GetTrend(const Viewer& viewer, co
     }
 
     std::vector<std::pair<std::string, int64_t>> rows;
-    if (!RdStatsQueryRepository::ListCreatedByDay(scope, org_id, Entity::Requirement, -1, start, end, rows, db)) {
+    if (!RdStatsQueryRepository::ListCreatedByDay(scope, org_id, Entity::Requirement, start, end, rows, db)) {
         return Result::DbError;
     }
     AddDailyCounts(series, rows, granularity, &TrendPoint::requirements);
 
-    if (!RdStatsQueryRepository::ListCreatedByDay(scope, org_id, Entity::Bug, -1, start, end, rows, db)) {
+    if (!RdStatsQueryRepository::ListCreatedByDay(scope, org_id, Entity::Bug, start, end, rows, db)) {
         return Result::DbError;
     }
     AddDailyCounts(series, rows, granularity, &TrendPoint::bugs);
 
-    if (!RdStatsQueryRepository::ListCreatedByDay(scope, org_id, Entity::Task, -1, start, end, rows, db)) {
+    if (!RdStatsQueryRepository::ListCreatedByDay(scope, org_id, Entity::Task, start, end, rows, db)) {
         return Result::DbError;
     }
     AddDailyCounts(series, rows, granularity, &TrendPoint::tasks);
 
-    if (!RdStatsQueryRepository::ListCreatedByDay(
-            scope, org_id, Entity::Requirement, RequirementStatus::DONE, start, end, rows, db)) {
+    if (!RdStatsQueryRepository::ListCompletedByDay(scope, org_id, Entity::Requirement, start, end, rows, db)) {
         return Result::DbError;
     }
     AddDailyCounts(series, rows, granularity, &TrendPoint::completed);
 
-    if (!RdStatsQueryRepository::ListCreatedByDay(scope, org_id, Entity::Bug, BugStatus::FIXED, start, end, rows, db)) {
+    if (!RdStatsQueryRepository::ListCompletedByDay(scope, org_id, Entity::Bug, start, end, rows, db)) {
         return Result::DbError;
     }
     AddDailyCounts(series, rows, granularity, &TrendPoint::completed);
 
-    if (!RdStatsQueryRepository::ListCreatedByDay(
-            scope, org_id, Entity::Task, TaskStatus::DONE, start, end, rows, db)) {
+    if (!RdStatsQueryRepository::ListCompletedByDay(scope, org_id, Entity::Task, start, end, rows, db)) {
         return Result::DbError;
     }
     AddDailyCounts(series, rows, granularity, &TrendPoint::completed);

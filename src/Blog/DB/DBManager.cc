@@ -42,6 +42,10 @@
 #include "DB/SubscriptionInfo.hpp"
 #include "DB/SystemSettingsInfo.hpp"
 #include "DB/TaskInfo.hpp"
+#include "DB/TicketActivityInfo.hpp"
+#include "DB/TicketCommentInfo.hpp"
+#include "DB/TicketCommentMentionInfo.hpp"
+#include "DB/TicketWatcherInfo.hpp"
 #include "DB/UserAiConfigInfo.hpp"
 #include "DB/UserFeedbackInfo.hpp"
 #include "DB/UserFollowRelInfo.hpp"
@@ -93,6 +97,10 @@ bool DBManager::CreateAllTables()
         XX(SubscriptionInfoDao, "subscription")
         XX(MediaFolderInfoDao, "media_folder")
         XX(MediaFileInfoDao, "media_file")
+        XX(TicketCommentInfoDao, "ticket_comment")
+        XX(TicketCommentMentionInfoDao, "ticket_comment_mention")
+        XX(TicketActivityInfoDao, "ticket_activity")
+        XX(TicketWatcherInfoDao, "ticket_watcher")
         XX(BackupRecordInfoDao, "backup_record")
         XX(ExportRecordInfoDao, "export_record")
         XX(CommentInfoDao, "comment")
@@ -159,6 +167,10 @@ bool DBManager::MigrateAllTables()
         XX(SubscriptionInfoDao)
         XX(MediaFolderInfoDao)
         XX(MediaFileInfoDao)
+        XX(TicketCommentInfoDao)
+        XX(TicketCommentMentionInfoDao)
+        XX(TicketActivityInfoDao)
+        XX(TicketWatcherInfoDao)
         XX(CommentInfoDao)
         XX(CommentPraiseRelInfoDao)
         XX(ConversationInfoDao)

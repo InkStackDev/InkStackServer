@@ -1,0 +1,16 @@
+<table name="ticket_watcher" namespace="DB" desc="工单关注表">
+    <columns>
+        <column name="id" type="int64" auto_increment="true" desc="主键ID"/>
+        <column name="ticket_type" type="string" length="16" desc="工单类型"/>
+        <column name="ticket_id" type="int64" desc="工单ID"/>
+        <column name="org_id" type="int64" desc="组织ID"/>
+        <column name="user_id" type="int64" desc="关注用户ID"/>
+        <column name="is_deleted" type="int32" default="0" desc="是否已取消关注"/>
+        <column name="create_time" type="datetime" default="current_timestamp" desc="关注时间"/>
+    </columns>
+    <indexs>
+        <index name="pk" cols="id" type="pk"/>
+        <index name="uniq_ticket_user" cols="ticket_type,ticket_id,user_id" type="uniq"/>
+        <index name="idx_user" cols="user_id" type="index"/>
+    </indexs>
+</table>

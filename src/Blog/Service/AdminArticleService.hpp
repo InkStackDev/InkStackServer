@@ -36,7 +36,6 @@ public:
         int64_t pending = 0;
         int64_t published = 0;
         int64_t rejected = 0;
-        int64_t reported = 0;
     };
 
     static bool List(
