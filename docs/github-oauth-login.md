@@ -119,6 +119,14 @@ DELETE /api/v1/auth/oauth/github/bind
 - 解绑只删除 `user_oauth` 中的 GitHub 绑定，不删除本地账号，也不会主动注销当前会话。
 - 解绑后请确认账号仍能通过密码、Passkey 或其他已配置方式登录；仅有 GitHub 一种登录方式的账号需要先设置其他登录方式。
 
+资料响应中的 `github` 字段与绑定关系保持一致：已绑定时为
+`https://github.com/{github_login}`，未绑定时为空字符串。该字段由后端根据
+`user_oauth` 计算，不读取用户资料表中的旧 `github` 字段。
+
+资料更新接口 `PATCH /api/v1/users/me` 不再接受 `github` 写入字段。前端应通过
+GitHub 绑定/解绑接口修改这一状态；调用资料更新接口时附带 `github` 会被忽略，
+如果请求只有 `github` 而没有其他可更新字段，会返回缺少参数的 `USER_NO_PARAM`。
+
 ## 三、数据模型
 
 | 表                | 存什么                                                            |

@@ -37,7 +37,6 @@ public:
         std::string passwd;
         std::string bio;
         std::string website;
-        std::string github;
         std::string avatar;
         std::string old_passwd;
     };

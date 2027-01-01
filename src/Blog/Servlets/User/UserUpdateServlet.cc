@@ -20,7 +20,6 @@ int32_t UserUpdateServlet::handle(
         std::string passwd = request->getParam("passwd");
         std::string bio = request->getParam("bio");
         std::string website = request->getParam("website");
-        std::string github = request->getParam("github");
         std::string avatar = request->getParam("avatar");
         std::string old_passwd = request->getParam("old_passwd");
 
@@ -45,7 +44,6 @@ int32_t UserUpdateServlet::handle(
         update.passwd = passwd;
         update.bio = bio;
         update.website = website;
-        update.github = github;
         update.avatar = avatar;
         update.old_passwd = old_passwd;
 
