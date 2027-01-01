@@ -48,3 +48,21 @@ int UserOAuthService::Bind(
     }
     return 0;
 }
+
+int UserOAuthService::Unbind(int64_t user_id, const std::string& provider)
+{
+    if (user_id <= 0 || provider.empty()) {
+        return -1;
+    }
+    auto db = GetDB();
+    if (!db) {
+        ERROR(LOG_ROOT()) << "unbind: GetDB failed";
+        return -1;
+    }
+    if (!UserOAuthRepository::DeleteByUser(user_id, provider, db)) {
+        ERROR(LOG_ROOT()) << "unbind: Delete failed, user=" << user_id << ", provider=" << provider
+                          << ", errstr=" << db->getErrStr() << ", errno=" << db->getErrno();
+        return -1;
+    }
+    return 0;
+}

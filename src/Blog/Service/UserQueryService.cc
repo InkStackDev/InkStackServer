@@ -9,6 +9,7 @@
 #include "../Repository/OrganizationRepository.hpp"
 #include "../Repository/OrganizationUserRelRepository.hpp"
 #include "../Repository/UserFollowRelRepository.hpp"
+#include "../Repository/UserOAuthRepository.hpp"
 #include "../Repository/UserRepository.hpp"
 #include "../Util/Util.hpp"
 
@@ -113,6 +114,13 @@ bool UserQueryService::GetProfile(int64_t viewer_uid, int64_t target_uid, Profil
     if (!out.include_email) {
         auto viewer = UserRepository::Get(viewer_uid, db);
         out.include_email = viewer && viewer->getRole() == UserRole::ADMIN;
+    }
+    if (out.include_email) {
+        auto oauth_binding = UserOAuthRepository::GetByUser(target_uid, "github", db);
+        out.github_bound = oauth_binding != nullptr;
+        if (oauth_binding) {
+            out.github_login = oauth_binding->getLoginName();
+        }
     }
     return true;
 }

@@ -92,6 +92,33 @@
 
 绑定复用登录的 `user_oauth` 表和授权配置；`UserOAuthService::GetByUser` 用于按本地用户查现有绑定。
 
+### 绑定状态与解绑
+
+用户信息接口 `GET /api/v1/users/me` 新增两个字段（仅本人或管理员可见，其他用户的资料响应不返回绑定信息）：
+
+```json
+{
+    "github_bound": true,
+    "github_login": "octocat"
+}
+```
+
+- 未绑定时 `github_bound` 为 `false`，`github_login` 为空字符串。
+- 绑定或解绑后下一次读取立即生效，状态来自 `user_oauth` 表，不依赖前端本地状态。
+- 前端可据此把入口显示成“已绑定 octocat”，并展示解绑按钮。
+
+解除绑定接口：
+
+```http
+DELETE /api/v1/auth/oauth/github/bind
+```
+
+- 需要登录，未登录返回 `1101`。
+- 成功返回 `{ "github_bound": false, "github_login": "" }`。
+- 重复调用幂等：当前用户未绑定时也返回成功。
+- 解绑只删除 `user_oauth` 中的 GitHub 绑定，不删除本地账号，也不会主动注销当前会话。
+- 解绑后请确认账号仍能通过密码、Passkey 或其他已配置方式登录；仅有 GitHub 一种登录方式的账号需要先设置其他登录方式。
+
 ## 三、数据模型
 
 | 表                | 存什么                                                            |

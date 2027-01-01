@@ -82,6 +82,7 @@
 #include "Auth/UserOAuthGithubBindServlet.hpp"
 #include "Auth/UserOAuthGithubCallbackServlet.hpp"
 #include "Auth/UserOAuthGithubServlet.hpp"
+#include "Auth/UserOAuthGithubUnbindServlet.hpp"
 #include "Auth/UserResetPasswdServlet.hpp"
 #include "Auth/UserSendCodeServlet.hpp"
 

@@ -24,4 +24,7 @@ public:
     static DB::UserOauthInfo::ptr GetByUser(int64_t user_id, const std::string& provider, chen::IDB::ptr conn);
 
     static bool Insert(DB::UserOauthInfo::ptr info, chen::IDB::ptr conn);
+
+    /// @brief 删除指定用户在某平台的绑定；未绑定时也视为成功
+    static bool DeleteByUser(int64_t user_id, const std::string& provider, chen::IDB::ptr conn);
 };
