@@ -68,6 +68,9 @@ enum UserError {
     WEBAUTHN_UNSUPPORTED_ALG = 2037,     // WebAuthn 不支持的算法
     WEBAUTHN_VERIFY_FAILED = 2038,       // WebAuthn 校验失败
     EMAIL_CODE_ATTEMPTS_EXCEEDED = 2039, // 验证码尝试次数过多
+    GITHUB_ACCOUNT_ALREADY_BOUND = 2040, // 该 GitHub 账户已绑定其他用户
+    GITHUB_ACCOUNT_OTHER_BOUND = 2041,   // 当前账户已绑定其他 GitHub 账户
+    GITHUB_BIND_FAILED = 2042,           // 绑定 GitHub 账户失败
 };
 
 enum ArticleError {

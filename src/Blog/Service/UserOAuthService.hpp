@@ -15,6 +15,7 @@
 class UserOAuthService {
 public:
     static DB::UserOauthInfo::ptr GetByOpenId(const std::string& provider, const std::string& open_id);
+    static DB::UserOauthInfo::ptr GetByUser(int64_t user_id, const std::string& provider);
 
     /**
      * @brief 绑定第三方账号到本地用户

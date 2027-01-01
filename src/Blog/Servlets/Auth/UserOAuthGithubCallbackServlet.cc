@@ -2,6 +2,7 @@
 
 #include <Chen/DB/Redis.hpp>
 #include <Chen/Log/Log.hpp>
+#include <Chen/Util/TypeUtil.hpp>
 
 #include "../../Auth/AuthService.hpp"
 #include "../../Client/GitHubClient.hpp"
@@ -33,6 +34,20 @@ static void RedirectError(chen::http::HttpResponse::ptr response, const std::str
     response->setRedirect(frontend_base + "/auth?oauth_error=" + std::to_string(code));
 }
 
+/// 重定向回发起绑定的前端页面并携带错误码
+static void RedirectBindError(
+    chen::http::HttpResponse::ptr response,
+    const std::string& frontend_base,
+    const std::string& redirect,
+    int32_t code)
+{
+    if (code == 0) {
+        code = GITHUB_BIND_FAILED;
+    }
+    std::string sep = redirect.find('?') == std::string::npos ? "?" : "&";
+    response->setRedirect(frontend_base + redirect + sep + "github_bind_error=" + std::to_string(code));
+}
+
 int32_t UserOAuthGithubCallbackServlet::handle(
     chen::http::HttpRequest::ptr request,
     chen::http::HttpResponse::ptr response,
@@ -59,9 +74,11 @@ int32_t UserOAuthGithubCallbackServlet::handle(
     std::string redirect = "/index";
     int32_t error = 0;
     bool success = false;
+    bool bind_flow = false;
+    int64_t bind_user_id = 0;
 
     do {
-        if (code.empty() || state.empty()) {
+        if (state.empty()) {
             error = GITHUB_STATE_INVALID;
             break;
         }
@@ -73,8 +90,29 @@ int32_t UserOAuthGithubCallbackServlet::handle(
             error = GITHUB_STATE_INVALID;
             break;
         }
-        redirect = NormalizeRedirectPath(std::string(rpy->str, rpy->len));
+        std::string state_value(rpy->str, rpy->len);
         chen::RedisUtil::Cmd(GetRedisPoolName(), "del %s", stateKey.c_str());
+        if (state_value.rfind("bind:", 0) == 0) {
+            std::string bind_value = state_value.substr(5);
+            size_t pos = bind_value.find(':');
+            if (pos == std::string::npos) {
+                error = GITHUB_STATE_INVALID;
+                break;
+            }
+            bind_user_id = chen::TypeUtil::Atoi(bind_value.substr(0, pos));
+            if (bind_user_id <= 0) {
+                error = GITHUB_STATE_INVALID;
+                break;
+            }
+            redirect = NormalizeRedirectPath(bind_value.substr(pos + 1));
+            bind_flow = true;
+        } else {
+            redirect = NormalizeRedirectPath(state_value);
+        }
+        if (code.empty()) {
+            error = GITHUB_OAUTH_FAILED;
+            break;
+        }
 
         // 换取 GitHub 身份
         auto token = GitHubClient::ExchangeOAuthCode(client_id, client_secret, code, callback_url);
@@ -97,6 +135,56 @@ int32_t UserOAuthGithubCallbackServlet::handle(
             if (email.ok()) {
                 profile.email = email.value;
             }
+        }
+        if (profile.open_id.empty()) {
+            error = GITHUB_OAUTH_FAILED;
+            break;
+        }
+
+        if (bind_flow) {
+            auto target_user = UserService::Get(bind_user_id);
+            if (!target_user) {
+                error = USER_NOT_FOUND;
+                break;
+            }
+            if (target_user->getState() != UserState::ACTIVE || target_user->getIsDeleted()) {
+                error = ACCOUNT_INVALID;
+                break;
+            }
+            auto open_binding = UserOAuthService::GetByOpenId(kProviderGithub, profile.open_id);
+            if (open_binding) {
+                if (open_binding->getUserId() == bind_user_id) {
+                    success = true;
+                    break;
+                }
+                error = GITHUB_ACCOUNT_ALREADY_BOUND;
+                break;
+            }
+            auto user_binding = UserOAuthService::GetByUser(bind_user_id, kProviderGithub);
+            if (user_binding) {
+                if (user_binding->getOpenId() == profile.open_id) {
+                    success = true;
+                    break;
+                }
+                error = GITHUB_ACCOUNT_OTHER_BOUND;
+                break;
+            }
+            if (UserOAuthService::Bind(bind_user_id, kProviderGithub, profile.open_id, profile.login) != 0) {
+                auto raced = UserOAuthService::GetByOpenId(kProviderGithub, profile.open_id);
+                if (raced && raced->getUserId() == bind_user_id) {
+                    success = true;
+                    break;
+                }
+                if (raced) {
+                    error = GITHUB_ACCOUNT_ALREADY_BOUND;
+                    break;
+                }
+                error = GITHUB_BIND_FAILED;
+                break;
+            }
+            INFO(LOG_ROOT()) << "github oauth bind user=" << bind_user_id << " login=" << profile.login;
+            success = true;
+            break;
         }
 
         // 查询或创建本地用户
@@ -150,13 +238,17 @@ int32_t UserOAuthGithubCallbackServlet::handle(
 
     if (!success) {
         result->setErrno(error);
-        RedirectError(response, frontend_base, error);
+        if (bind_flow) {
+            RedirectBindError(response, frontend_base, redirect, error);
+        } else {
+            RedirectError(response, frontend_base, error);
+        }
         response->setBody(result->toJsonString());
         return 0;
     }
 
     std::string sep = redirect.find('?') == std::string::npos ? "?" : "&";
-    response->setRedirect(frontend_base + redirect + sep + "oauth=1");
+    response->setRedirect(frontend_base + redirect + sep + (bind_flow ? "github_bind=1" : "oauth=1"));
     response->setBody(result->toJsonString());
     return 0;
 }

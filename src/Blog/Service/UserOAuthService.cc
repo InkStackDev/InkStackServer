@@ -14,6 +14,11 @@ DB::UserOauthInfo::ptr UserOAuthService::GetByOpenId(const std::string& provider
     return UserOAuthRepository::GetByOpenId(provider, open_id, GetDB());
 }
 
+DB::UserOauthInfo::ptr UserOAuthService::GetByUser(int64_t user_id, const std::string& provider)
+{
+    return UserOAuthRepository::GetByUser(user_id, provider, GetDB());
+}
+
 int UserOAuthService::Bind(
     int64_t user_id,
     const std::string& provider,
