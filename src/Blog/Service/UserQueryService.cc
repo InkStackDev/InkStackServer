@@ -9,6 +9,7 @@
 #include "../Repository/OrganizationRepository.hpp"
 #include "../Repository/OrganizationUserRelRepository.hpp"
 #include "../Repository/UserFollowRelRepository.hpp"
+#include "../Repository/UserOAuthRepository.hpp"
 #include "../Repository/UserRepository.hpp"
 #include "../Util/Util.hpp"
 
@@ -103,16 +104,26 @@ bool UserQueryService::GetProfile(int64_t viewer_uid, int64_t target_uid, Profil
     out.website = info->getWebsite();
     out.location = info->getLocation();
     out.status = info->getIsDeleted();
-    out.github = info->getGithub();
     out.login_time = info->getLoginTime();
     out.create_time = info->getCreateTime();
     out.following_count = UserFollowRelRepository::CountFollowing(target_uid, db);
     out.follower_count = UserFollowRelRepository::CountFollowers(target_uid, db);
 
+    auto oauth_binding = UserOAuthRepository::GetByUser(target_uid, "github", db);
+    if (oauth_binding && !oauth_binding->getLoginName().empty()) {
+        out.github = "https://github.com/" + oauth_binding->getLoginName();
+    }
+
     out.include_email = (target_uid == viewer_uid);
     if (!out.include_email) {
         auto viewer = UserRepository::Get(viewer_uid, db);
         out.include_email = viewer && viewer->getRole() == UserRole::ADMIN;
+    }
+    if (out.include_email) {
+        out.github_bound = oauth_binding != nullptr;
+        if (oauth_binding) {
+            out.github_login = oauth_binding->getLoginName();
+        }
     }
     return true;
 }

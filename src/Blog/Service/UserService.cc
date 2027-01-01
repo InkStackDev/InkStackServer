@@ -222,9 +222,6 @@ UserService::UpdateProfileResult UserService::UpdateProfile(
     if (!input.website.empty()) {
         info->setWebsite(input.website);
     }
-    if (!input.github.empty()) {
-        info->setGithub(input.github);
-    }
     if (!input.avatar.empty()) {
         info->setAvatar(input.avatar);
     }

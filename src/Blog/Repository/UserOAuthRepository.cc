@@ -46,3 +46,16 @@ bool UserOAuthRepository::Insert(DB::UserOauthInfo::ptr info, chen::IDB::ptr con
     }
     return DB::UserOauthInfoDao::Insert(info, conn) == 0;
 }
+
+bool UserOAuthRepository::DeleteByUser(int64_t user_id, const std::string& provider, chen::IDB::ptr conn)
+{
+    if (!conn || user_id <= 0 || provider.empty()) {
+        return false;
+    }
+    auto qb = DB::UserOauthInfoDao::newQuery();
+    if (!qb) {
+        return false;
+    }
+    qb->where("user_id", "=", user_id)->where("provider", "=", provider);
+    return qb->executeDelete(conn) == 0;
+}

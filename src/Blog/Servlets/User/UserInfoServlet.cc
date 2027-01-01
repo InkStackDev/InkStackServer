@@ -47,6 +47,10 @@ int32_t UserInfoServlet::handle(
         result->set("location", profile.location);
         result->set("status", profile.status);
         result->set("github", profile.github);
+        if (profile.include_email) {
+            result->set("github_bound", profile.github_bound);
+            result->set("github_login", profile.github_login);
+        }
         result->set("login_time", profile.login_time);
         result->set("create_time", profile.create_time);
         result->set("following_count", profile.following_count);

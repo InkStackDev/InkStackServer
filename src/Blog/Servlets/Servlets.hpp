@@ -79,8 +79,10 @@
 #include "Auth/UserDeviceListServlet.hpp"
 #include "Auth/UserLoginServlet.hpp"
 #include "Auth/UserLogoutServlet.hpp"
+#include "Auth/UserOAuthGithubBindServlet.hpp"
 #include "Auth/UserOAuthGithubCallbackServlet.hpp"
 #include "Auth/UserOAuthGithubServlet.hpp"
+#include "Auth/UserOAuthGithubUnbindServlet.hpp"
 #include "Auth/UserResetPasswdServlet.hpp"
 #include "Auth/UserSendCodeServlet.hpp"
 

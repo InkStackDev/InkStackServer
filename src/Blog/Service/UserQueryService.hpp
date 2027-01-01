@@ -25,6 +25,8 @@ public:
         std::string location;
         int32_t status = 0;
         std::string github;
+        bool github_bound = false;
+        std::string github_login;
         int64_t login_time = 0;
         int64_t create_time = 0;
         int64_t following_count = 0;

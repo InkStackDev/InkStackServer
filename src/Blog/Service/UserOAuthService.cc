@@ -14,6 +14,11 @@ DB::UserOauthInfo::ptr UserOAuthService::GetByOpenId(const std::string& provider
     return UserOAuthRepository::GetByOpenId(provider, open_id, GetDB());
 }
 
+DB::UserOauthInfo::ptr UserOAuthService::GetByUser(int64_t user_id, const std::string& provider)
+{
+    return UserOAuthRepository::GetByUser(user_id, provider, GetDB());
+}
+
 int UserOAuthService::Bind(
     int64_t user_id,
     const std::string& provider,
@@ -38,6 +43,24 @@ int UserOAuthService::Bind(
     info->setUpdateTime(now);
     if (!UserOAuthRepository::Insert(info, db)) {
         ERROR(LOG_ROOT()) << "bind: Insert failed"
+                          << ", errstr=" << db->getErrStr() << ", errno=" << db->getErrno();
+        return -1;
+    }
+    return 0;
+}
+
+int UserOAuthService::Unbind(int64_t user_id, const std::string& provider)
+{
+    if (user_id <= 0 || provider.empty()) {
+        return -1;
+    }
+    auto db = GetDB();
+    if (!db) {
+        ERROR(LOG_ROOT()) << "unbind: GetDB failed";
+        return -1;
+    }
+    if (!UserOAuthRepository::DeleteByUser(user_id, provider, db)) {
+        ERROR(LOG_ROOT()) << "unbind: Delete failed, user=" << user_id << ", provider=" << provider
                           << ", errstr=" << db->getErrStr() << ", errno=" << db->getErrno();
         return -1;
     }
